@@ -1,0 +1,7 @@
+[configuration]
+entry_symbol="plyra_veil_init"
+compatibility_minimum="4.8"
+reloadable=false
+[libraries]
+macos.arm64="libplyra_veil.dylib"
+linux.arm64="libplyra_veil.so"

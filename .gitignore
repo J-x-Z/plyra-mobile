@@ -1,0 +1,16 @@
+# Local build outputs and editor state
+.DS_Store
+.godot/
+__pycache__/
+*.py[cod]
+/build/
+target/
+*.log
+*.pck
+*.dylib
+*.so
+*.o
+.env
+.env.*
+.idea/
+.vscode/

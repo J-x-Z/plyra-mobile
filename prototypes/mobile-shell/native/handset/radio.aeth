@@ -1,0 +1,262 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// One bounded, unprivileged request on the system bus. No shell, arguments,
+// service activation, modem setup, storage deletion or retry on uncertainty.
+// All GVariant pointers live in this short-lived process (one request, _exit).
+extern "C" {
+    fn read(fd:i32,buf:*u8,count:u64)->i64;
+    fn alarm(seconds:u32)->u32;
+    fn strlen(s:*u8)->u64;
+    fn strcmp(x:*u8,y:*u8)->i32;
+    fn strncmp(x:*u8,y:*u8,n:u64)->i32;
+    fn printf(fmt:*u8,...)->i32;
+    fn snprintf(dst:*u8,max:u64,fmt:*u8,...)->i32;
+    fn puts(s:*u8)->i32;
+    fn g_utf8_validate(s:*u8,len:i64,tail:**u8)->i32;
+    fn g_bus_get_sync(t:i32,cancel:*void,err:*void)->*void;
+    fn g_dbus_connection_call_sync(bus:*void,dest:*u8,path:*u8,iface:*u8,method:*u8,
+        params:*void,reply:*u8,flags:i32,ms:i32,cancel:*void,err:*void)->*void;
+    fn g_variant_n_children(v:*void)->u64;
+    fn g_variant_get_child_value(v:*void,i:u64)->*void;
+    fn g_variant_get_string(v:*void,size:*void)->*u8;
+    fn g_variant_lookup_value(v:*void,key:*u8,expected:*u8)->*void;
+    fn g_variant_get_uint32(v:*void)->u32;
+    fn g_variant_get_int32(v:*void)->i32;
+    fn g_variant_new_string(s:*u8)->*void;
+    fn g_variant_new_variant(v:*void)->*void;
+    fn g_variant_new_dict_entry(k:*void,v:*void)->*void;
+    fn g_variant_new_tuple(children:**void,n:u64)->*void;
+    fn g_variant_builder_new(t:*u8)->*void;
+    fn g_variant_builder_add_value(builder:*void,v:*void);
+    fn g_variant_builder_end(builder:*void)->*void;
+}
+
+fn equal(a:*u8,b:*u8)->bool {return strcmp(a,b)==0;}
+fn fail(msg:*u8)->i32 {puts(msg);return 1;}
+fn text(v:*void)->*u8 {return g_variant_get_string(v,0 as *void);}
+fn child(v:*void,i:u64)->*void {return g_variant_get_child_value(v,i);}
+fn field(v:*void,key:*u8,t:*u8)->*void {return g_variant_lookup_value(v,key,t);}
+fn single(v:*void)->*void {
+    let mut x:*void=v;
+    return g_variant_new_tuple(&mut x as **void,1);
+}
+fn props(dict:*void,key:*u8,val:*u8) {
+    let raw:*void=g_variant_new_variant(g_variant_new_string(val));
+    g_variant_builder_add_value(dict,g_variant_new_dict_entry(g_variant_new_string(key),raw));
+}
+fn request(bus:*void,dest:*u8,path:*u8,iface:*u8,method:*u8,args:*void,reply:*u8)->*void {
+    return g_dbus_connection_call_sync(bus,dest,path,iface,method,args,reply,1,1800,0 as *void,0 as *void);
+}
+fn suffix(path:*u8,prefix:*u8)->*u8 {
+    let n:u64=strlen(prefix);
+    let m:u64=strlen(path);
+    if m<=n || m>n+10 || strncmp(path,prefix,n)!=0 {return 0 as *u8;}
+    let mut i:u64=n;
+    while i<m {if path[i]<48 || path[i]>57 {return 0 as *u8;} i+=1;}
+    return &path[n] as *u8;
+}
+fn number(s:*u8)->bool {
+    let mut i:u64=0;
+    if s[0]==43 {i=1;}
+    let first:u64=i;
+    while s[i]!=0 {if s[i]<48 || s[i]>57 {return false;}i+=1;}
+    return i>=first+3 && i<=first+15;
+}
+fn emit_hex(v:*void,key:*u8,cap:u64) {
+    let value:*void=field(v,key,"s\0" as *u8);
+    if value==0 as *void {return;}
+    let s:*u8=text(value);
+    let len:u64=strlen(s);
+    if len>cap {return;}
+    let mut i:u64=0;
+    while i<len {printf("%02x\0" as *u8,s[i] as u32);i+=1;}
+}
+fn get_all(bus:*void,dest:*u8,path:*u8,iface:*u8)->*void {
+    let reply:*void=request(bus,dest,path,"org.freedesktop.DBus.Properties\0" as *u8,
+        "GetAll\0" as *u8,single(g_variant_new_string(iface)),"(a{sv})\0" as *u8);
+    if reply==0 as *void {return 0 as *void;}
+    return child(reply,0);
+}
+fn modem_service()->*u8 {return "org.freedesktop.ModemManager1\0" as *u8;}
+fn voice()->*u8 {return "org.freedesktop.ModemManager1.Modem.Voice\0" as *u8;}
+fn messaging()->*u8 {return "org.freedesktop.ModemManager1.Modem.Messaging\0" as *u8;}
+fn call_iface()->*u8 {return "org.freedesktop.ModemManager1.Call\0" as *u8;}
+fn sms_iface()->*u8 {return "org.freedesktop.ModemManager1.Sms\0" as *u8;}
+fn calls_prefix()->*u8 {return "/org/freedesktop/ModemManager1/Call/\0" as *u8;}
+fn sms_prefix()->*u8 {return "/org/freedesktop/ModemManager1/SMS/\0" as *u8;}
+fn denied()->i32 {return fail("UNAVAILABLE\0" as *u8);}
+fn stale()->i32 {return fail("STALE\0" as *u8);}
+fn uncertain()->i32 {return fail("UNCERTAIN\0" as *u8);}
+
+struct Radio {bus:*void,dest:*u8,modem:*u8}
+fn create(r:Radio,is_sms:bool,num:*u8,body:*u8)->i32 {
+    let opts:*void=g_variant_builder_new("a{sv}\0" as *u8);
+    props(opts,"number\0" as *u8,num);
+    let mut iface:*u8=voice();
+    let mut method:*u8="CreateCall\0" as *u8;
+    let mut kind:*u8=call_iface();
+    let mut command:*u8="Start\0" as *u8;
+    let mut prefix:*u8=calls_prefix();
+    if is_sms {
+        props(opts,"text\0" as *u8,body);
+        iface=messaging();method="Create\0" as *u8;kind=sms_iface();
+        command="Send\0" as *u8;prefix=sms_prefix();
+    }
+    let args:*void=single(g_variant_builder_end(opts));
+    let reply:*void=request(r.bus,r.dest,r.modem,iface,method,args,"(o)\0" as *u8);
+    if reply==0 as *void {return denied();}
+    let path:*u8=text(child(reply,0));
+    if suffix(path,prefix)==0 as *u8 {return stale();}
+    if request(r.bus,r.dest,path,kind,command,0 as *void,"()\0" as *u8)==0 as *void {return uncertain();}
+    puts("ACCEPTED\0" as *u8);
+    return 0;
+}
+fn items(r:Radio,is_sms:bool,control:bool,answer:bool,requested:*u8)->i32 {
+    let mut iface:*u8=voice();
+    let mut kind:*u8=call_iface();
+    let mut method:*u8="ListCalls\0" as *u8;
+    let mut prefix:*u8=calls_prefix();
+    if is_sms {iface=messaging();kind=sms_iface();method="List\0" as *u8;prefix=sms_prefix();}
+    let result:*void=request(r.bus,r.dest,r.modem,iface,method,0 as *void,"(ao)\0" as *u8);
+    if result==0 as *void {return denied();}
+    let list:*void=child(result,0);
+    let n:u64=g_variant_n_children(list);
+    let mut i:u64=0;
+    // A bounded view, not an archive. Do not mark messages read or delete them.
+    while i<n && i<24 {
+        let path:*u8=text(child(list,n-1-i));
+        let id:*u8=suffix(path,prefix);
+        i+=1;
+        if id==0 as *u8 {return stale();}
+        if !control || equal(requested,id) {
+            let v:*void=get_all(r.bus,r.dest,path,kind);
+            if v==0 as *void {return denied();}
+            if is_sms {
+                let state:*void=field(v,"State\0" as *u8,"u\0" as *u8);
+                if state!=0 as *void && g_variant_get_uint32(state)==3 {
+                    printf("S\t%s\t\0" as *u8,id);
+                    emit_hex(v,"Number\0" as *u8,96);
+                    printf("\t\0" as *u8);emit_hex(v,"Text\0" as *u8,2560);
+                    printf("\t\0" as *u8);emit_hex(v,"Timestamp\0" as *u8,64);
+                    printf("\n\0" as *u8);
+                }
+            } else {
+                let state:*void=field(v,"State\0" as *u8,"i\0" as *u8);
+                if state==0 as *void {return denied();}
+                let now:i32=g_variant_get_int32(state);
+                if control {
+                    if now<1 || now>6 || (answer && now!=3 && now!=6) {return stale();}
+                    let mut action:*u8="Hangup\0" as *u8;
+                    if answer {action="Accept\0" as *u8;}
+                    if request(r.bus,r.dest,path,kind,action,0 as *void,"()\0" as *u8)==0 as *void {return uncertain();}
+                    puts("ACCEPTED\0" as *u8);
+                    return 0;
+                }
+                printf("C\t%s\t%d\t\0" as *u8,id,now);
+                emit_hex(v,"Number\0" as *u8,96);
+                printf("\n\0" as *u8);
+            }
+        }
+    }
+    if control {return stale();}
+    if n>24 {puts("LIMIT\0" as *u8);}
+    puts("DONE\0" as *u8);
+    return 0;
+}
+fn execute(op:*u8,ticket:*u8,arg:*u8,body:*u8)->i32 {
+    let probe:bool=equal(op,"probe\0" as *u8);
+    let calls:bool=equal(op,"calls\0" as *u8);
+    let inbox:bool=equal(op,"inbox\0" as *u8);
+    let send:bool=equal(op,"send\0" as *u8);
+    let dial:bool=equal(op,"dial\0" as *u8);
+    let answer:bool=equal(op,"answer\0" as *u8);
+    let control:bool=answer || equal(op,"hangup\0" as *u8);
+    if !probe && !calls && !inbox && !dial && !send && !control {return denied();}
+    if (send || dial) && !number(arg) {return denied();}
+    if send && (strlen(body)==0 || strlen(body)>2560) {return denied();}
+    if !send && strlen(body)!=0 {return denied();}
+    if (probe || calls || inbox) && strlen(arg)!=0 {return denied();}
+    let bus:*void=g_bus_get_sync(1,0 as *void,0 as *void);
+    if bus==0 as *void {return denied();}
+    let owner:*void=request(bus,"org.freedesktop.DBus\0" as *u8,"/org/freedesktop/DBus\0" as *u8,
+        "org.freedesktop.DBus\0" as *u8,"GetNameOwner\0" as *u8,
+        single(g_variant_new_string(modem_service())),"(s)\0" as *u8);
+    if owner==0 as *void {return denied();}
+    let dest:*u8=text(child(owner,0));
+    if dest[0]!=58 || strlen(dest)>55 {return denied();}
+    let reply:*void=request(bus,dest,"/org/freedesktop/ModemManager1\0" as *u8,
+        "org.freedesktop.DBus.ObjectManager\0" as *u8,"GetManagedObjects\0" as *u8,
+        0 as *void,"(a{oa{sa{sv}}})\0" as *u8);
+    if reply==0 as *void {return denied();}
+    let objects:*void=child(reply,0);
+    let n:u64=g_variant_n_children(objects);
+    if n>4096 {return denied();}
+    let mut i:u64=0;
+    let mut modem:*u8=0 as *u8;
+    let mut id:*u8=0 as *u8;
+    let mut details:*void=0 as *void;
+    while i<n {
+        let entry:*void=child(objects,i);
+        let path:*u8=text(child(entry,0));
+        let idx:*u8=suffix(path,"/org/freedesktop/ModemManager1/Modem/\0" as *u8);
+        if idx!=0 as *u8 {
+            if modem!=0 as *u8 {return fail("MULTIPLE\0" as *u8);}
+            id=idx;modem=path;details=child(entry,1);
+        }
+        i+=1;
+    }
+    if modem==0 as *u8 {return denied();}
+    let props:*void=field(details,"org.freedesktop.ModemManager1.Modem\0" as *u8,"a{sv}\0" as *u8);
+    if props==0 as *void {return denied();}
+    let state:*void=field(props,"State\0" as *u8,"i\0" as *u8);
+    let sim:*void=field(props,"Sim\0" as *u8,"o\0" as *u8);
+    if state==0 as *void || sim==0 as *void {return denied();}
+    let slot:*u8=suffix(text(sim),"/org/freedesktop/ModemManager1/SIM/\0" as *u8);
+    if slot==0 as *u8 {return fail("NO_SIM\0" as *u8);}
+    let registered:i32=g_variant_get_int32(state);
+    let mut token:[u8;96]=[0;96];
+    let label:*u8=&mut token[0] as *u8;
+    let count:i32=snprintf(label,96,"%s@%s@%s\0" as *u8,dest,id,slot);
+    if count<1 || count>=96 {return denied();}
+    let has_sms:bool=field(details,messaging(),"a{sv}\0" as *u8)!=0 as *void;
+    let has_voice:bool=field(details,voice(),"a{sv}\0" as *u8)!=0 as *void;
+    if probe {
+        printf("READY\t%s\t%d\t%d\t%d\n\0" as *u8,label,has_voice as i32,has_sms as i32,registered);
+        return 0;
+    }
+    if !equal(ticket,label) {return stale();}
+    if send || inbox {if !has_sms {return denied();}}
+    else {if !has_voice {return denied();}}
+    let session:Radio=Radio{bus:bus,dest:dest,modem:modem};
+    if send || dial {
+        if registered!=8 && registered!=11 {return fail("NO_NETWORK\0" as *u8);}
+        return create(session,send,arg,body);
+    }
+    return items(session,inbox,control,answer,arg);
+}
+fn fill(buf:*u8,size:u64)->bool {
+    let mut have:u64=0;
+    while have<size {
+        let n:i64=read(0,&mut buf[have] as *u8,size-have);
+        if n<=0 {return false;}
+        have+=n as u64;
+    }
+    return true;
+}
+fn main()->i32 {
+    alarm(10);
+    let mut buf:[u8;3073]=[0;3073];
+    let src:*u8=&mut buf[0] as *u8;
+    if !fill(src,2) {return 2;}
+    let n:u64=(buf[0] as u64)+256*(buf[1] as u64);
+    if n<4 || n>3072 || !fill(src,n) {return 2;}
+    if g_utf8_validate(src,n as i64,0 as **u8)==0 {return 2;}
+    let mut fields:[u64;4]=[0;4];
+    let mut k:u64=1;
+    let mut i:u64=0;
+    while i<n && k<4 {
+        if buf[i]==10 {buf[i]=0;fields[k]=i+1;k+=1;}
+        i+=1;
+    }
+    if k!=4 {return 2;}
+    return execute(src,&mut buf[fields[1]] as *u8,&mut buf[fields[2]] as *u8,&mut buf[fields[3]] as *u8);
+}

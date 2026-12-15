@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// One soft, damped contact with a quiet overtone for handset speakers.
+// Build offline as PCM16 mono, 32000 Hz. Release after 76 milliseconds.
+extern "C" {
+    fn sin(x:f64)->f64;
+    fn exp(x:f64)->f64;
+    fn write(fd:i32,buf:*i16,count:u64)->i64;
+}
+fn main()->i32 {
+    let mut block:[i16;2432]=[0;2432];
+    let mut i:u64=0;
+    while i<2432 {
+        let t:f64=(i as f64)/32000.0;
+        let phase:f64=6.28318530718*(132.0*t+0.52*(1.0-exp(-t*172.0)));
+        let felt:f64=sin(phase)+0.42*sin(phase*1.97+0.23)*exp(-t*38.0)
+            +0.12*sin(phase*3.1)*exp(-t*160.0);
+        let damp:f64=(1.0-exp(-t*1160.0))*exp(-92.0*t)*(1.0-exp(420.0*(t-0.076)));
+        let hum:f64=sin(6.28318530718*(110.0*t+0.045*sin(107.0*t))+0.5)
+            +0.27*sin(6.28318530718*216.0*t+0.85);
+        let bed:f64=(1.0-exp(-t*169.0))*exp(-t*35.5)*(1.0-exp((t-0.076)*185.0));
+        block[i]=(felt*damp*7500.0+hum*bed*3230.0) as i16;
+        i+=1;
+    }
+    if write(1,&mut block[0] as *i16,4864)!=4864 {return 2;}
+    return 0;
+}

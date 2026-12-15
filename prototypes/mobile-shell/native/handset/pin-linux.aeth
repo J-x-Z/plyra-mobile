@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-only
+extern "C" {
+    fn EVP_sha256()->*void;
+    fn PKCS5_PBKDF2_HMAC(password:*u8,n:i32,salt:*u8,m:i32,iterations:i32,
+        hash:*void,outlen:i32,out:*u8)->i32;
+}
+fn derive(pin:*u8,salt:*u8,result:*u8)->bool {
+    let hash:*void=EVP_sha256();
+    if hash==0 as *void {return false;}
+    return PKCS5_PBKDF2_HMAC(pin,6,salt,16,600000,hash,32,result)==1;
+}

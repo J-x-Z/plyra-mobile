@@ -1,0 +1,73 @@
+# Plyra Mobile
+
+> [!IMPORTANT]
+> **Phones require GNU/Linux with glibc.** Android/Linux (Bionic) is still in development. Plyra Mobile is a desktop shell. You cannot install it on Android as a theme, launcher or APK.
+
+[简体中文](README.zh-CN.md)　·　[Run the preview](#run-a-development-preview)　·　[Quantum wallpapers](#enable-the-simulated-wallpapers)
+
+Plyra Mobile is a touch-first Linux desktop built around a horizontal wall of glass tiles. The grid fills from top to bottom and grows to the right. Swipe left to explore it, or turn a tile to use a small control without opening the app.
+
+<p align="center">
+  <img src="docs/screens/en-lock.jpg" width="23%" alt="The animated thread lock screen">
+  <img src="docs/screens/en-start.jpg" width="23%" alt="Home with the Veil wallpaper behind glass tiles">
+  <img src="docs/screens/en-command.jpg" width="23%" alt="Terminal running fastfetch with the on-screen keyboard">
+  <img src="docs/screens/en-ink.jpg" width="23%" alt="Ink Tide wallpaper preview with 14 simulated qubits">
+</p>
+
+## A short tour
+
+Unlock, check Weather and run `fastfetch` in Terminal. Swipe up from the bottom to bring Weather back to the front, then close both tasks. Scroll right on Home, pull down the quick panel and use Settings to switch from **Veil** to **Ink Tide**.
+
+The screenshots above come from the Apple Silicon development preview using Metal. Terminal runs a real local shell, so the output describes the host Mac. Weather uses [Open-Meteo](https://open-meteo.com/) and [GeoNames](https://www.geonames.org/) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Run a development preview
+
+The phone target is **ARM64 GNU/Linux with glibc, Wayland and Vulkan**. This source preview opens a window in your current desktop session. It does not install a login session, replace your desktop or modify the boot process.
+
+For local development use GNU/Linux with glibc on ARM64 or x86-64, or a Mac with Apple Silicon. Install [Godot 4.8](https://godotengine.org/), Python 3.11 or later and a C compiler available as `cc`. A font with Chinese glyphs is helpful on Linux. Run as a regular user.
+
+```sh
+git clone https://github.com/J-x-Z/plyra-mobile.git
+cd plyra-mobile
+python3 tools/mobile/preview.py
+```
+
+- If Godot is outside your `PATH`, set `GODOT` to the executable's absolute path. Use `--no-terminal` for a plain UI preview without a C compiler.
+- The first launch uses Simplified Chinese. Tap the gear, then **语言与键盘 → 语言 / Language → English**. The preview saves preferences under Godot's `PlyraMobilePreview` user directory.
+- Terminal opens a real shell with your account's permissions. Install `fastfetch` separately to see the same system summary. The preview starts with English text input. The [Rime integration and dictionaries](prototypes/mobile-shell/assets/ime-rime/) require a separate native build for Chinese candidate conversion.
+- To keep a build, add `--output build/preview` and run `./build/preview/start-mobile`. Choose a new directory each time. Godot must remain available at launch.
+
+### Enable the simulated wallpapers
+
+On ARM64, install the [AetherLang 0.3.0](https://github.com/J-x-Z/AetherLang) SDK with its standard library and LLVM backend. Make sure `aethc` is on `PATH`.
+
+```sh
+python3 tools/mobile/preview.py --quantum
+```
+
+In **Settings → Wallpaper**, choose Veil or Ink Tide, move the slider between **4 and 14 simulated qubits**, then tap **Set wallpaper**. Without the native module the gallery offers the conventional wallpapers.
+
+The [AetherLang circuit](prototypes/mobile-shell/native/field/veil.aeth) computes local expectation values and correlations. The [field sampler](prototypes/mobile-shell/scripts/veil_field.gd) interpolates between samples spaced 125 ms apart. The GPU draws [Veil's folds](prototypes/mobile-shell/shaders/veil.gdshader) or [Ink Tide's dim contours](prototypes/mobile-shell/shaders/ink.gdshader) each frame. All simulation runs locally on a classical processor.
+
+## Interaction and implementation
+
+| Gesture | Result |
+| --- | --- |
+| Hold and drag a tile | Rearrange Home |
+| Make a short vertical stroke on a supported tile | Turn the tile over for a control or live information |
+| Swipe inward from either side | Go back |
+| Tap the bottom center or swipe up from it in an app | Go Home or open Recents |
+| Swipe across Recents, then tap a card | Switch tasks and move the selected app to the front |
+| Pull down from the top | Inspect status, edit shortcuts or open Settings |
+
+[Godot and GDScript](prototypes/mobile-shell/) own the interface, touch routing and animation. The phone renderer uses Vulkan. A [C PTY adapter and libvterm](tools/mobile/terminal/) power the terminal. The [Rust and Smithay helper](tools/mobile/wayland-view/) hosts individual Wayland applications inside an existing session. That helper and device services are separate integrations. The quick preview runs the built-in apps and does not provision cellular service, cameras or power management.
+
+**Lock screen work is ongoing.** Swipe unlock and the optional local PIN protect the shell UI only. Your operating system still needs its own session lock. On ARM64, `--pin` builds the local helper and requires the AetherLang SDK plus the OpenSSL development library on Linux. **Bioelectric unlock is unimplemented.** The public preview leaves the experimental waveform disabled and performs no biometric identification. The research reference is [*Touchscreens Can Reveal User Identity: Capacitive Plethysmogram-Based Biometrics*](https://doi.org/10.1109/TMC.2022.3214846), IEEE Transactions on Mobile Computing, January 2024.
+
+## Credits and licenses
+
+- The tile layout draws on [Windows 10 and Windows 10 Mobile Start](https://learn.microsoft.com/en-us/windows/uwp/launch-resume/live-tile-icons). [Samsung One UI](https://developer.samsung.com/one-ui) informed Recents and the quick panel.
+- [Apple Design Resources](https://developer.apple.com/design/resources/) informed the transparent materials. The thread motion during unlock draws on [Bungie's Strand in Destiny 2](https://www.bungie.net/7/en/News/Article/inside-strand). Plyra renders the effect with its own shaders.
+- Development assistance came from GPT-6 Astra, GPT-6.2 Astra, Gemini and GPT-6.3 Astra.
+
+Plyra Mobile is licensed under [GPL-3.0-only](LICENSE). Bundled components retain their own terms, including [Smithay](third_party/smithay/LICENSE.txt), [libvterm](tools/mobile/terminal/vendor/libvterm/LICENSE), [DejaVu Sans Mono](prototypes/mobile-shell/assets/terminal-fonts/LICENSE.txt), [Rime and Rime Ice](prototypes/mobile-shell/assets/ime-rime/licenses/) and [AetherLang](prototypes/mobile-shell/native/field/AetherLang-LICENSE).

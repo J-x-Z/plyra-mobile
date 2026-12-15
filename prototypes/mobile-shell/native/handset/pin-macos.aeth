@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-only
+extern "C" {
+    fn CCKeyDerivationPBKDF(algorithm:u32,password:*u8,n:u64,salt:*u8,m:u64,
+        prf:u32,iterations:u32,out:*u8,outlen:u64)->i32;
+}
+fn derive(pin:*u8,salt:*u8,result:*u8)->bool {
+    // kCCPBKDF2, kCCPRFHmacAlgSHA256
+    return CCKeyDerivationPBKDF(2,pin,6,salt,16,3,600000,result,32)==0;
+}

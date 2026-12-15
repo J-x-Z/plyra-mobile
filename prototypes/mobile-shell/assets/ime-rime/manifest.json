@@ -1,0 +1,203 @@
+{
+  "schema": "plyra.mobile.ime-rime-assets",
+  "version": 1,
+  "engine": "librime",
+  "engine_version": "1.17.0",
+  "godot_api": "4.7",
+  "native_platforms": [
+    "macos.arm64"
+  ],
+  "dictionary_source": {
+    "repository": "https://github.com/iDvel/rime-ice",
+    "commit": "da1fbe602e38f26db846fa10120ee64c2b0324c0",
+    "license": "GPL-3.0"
+  },
+  "schema_id": "plyra_pinyin",
+  "bridge_source_sha256": "88f959120abd3022428da1d823b3d0ac88eccbd89f9b7608734b6bc480efec25",
+  "runtime_files": {
+    "shared/cn_dicts/8105.dict.yaml": {
+      "bytes": 115728,
+      "sha256": "1f9a42b91dea6982baee2551981780271aeffd78876662b9c9f324e56b37b120"
+    },
+    "shared/cn_dicts/base.dict.yaml": {
+      "bytes": 16602296,
+      "sha256": "0418d5103d8e40c8fff4b686a873ad03e9836cd0419ecae0b7e1e2526312dba0"
+    },
+    "shared/default.yaml": {
+      "bytes": 132,
+      "sha256": "57edbb4899e015af15e80f8798655a5dfd6ca14526a79b37ff2b98e1a6b5d4c4"
+    },
+    "shared/en_dicts/en.dict.yaml": {
+      "bytes": 369842,
+      "sha256": "d08db21af6c686bfafa4d62926e33ea685319927a374acd99dde84a351b5aa35"
+    },
+    "shared/en_dicts/en_ext.dict.yaml": {
+      "bytes": 52437,
+      "sha256": "675bd699cbdcd05409cd9c9fbc8de3f925b3d08a5175806d45d3789ea27c36eb"
+    },
+    "shared/melt_eng.dict.yaml": {
+      "bytes": 288,
+      "sha256": "e23bd4ea294d5e04e7b50fbd160fb253e489f44f28c2b8911af276d96db04973"
+    },
+    "shared/melt_eng.schema.yaml": {
+      "bytes": 442,
+      "sha256": "1d4765a9562053fda74961c19cd7d795f4cb22e9cefd00f38e69dfc2ad63eb68"
+    },
+    "shared/plyra_pinyin.dict.yaml": {
+      "bytes": 251,
+      "sha256": "a5d8cb9d4c2c91dff016f7566cccd3a328fcb1d5ba8a18ac6a91afd20bf603b6"
+    },
+    "shared/plyra_pinyin.schema.yaml": {
+      "bytes": 1191,
+      "sha256": "73a1b8215a2a57dd5d220b3d05204e5120983d40e0a787ffa42dd55a43bee96b"
+    }
+  },
+  "native_files": {
+    "native/plyra_rime.gdextension": {
+      "bytes": 144,
+      "sha256": "b081798764e687eb9bbc0f33d13f2b1a0864380cc5656bcbda69df66c02d1bf4"
+    },
+    "native/libplyra_rime.dylib": {
+      "bytes": 949440,
+      "sha256": "9c9e3ddb5641207848c7f116908dab64bcca9bb34a7901d7441784fab7ace824"
+    },
+    "native/librime.1.17.0.dylib": {
+      "bytes": 7083112,
+      "sha256": "1adb725a081b0accc1451034f6f1bb78cbfe8252a65245f1511f4b3f2038c487"
+    }
+  },
+  "source_and_licenses": {
+    "licenses/BOOST-LICENSE": {
+      "bytes": 1338,
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+    },
+    "licenses/DARTS-CLONE-COPYING": {
+      "bytes": 1481,
+      "sha256": "11bf6ca180d01e60656cd3cbe65cff95b738afe4ca5a8a66b9dd1ec594a41d2f"
+    },
+    "licenses/GLOG-COPYING": {
+      "bytes": 1479,
+      "sha256": "136d48dea7a681413691f3db3098f6cf5ffaa3119d96d97bb83b8cff3ce38c4a"
+    },
+    "licenses/GODOT-CPP-LICENSE.md": {
+      "bytes": 1093,
+      "sha256": "26a5b210d90760156ce886267ce9df235787dcc6cebfd7ecd95ef5b6fdcc95bf"
+    },
+    "licenses/LEVELDB-LICENSE": {
+      "bytes": 1484,
+      "sha256": "ccc19f1da0798ed666609b65a5b44dd8b3abe6fc08b9c0592eb76e82e174db19"
+    },
+    "licenses/LIBRIME-LICENSE": {
+      "bytes": 1513,
+      "sha256": "f67d27a6d2d586fcfed4b4c886a83747095396a39b6641e18e855086be2ec400"
+    },
+    "licenses/MARISA-COPYING": {
+      "bytes": 2275,
+      "sha256": "edf58dab34c3dc239ba4ba2d5d3d844d8c5b442aa4dd1149fac81b2d8c6cb8d1"
+    },
+    "licenses/OPENCC-LICENSE": {
+      "bytes": 9165,
+      "sha256": "b534e465949558eec2597b04f5092b5e161236a68dfbfd04d547592ac3964308"
+    },
+    "licenses/RIME-ICE-LICENSE": {
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "licenses/UTF8CPP-LICENSE": {
+      "bytes": 1338,
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+    },
+    "licenses/YAML-CPP-LICENSE": {
+      "bytes": 1061,
+      "sha256": "aa6fcc27be034e41e21dd832f9175bfe694a48491d9e14ff0fa278e19ad14f1b"
+    },
+    "native/source/rime_api.h": {
+      "bytes": 20038,
+      "sha256": "6eb5629162c44761e7b878f1b122f464de5c8685bd3cd5ac1e8519badc6d6424"
+    },
+    "native/source/rime_buffers.hpp": {
+      "bytes": 4209,
+      "sha256": "65a8d8e5ed9a447cf368f145ef09ed9efa67cb8aea5cb386ec379196c3a7cc8e"
+    },
+    "native/source/rime_local.cpp": {
+      "bytes": 20355,
+      "sha256": "88f959120abd3022428da1d823b3d0ac88eccbd89f9b7608734b6bc480efec25"
+    },
+    "provenance/ADOPTION.md": {
+      "bytes": 4094,
+      "sha256": "8c13cd0c56a10d5459b4286fe81536e6e370548f3b3495bd5669aa7da20e8e3c"
+    },
+    "provenance/RIME-ICE-README.md": {
+      "bytes": 20494,
+      "sha256": "818e752e0e4bc38eadd17fd11e4139d31379aa0193476f3885b9f40e3a95f37e"
+    },
+    "provenance/dependency-license-sources.json": {
+      "bytes": 1940,
+      "sha256": "162e414bde28eff9917f00eab5fd86381c08dfb8906de5833b9387fdf7d25659"
+    },
+    "provenance/godot-cpp-source.json": {
+      "bytes": 642,
+      "sha256": "d7e725118a55ea68dbb8f05f64e4f1c1083c93037ab2ed208ff679dbad2284bb"
+    },
+    "provenance/librime-release.json": {
+      "bytes": 10952,
+      "sha256": "bada35977886ee36f3639a097b221c99269a7e894d5718d5be5aeb000a424fe5"
+    },
+    "provenance/rime-ice-source.json": {
+      "bytes": 3210,
+      "sha256": "b263c3890c3b4378613e6b89b88e9e05c6b3803a0e5f718a1158d5ac98008703"
+    }
+  },
+  "max_runtime_file_bytes": 20971520,
+  "max_runtime_total_bytes": 33554432,
+  "deployment": "Mac verified read-only prebuilt cache with fresh process-owned user://ime-rime/deploy-32hex; legacy Linux source deployment retained; user learning disabled",
+  "prebuilt": {
+    "macos.arm64": {
+      "format": 1,
+      "identity": "361644a1be0d4bfdee6476e5699f66ff11d150767b7a5abecd2a96ee3db4218e",
+      "engine_sha256": "1adb725a081b0accc1451034f6f1bb78cbfe8252a65245f1511f4b3f2038c487",
+      "files": {
+        "default.yaml": {
+          "bytes": 187,
+          "sha256": "4d48214a4208b43406b5047e178c6fca56370bb3c5961922e565b25024910e1c"
+        },
+        "melt_eng.prism.bin": {
+          "bytes": 357692,
+          "sha256": "c3f0fa84987b407bff00cbb5cd74df84146f768a3b4daf7c3108963490dd3691"
+        },
+        "melt_eng.reverse.bin": {
+          "bytes": 245124,
+          "sha256": "6ea036b8f1e9f5bb1db1f88504baee3670e44dcac6d92cf3e98ed30ace473ab6"
+        },
+        "melt_eng.schema.yaml": {
+          "bytes": 599,
+          "sha256": "618a10205ba0bce00208e9101f99b643c57db22a0f0b0f5495ebcc413d2bb418"
+        },
+        "melt_eng.table.bin": {
+          "bytes": 640564,
+          "sha256": "490d5aee0aa9973d374f02b82514f9af6d42261f50c9dc9b8b58fdfa3f393166"
+        },
+        "plyra_pinyin.prism.bin": {
+          "bytes": 22088,
+          "sha256": "f8c6f7d1771fa28c4a3218c32c95b9926be5bbe3fa03b841aff2a061b32d0813"
+        },
+        "plyra_pinyin.reverse.bin": {
+          "bytes": 57300,
+          "sha256": "db6c201f78155118c41c2bc4d021f5ee5f1b34b323d62ca3b549feed5566c160"
+        },
+        "plyra_pinyin.schema.yaml": {
+          "bytes": 1344,
+          "sha256": "eb807f767d666cc691e7ce1a0248ef79c7ea940316fa09009cb3b2e05b716e59"
+        },
+        "plyra_pinyin.table.bin": {
+          "bytes": 17641744,
+          "sha256": "45fa7d9350b0c5454be8b5429064c8e99e3b085f2ee1fc5467634e37eee73578"
+        }
+      }
+    }
+  },
+  "network": false,
+  "lua_plugins": false,
+  "os_ime": false,
+  "device_tested": false
+}

@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Offline sound design. Original struck-glass partials, a cold air swell and
+// tiny delayed reflections. Output is one headerless 32 kHz mono PCM16 cue.
+extern "C" {
+    fn sin(x:f64)->f64;
+    fn exp(x:f64)->f64;
+    fn tanh(x:f64)->f64;
+    fn write(fd:i32,buf:*i16,count:u64)->i64;
+}
+fn bell(t:f64,hz:f64,decay:f64)->f64 {
+    if t<0.0 {return 0.0;}
+    let p:f64=6.28318530718*hz*t*0.65;
+    let hit:f64=exp(-t*78.0);
+    let frost:f64=hit*sin(1.303*p);
+    let voice:f64=sin(p+0.39*frost)+0.48*sin(1.004*p)+0.16*sin(2.72*p+frost)
+        +0.058*sin(4.14*p+1.8*frost)+0.02*sin(5.47*p);
+    return (1.0-exp(-t*1900.0))*exp(-t*decay)*voice;
+}
+
+fn shard(t:f64,hz:f64)->f64 {
+    if t<0.0 || t>0.14 {return 0.0;}
+    let angle:f64=6.28318530718*t*hz;
+    let flake:f64=sin(angle+1.91*sin(1.725*angle))+0.62*sin(1.021*angle+2.6*sin(1.37*angle));
+    return exp(-t*53.0)*(1.0-exp(-t*2800.0))*flake;
+}
+fn crystal(t:f64)->f64 {
+    let mut glass:f64=0.15*bell(t,615.3,16.0)+0.115*bell(t-0.001,1353.5,29.0)
+        +0.055*bell(t-0.032,1108.7,13.0)+0.089*bell(t-0.111,739.99,12.8)
+        +0.055*bell(t-0.120,1850.9,21.0)+0.028*bell(t-0.13,2220.0,19.0)
+        +0.097*shard(t,1563.0)+0.061*shard(t-0.015,2468.3);
+    let mut i:i32=0;
+    while i<11 {
+        let a:f64=(i as f64)/11.0;
+        let start:f64=0.010+0.151*a+0.008*sin(171.0*a);
+        let hz:f64=651.0+738.0*a+321.0*sin(58.0*a);
+        glass+=shard(t-start,hz)*(0.042+0.013*sin(32.0*a));
+        i+=1;
+    }
+    return glass;
+}
+fn main()->i32 {
+    let mut block:[i16;1000]=[0;1000];
+    let mut i:u64=0;
+    let mut dark:f64=0.0;
+    let mut silk:f64=0.0;
+    while i<16000 {
+        let t:f64=(i as f64)/32000.0;
+        let envelope:f64=sin(6.28318530718*t);
+        let p:f64=6.28318530718*t;
+        let pad:f64=0.036*sin(p*92.5+0.4*sin(p*2.2))+0.023*sin(p*138.59)
+            +0.016*sin(p*(319.0+28.0*t)+0.6*sin(1.4*p))
+            +0.006*sin(p*(474.0+212.0*t)+2.3*sin(p*56.0))
+            +0.004*sin(p*(663.0+232.0*t)+3.6*sin(p*63.0));
+        let direct:f64=crystal(t)+0.18*crystal(t-0.029)+0.08*crystal(t-0.055);
+        let sample:f64=0.72*tanh(1.28*(direct+pad*envelope*envelope))*(1.0-exp((t-0.5)*52.0));
+        dark+=0.52*(sample-dark);
+        silk+=0.46*(dark-silk);
+        block[i%1000]=(silk*28700.0) as i16;
+        if i%1000==999 && write(1,&mut block[0] as *i16,2000)!=2000 {return 2;}
+        i+=1;
+    }
+    return 0;
+}

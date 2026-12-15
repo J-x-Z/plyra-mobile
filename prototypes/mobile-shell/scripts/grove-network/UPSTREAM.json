@@ -1,0 +1,66 @@
+{
+  "upstream_commit": "09c1ce024013811b9794d9f3a7ef2408f6a9d225",
+  "byte_identical": true,
+  "license": "GPL-3.0-only",
+  "source": "fixed Git objects, research/network-mainline-09c1ce0/SOURCE.json",
+  "files": [
+    {
+      "path": "scripts/grove-network/envelope_discovery.gd",
+      "upstream_path": "prototypes/world-lookdev/scripts/grove-network/envelope_discovery.gd",
+      "bytes": 1347,
+      "sha256": "f8feabfbc00a4a4196b8ebadbc9faa6d79a8b366a136ddeb84a04e18327f8261",
+      "git_blob_sha1": "416f30144871cb7efc93266e62fb458c7a7f633a"
+    },
+    {
+      "path": "scripts/grove-network/envelope_file_store.gd",
+      "upstream_path": "prototypes/world-lookdev/scripts/grove-network/envelope_file_store.gd",
+      "bytes": 5338,
+      "sha256": "e93be173f8c6ff20887d96aea67b3963549b3e6707d43485ae94b54a85dc2c77",
+      "git_blob_sha1": "f76e1b8810c9038339b1aac5511e14da1eaff8ec"
+    },
+    {
+      "path": "scripts/grove-network/envelope_format.gd",
+      "upstream_path": "prototypes/world-lookdev/scripts/grove-network/envelope_format.gd",
+      "bytes": 15020,
+      "sha256": "f7d69c3dea43579424c42e385bc6ce7406520e244d5af576c45628c2739beb99",
+      "git_blob_sha1": "74b0c6cfa2e08c767f0900445bf451b4249b0789"
+    },
+    {
+      "path": "scripts/grove-network/envelope_memory_store.gd",
+      "upstream_path": "prototypes/world-lookdev/scripts/grove-network/envelope_memory_store.gd",
+      "bytes": 446,
+      "sha256": "beefb26bbf45ed95ddd46e77c27bf91b7ec5404e7bcd322653c6d84081efea53",
+      "git_blob_sha1": "f14324f740dd1f048ce145d8adc5a7a1e0badf61"
+    },
+    {
+      "path": "scripts/grove-network/envelope_router.gd",
+      "upstream_path": "prototypes/world-lookdev/scripts/grove-network/envelope_router.gd",
+      "bytes": 16033,
+      "sha256": "c3d51038926432249257d0ffeb7893f3c49c3fe0ebbf773a567419975b198fb8",
+      "git_blob_sha1": "a9bd84d71e1fdcca5f20b883e408d1ebec888de2"
+    },
+    {
+      "path": "scripts/grove-network/envelope_tcp_transport.gd",
+      "upstream_path": "prototypes/world-lookdev/scripts/grove-network/envelope_tcp_transport.gd",
+      "bytes": 8687,
+      "sha256": "6966f5766afca877574cd703de2d4e7b287ed420572b461478654c05989176a1",
+      "git_blob_sha1": "74b298459e6dbb5a22b948a92d1db48076f96c8a"
+    },
+    {
+      "path": "scripts/grove-network/envelope_worker.gd",
+      "upstream_path": "prototypes/world-lookdev/scripts/grove-network/envelope_worker.gd",
+      "bytes": 9644,
+      "sha256": "99767fead292daa6b01952cf0d088ccc78c7d425162751ddc5f32f5f8697e96e",
+      "git_blob_sha1": "9e1811e49842dfca7a2d340bc2b89ccd71940722"
+    },
+    {
+      "path": "scripts/grove-network/sealed_chat_codec.gd",
+      "upstream_path": "prototypes/world-lookdev/scripts/grove-network/sealed_chat_codec.gd",
+      "bytes": 4422,
+      "sha256": "54e2b19839d8031722467d45973120fdbcfb5fe66c57cf719d0f054f08f329b5",
+      "git_blob_sha1": "b0bfed36d8a910cfc8d56686fa8c283a78a641a4"
+    }
+  ],
+  "runtime_default": "no worker or socket; explicit trusted mobile adapter only",
+  "legacy_lan_evidence_upgraded": false
+}

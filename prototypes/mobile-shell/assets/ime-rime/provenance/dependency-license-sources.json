@@ -1,0 +1,47 @@
+{
+  "scope": "Known declared static dependencies plus conservative applicable Boost/UTF8 notices; official binary release does not publish a full compiled object-license map. External Rime plugin binaries are not shipped or enabled.",
+  "sources": [
+    {
+      "path": "licenses/YAML-CPP-LICENSE",
+      "url": "https://raw.githubusercontent.com/jbeder/yaml-cpp/0.8.0/LICENSE",
+      "bytes": 1061,
+      "sha256": "aa6fcc27be034e41e21dd832f9175bfe694a48491d9e14ff0fa278e19ad14f1b"
+    },
+    {
+      "path": "licenses/LEVELDB-LICENSE",
+      "url": "https://raw.githubusercontent.com/google/leveldb/1.23/LICENSE",
+      "bytes": 1484,
+      "sha256": "ccc19f1da0798ed666609b65a5b44dd8b3abe6fc08b9c0592eb76e82e174db19"
+    },
+    {
+      "path": "licenses/GLOG-COPYING",
+      "url": "https://raw.githubusercontent.com/google/glog/v0.7.1/COPYING",
+      "bytes": 1479,
+      "sha256": "136d48dea7a681413691f3db3098f6cf5ffaa3119d96d97bb83b8cff3ce38c4a"
+    },
+    {
+      "path": "licenses/OPENCC-LICENSE",
+      "url": "https://raw.githubusercontent.com/BYVoid/OpenCC/ver.1.1.9/LICENSE",
+      "bytes": 9165,
+      "sha256": "b534e465949558eec2597b04f5092b5e161236a68dfbfd04d547592ac3964308"
+    },
+    {
+      "path": "licenses/MARISA-COPYING",
+      "url": "https://raw.githubusercontent.com/s-yata/marisa-trie/v0.3.1/COPYING.md",
+      "bytes": 2275,
+      "sha256": "edf58dab34c3dc239ba4ba2d5d3d844d8c5b442aa4dd1149fac81b2d8c6cb8d1"
+    },
+    {
+      "path": "licenses/BOOST-LICENSE",
+      "url": "https://raw.githubusercontent.com/boostorg/boost/boost-1.87.0/LICENSE_1_0.txt",
+      "bytes": 1338,
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+    },
+    {
+      "path": "licenses/UTF8CPP-LICENSE",
+      "url": "https://raw.githubusercontent.com/nemtrif/utfcpp/v4.0.6/LICENSE",
+      "bytes": 1338,
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+    }
+  ]
+}

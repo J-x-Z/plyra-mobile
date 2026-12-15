@@ -1,0 +1,73 @@
+# Plyra Mobile
+
+> [!IMPORTANT]
+> **手机端仅支持 GNU/Linux（glibc）。Android/Linux（Bionic）版仍在开发中。** Plyra Mobile 是独立的桌面环境，无法作为 Android 主题、启动器或 APK 安装。
+
+[English](README.md)　·　[在开发机上预览](#在开发机上预览)　·　[量子模拟壁纸](#启用量子模拟壁纸)
+
+Plyra Mobile 是为触摸操作设计的 Linux 桌面。玻璃磁贴从上往下排满一列，再向右延伸。手指向左滑，就能看到右侧的应用。部分磁贴可以直接翻面，查看信息或使用小工具。
+
+<p align="center">
+  <img src="docs/screens/zh-CN-lock.jpg" width="23%" alt="动态丝束锁屏">
+  <img src="docs/screens/zh-CN-start.jpg" width="23%" alt="岚光壁纸与玻璃磁贴">
+  <img src="docs/screens/zh-CN-command.jpg" width="23%" alt="用软键盘输入 fastfetch 后的终端">
+  <img src="docs/screens/zh-CN-ink.jpg" width="23%" alt="墨潮壁纸与 14 个模拟量子比特">
+</p>
+
+## 桌面导览
+
+滑动解锁，打开天气，回到主页，再用终端执行 `fastfetch`。从底边上滑进入后台概览，将天气切回前台，随后关闭全部任务。回到主页向右浏览磁贴，下拉快捷面板，进入设置，把壁纸从**岚光**切到**墨潮**。
+
+上方截图来自 Apple 芯片 Mac，通过 Metal 渲染。终端执行本机命令，所以输出会显示开发机的信息。天气数据来自 [Open-Meteo](https://open-meteo.com/) 和 [GeoNames](https://www.geonames.org/)，遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+
+## 在开发机上预览
+
+手机端面向 **ARM64 GNU/Linux（glibc）、Wayland 和 Vulkan**。源码预览会在当前桌面打开一个窗口，保留现有的登录会话、桌面和启动配置。
+
+开发机可以使用搭载 glibc 的 ARM64 或 x86-64 GNU/Linux，也可以使用 Apple 芯片 Mac。请准备 [Godot 4.8](https://godotengine.org/)、Python 3.11 或更新版本，以及能用 `cc` 调用的 C 编译器。Linux 上建议先安装中文字体。用普通用户运行以下命令。
+
+```sh
+git clone https://github.com/J-x-Z/plyra-mobile.git
+cd plyra-mobile
+python3 tools/mobile/preview.py
+```
+
+- 如果 `godot` 不在 `PATH` 中，将环境变量 `GODOT` 设为可执行文件的绝对路径。只预览界面时可加 `--no-terminal`，无需 C 编译器。
+- 首次启动默认使用简体中文。点齿轮进入**设置 → 语言与键盘 → 语言 / Language** 即可切换。偏好保存在 Godot 的 `PlyraMobilePreview` 用户目录。
+- 终端会以当前用户的权限运行本机 Shell。要执行截图中的命令，请另行安装 `fastfetch`。快速预览默认使用英文键盘，中文候选词转换需要单独构建 [Rime 原生组件及词库](prototypes/mobile-shell/assets/ime-rime/)。
+- 如需保留构建结果，加上 `--output build/preview`，再运行 `./build/preview/start-mobile`。每次构建请指定新目录。启动时仍需要 Godot。
+
+### 启用量子模拟壁纸
+
+在 ARM64 开发机上安装带标准库与 LLVM 后端的 [AetherLang 0.3.0](https://github.com/J-x-Z/AetherLang) SDK，确认可以从 `PATH` 调用 `aethc`。
+
+```sh
+python3 tools/mobile/preview.py --quantum
+```
+
+在**设置 → 壁纸**中选择「岚光」或「墨潮」，用滑块调节 **4 至 14 个模拟量子比特**，再点「应用壁纸」。未加载原生模块时，图库只提供常规壁纸。
+
+[AetherLang 量子线路](prototypes/mobile-shell/native/field/veil.aeth)在本机普通处理器上模拟量子态，计算局部期望值和关联量。[采样器](prototypes/mobile-shell/scripts/veil_field.gd)在间隔 125 毫秒的采样点之间插值，GPU 再逐帧绘制[岚光的光带](prototypes/mobile-shell/shaders/veil.gdshader)或[墨潮的暗色等高线](prototypes/mobile-shell/shaders/ink.gdshader)。无需量子硬件。
+
+## 手势与实现
+
+| 手势 | 操作 |
+| --- | --- |
+| 长按并拖动磁贴 | 调整主页布局 |
+| 在支持翻面的磁贴上短距离上下滑动 | 查看信息或操作小工具 |
+| 从屏幕左侧或右侧向内滑动 | 返回 |
+| 应用内轻点底边中央，或从这里上滑 | 分别回到主页、打开后台概览 |
+| 在概览中横滑，再点选卡片 | 切换任务，将选中的应用移到最前面 |
+| 从屏幕顶部下拉 | 查看状态、编辑快捷控件或进入设置 |
+
+[Godot 与 GDScript](prototypes/mobile-shell/)负责界面、触摸输入和动效，手机端通过 Vulkan 渲染。终端由 [C 编写的 PTY 适配器和 libvterm](tools/mobile/terminal/)驱动。[Rust 与 Smithay 编写的辅助程序](tools/mobile/wayland-view/)让独立 Wayland 应用在现有会话中运行。这个组件和设备服务需要单独接入。快速预览可运行内置应用，不会配置蜂窝网络、摄像头或电源管理。
+
+**系统级锁屏仍在开发。** 滑动解锁和可选的本地 PIN 仅保护 Plyra 界面，系统会话仍需由操作系统锁定。ARM64 上加 `--pin` 可构建本地 PIN 组件，需要 AetherLang SDK，Linux 上还需要 OpenSSL 开发库。**生物电解锁尚未实装。** 公开版默认关闭实验性波形预览，不进行生物身份识别。研究参考为 IEEE《移动计算汇刊》2024 年 1 月刊论文 [*Touchscreens Can Reveal User Identity: Capacitive Plethysmogram-Based Biometrics*](https://doi.org/10.1109/TMC.2022.3214846)。
+
+## 设计参考与许可
+
+- 磁贴布局参考 [Windows 10 与 Windows 10 Mobile 的开始屏幕](https://learn.microsoft.com/en-us/windows/uwp/launch-resume/live-tile-icons)。后台概览与快捷面板参考 [Samsung One UI](https://developer.samsung.com/one-ui)。
+- 玻璃材质参考 [Apple 公开设计资源](https://developer.apple.com/design/resources/)。解锁时丝束散开的动效灵感来自 [Bungie《命运 2》的缚丝](https://www.bungie.net/7/en/News/Article/inside-strand)，由 Plyra 自己的着色器实时绘制。
+- 辅助开发使用了 GPT-6 Astra、GPT-6.2 Astra、Gemini 和 GPT-6.3 Astra。
+
+Plyra Mobile 采用 [GPL-3.0-only](LICENSE) 许可。随附组件各自保留原有许可，详见 [Smithay](third_party/smithay/LICENSE.txt)、[libvterm](tools/mobile/terminal/vendor/libvterm/LICENSE)、[DejaVu Sans Mono](prototypes/mobile-shell/assets/terminal-fonts/LICENSE.txt)、[Rime 与雾凇拼音](prototypes/mobile-shell/assets/ime-rime/licenses/)和 [AetherLang](prototypes/mobile-shell/native/field/AetherLang-LICENSE)。

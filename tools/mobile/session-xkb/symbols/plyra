@@ -1,0 +1,5 @@
+// Weston kiosk only. Godot 4.8 drops XF86PowerOff on Wayland.
+partial alphanumeric_keys
+xkb_symbols "phone" {
+    replace key <POWR> { type="ONE_LEVEL", repeat=no, [ XF86Standby ] };
+};

@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+config_version: "plyra-mobile-1"
+schema_list:
+  - schema: plyra_pinyin
+menu:
+  page_size: 9

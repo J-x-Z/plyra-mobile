@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Single request over private pipes. Never put PIN bytes in argv, env or logs.
+// Platform ABI functions are linked per target, with the same 32 byte result.
+extern "C" {
+    fn read(fd:i32,buf:*u8,count:u64)->i64;
+    fn write(fd:i32,buf:*u8,count:u64)->i64;
+    fn alarm(seconds:u32)->u32;
+}
+
+fn main()->i32 {
+    alarm(5);
+    let mut packet:[u8;22]=[0;22];
+    let mut out:[u8;32]=[0;32];
+    let mut have:u64=0;
+    while have<22 {
+        let n:i64=read(0,&mut packet[have] as *u8,22-have);
+        if n<=0 {return 2;}
+        have+=n as u64;
+    }
+    let mut i:u64=0;
+    while i<6 {
+        if packet[i]<48 || packet[i]>57 {return 2;}
+        i+=1;
+    }
+    let derived:*u8=&mut out[0] as *u8;
+    if !derive(&mut packet[0] as *u8,&mut packet[6] as *u8,derived) {return 3;}
+    if write(1,derived,32)!=32 {return 4;}
+    return 0;
+}
