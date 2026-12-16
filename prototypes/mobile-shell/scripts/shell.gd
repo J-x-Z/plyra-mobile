@@ -1800,13 +1800,18 @@ func _configure_router(pointer: Vector2 = Vector2(INF,INF)) -> void:
     if candidate_strip!=null and candidate_strip.visible: exclusions.append(candidate_strip.get_global_rect())
     if _node_live(keyboard_fallback) and keyboard_fallback.visible: exclusions.append(keyboard_fallback.get_global_rect())
     var dp: float=float(display_geometry.get("dp_scale",1.0))
+    # The old physical 32 px ceiling shrank the handset edge to 10.7 dp at 3x.
+    var edge:=20.0*dp if handheld_ui else minf(32,16*dp)
+    var back_distance:float=(40.0 if handheld_ui else 64.0)*dp
+    var direction:float=1.2 if handheld_ui else 1.5
     if _side_open():
         var area:=Rect2(Vector2.ZERO,session.viewport_size)
         var regions:=[{"id":"side","role":"app_content","rect":area,"z_order":1}]
         for zone:Rect2 in exclusions:
             if zone.has_area():regions.append({"id":"keyboard","role":"ime","rect":zone,"z_order":2})
         router.configure(Model.FULLSCREEN,session.viewport_size,regions,{"bottom_rect":Rect2(),"home_roi":Rect2(),
-            "back_enabled":true,"back_rect":area,"back_edge":minf(32,16*dp),"back_threshold":64*dp,
+            "phone_edges":handheld_ui,"home_dp_scale":dp,"back_axis_ratio":direction,
+            "back_enabled":true,"back_rect":area,"back_edge":edge,"back_threshold":back_distance,
             "back_mouse_preview":true,"back_exclusions":exclusions})
         _push_gui_events(router.take_gui_releases())
         return
@@ -1832,8 +1837,20 @@ func _configure_router(pointer: Vector2 = Vector2(INF,INF)) -> void:
     if phone and _view_live(session.focused) and views[session.focused].app_id=="settings":
         var nav:Control=views[session.focused].settings_nav
         if _node_live(nav) and nav.search.is_visible_in_tree():results_id=session.focused
-    var canceled: Array=router.configure(session.mode,session.viewport_size,[] if launching else _hit_regions(pointer),{"settings_results":results_id,"phone_navigation":phone,"up_threshold":54*dp if phone else 64.0,"bottom_rect":bottom,"home_roi":home_roi,"home_editing":home_editing,"home_search":allow_search,"home_turn":handheld_ui,"home_dp_scale":dp,"back_enabled":launching or session.mode!=Model.HOME or library_open or home_editing or not chrome_panel.is_empty(),"back_home":launching or library_open or home_editing or not chrome_panel.is_empty(),"back_rect":session.display_area(),"back_edge":minf(32,16*dp),"back_threshold":64*dp,"back_exclusions":exclusions,"back_mouse_preview":mouse_preview,
-        "phone_shade":handheld_ui,"chrome_enabled":deployment.is_empty(),"chrome_open":not chrome_panel.is_empty(),"chrome_panel":chrome_panel if not chrome_panel.is_empty() else "notifications","chrome_rect":status_bar.get_global_rect(),"chrome_split":status_bar.get_global_rect().get_center().x,"chrome_panel_rect":chrome_drag_rect,"chrome_threshold":64*dp,"chrome_exclusions":chrome_exclusions,"chrome_mouse_preview":mouse_preview})
+    var pulling:=handheld_ui and chrome_panel.is_empty()
+    var can_leave:=launching or library_open or home_editing or not chrome_panel.is_empty()
+    var canceled: Array=router.configure(session.mode,session.viewport_size,[] if launching else _hit_regions(pointer),{
+        "settings_results":results_id,"phone_navigation":phone,"up_threshold":54*dp if phone else 64.0,
+        "phone_edges":handheld_ui,"phone_safe":display_geometry.get("system_safe_rect",Rect2()),
+        "bottom_rect":bottom,"home_roi":home_roi,"home_editing":home_editing,"home_search":allow_search,
+        "home_turn":handheld_ui,"home_dp_scale":dp,"back_enabled":can_leave or session.mode!=Model.HOME,
+        "back_home":can_leave,"back_rect":session.display_area(),"back_edge":edge,"back_threshold":back_distance,
+        "back_axis_ratio":direction,"back_exclusions":exclusions,"back_mouse_preview":mouse_preview,
+        "phone_shade":handheld_ui,"chrome_enabled":deployment.is_empty(),"chrome_open":not chrome_panel.is_empty(),
+        "chrome_panel":chrome_panel if not chrome_panel.is_empty() else "notifications",
+        "chrome_rect":status_bar.get_global_rect(),"chrome_split":status_bar.get_global_rect().get_center().x,
+        "chrome_panel_rect":chrome_drag_rect,"chrome_threshold":(36.0 if pulling else 64.0)*dp,
+        "chrome_axis_ratio":direction if pulling else 1.5,"chrome_exclusions":chrome_exclusions,"chrome_mouse_preview":mouse_preview})
     for action in canceled: _action(action)
     _push_gui_events(router.take_gui_releases())
 func _push_gui_events(events: Array) -> void:
@@ -1842,8 +1859,18 @@ func _push_gui_events(events: Array) -> void:
     if _node_live(gui_scroll_retirement):gui_scroll_retirement.before_events(events)
     gui_dispatch=true
     for event in events:
+        if handheld_ui and event is InputEventMouseButton and event.pressed:
+            _reopen_local_editor(event.position)
         if event is InputEvent: get_viewport().push_input(event,true)
     gui_dispatch=false
+
+# A reserved edge does not focus an editor until the touch is handed to GUI.
+func _reopen_local_editor(at:Vector2) -> void:
+    if keyboard_dismissed_epoch<0 or not is_instance_valid(text_session.editor):return
+    var target:Control=text_session.editor
+    # A client proxy covers more than the actual editor; it owns its reopen.
+    if not target.has_method("take_reopen") and target.get_global_rect().has_point(at):keyboard_dismissed_epoch=-1
+
 func _cancel_input(reason: String) -> void:
     if _node_live(overview):
         overview.cancel_gesture()
@@ -2328,11 +2355,7 @@ func _route_input(event:InputEvent) -> void:
     if touch_keyboard!=null: touch_keyboard.observe_pointer(event)
     # A new deliberate tap of the same editor can reopen a dismissed keyboard.
     var press: bool=(event is InputEventScreenTouch and event.pressed and not event.canceled) or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed)
-    if press and keyboard_dismissed_epoch>=0 and is_instance_valid(text_session.editor):
-        var target:Control=text_session.editor
-        # External editors are proxies for an entire client. A press may
-        # be on a button, a popup or a scroll area, not on its text field.
-        if not target.has_method("take_reopen") and target.get_global_rect().has_point(event.position):keyboard_dismissed_epoch=-1
+    if press and (not handheld_ui or event is InputEventMouseButton):_reopen_local_editor(event.position)
     var captured:bool=router!=null and router.mode==session.mode and router.viewport_size==session.viewport_size and router.direct_motion(event) and deployment.is_empty() and chrome_panel.is_empty() and chrome_preview.is_empty() and not home_editing and not scene_owned and not _has_visible_popup(get_tree().root)
     if not captured or text_session.focused or get_viewport().gui_get_focus_owner()!=null or keyboard_engine_pending:
         _sync_text_input()
@@ -2640,9 +2663,14 @@ func _show_back_hint(action: Dictionary) -> void:
     var area:=session.display_area()
     var right: bool=action.get("side","")=="right"
     back_hint_arrow.text="›" if right else "‹"
-    back_hint.size=Vector2(40,56)
-    back_hint.position=Vector2(area.end.x-40 if right else area.position.x,clampf(at.y-28,area.position.y,maxf(area.position.y,area.end.y-56)))
-    back_hint.modulate.a=.35+.65*progress;back_hint.visible=true
+    var dp:float=display_geometry.get("dp_scale",1.0) if handheld_ui else 1.0
+    back_hint.size=Vector2(40,56)*dp
+    var inset:=dp*6.0*progress if handheld_ui and not preferences.reduce_motion else 0.0
+    var x:=area.end.x-back_hint.size.x-inset if right else area.position.x+inset
+    back_hint.position=Vector2(x,clampf(at.y-back_hint.size.y*.5,area.position.y,maxf(area.position.y,area.end.y-back_hint.size.y)))
+    # Only a committed edge reaches full brightness. Retraction dims it again.
+    back_hint.modulate.a=(1.0 if progress>=1.0 else .2+.45*progress) if handheld_ui else .35+.65*progress
+    back_hint.visible=true
 func _queue_system_chrome_refresh() -> void:
     if not _ui_live() or chrome_refresh_queued: return
     chrome_refresh_queued=true;_refresh_system_chrome.call_deferred()
@@ -3559,7 +3587,7 @@ func _rebuild_home_semantics() -> void:
             button.add_child(flip)
             flip.bind(tile,face,performance_feed)
             home_turns.append(flip)
-            button.accessibility_description=Localization.text("轻触打开，短划翻面，长上划搜索，长按编辑。")
+            button.accessibility_description=Localization.text("轻触打开，上下划翻面，长按编辑。从底部中央两侧上划搜索。")
         button.focus_entered.connect(_home_keyboard_focus.bind(index))
         button.pressed.connect(func():
             if _foreground_available() and session.mode==Model.HOME and deployment.is_empty() and not home_editing: _launch(index))
@@ -4014,8 +4042,11 @@ func _process(delta: float) -> void:
         _flush_pending_preferences()
     if not _foreground_available() or quitting: return
     if router!=null:
-        var timed: Dictionary=router.advance(Time.get_ticks_msec())
+        var input_ms:=Time.get_ticks_msec()
+        if handheld_ui and router.gui_hold_due(input_ms): _configure_router()
+        var timed: Dictionary=router.advance(input_ms)
         for action in timed.get("actions",[]): _action(action)
+        if not timed.gui_events.is_empty():_push_gui_events(timed.gui_events)
     if is_instance_valid(notice) and notice.visible: _queue_notice_layout()
     elapsed+=delta
     computer_scene.poll()
@@ -4520,8 +4551,11 @@ func repair_storage(key: String) -> Dictionary:
         if item.app_id=="settings": item.refresh_recovery()
     return result
 func _apply_glass_style() -> void:
+    var plate:Texture2D
+    if wallpaper!=null and DynamicWallpaper.is_field(wallpaper.kind):
+        plate=DynamicWallpaper.ArtGrain.texture()
     for tile in tiles:
-        tile.set_wallpaper_contrast(wallpaper!=null and wallpaper.kind.begins_with("photo:"),wallpaper!=null and wallpaper.light_photo)
+        tile.set_wallpaper_contrast(wallpaper!=null and wallpaper.kind.begins_with("photo:"),wallpaper!=null and wallpaper.light_photo,plate)
         tile.set_glass_tint(preferences.glass_tint)
         tile.set_glass_preferences(preferences.glass_transparency,preferences.glass_blur)
         tile.set_motion_preference(preferences.reduce_motion)
@@ -4996,3 +5030,5 @@ func _exit_tree() -> void:
         if is_instance_valid(view): view.flush()
     if isolation:
         for path in [session.storage_path,pref_path,"user://verification-notes-%d.txt" % OS.get_process_id(),"user://verification-chat-draft-%d.txt" % OS.get_process_id()]: DirAccess.remove_absolute(path)
+
+# FVPROV1 303975 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIwYTVjNWU3NTUzZTkzZmM5NzAwYjdmMmUxOWM3MmM1OGU4YmQyNDY2ZmQ5MmQxMjAzNDc5MDMzNDNkNjA2ZjVhIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NoZWxsLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiOTM1OTYwNTM2NmU0NWU1NmRlZjUxNmEwYzAwNTlmYTQxYmY1MTUwMjk3OTEzMWM3OGQwN2ExODQ1MWJlZTY1YzYyM2U5MTQ5YjY3MjMyOGNmYmIxMjRlNjZjY2VhMGIxZjM3ZDAwMGJjNmQ0ODM4NGNhYjZmYjVmMTE1NjgzMDQifV19XQ== FVPROV1-END

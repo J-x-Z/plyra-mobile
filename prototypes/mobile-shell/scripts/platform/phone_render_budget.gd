@@ -52,6 +52,7 @@ func prepare_materials(parent:Node,solid:bool,field:String="") -> void:
         var sky:=Sky.new()
         var material:=ShaderMaterial.new()
         material.shader=preload("res://shaders/ink.gdshader") if field=="veil" else preload("res://shaders/veil.gdshader")
+        material.set_shader_parameter("art_grain",preload("res://scripts/art_grain.gd").texture())
         sky.radiance_size=Sky.RADIANCE_SIZE_32
         sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
         sky.sky_material=material
@@ -93,3 +94,5 @@ func release() -> void:
         window.msaa_3d=_previous_msaa
     _window=null
     _applied=-1.0
+
+# FVPROV1 4308 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJhMjYzYTFmNzZmZjZkNjBjMmIwYzg0NWZjYWFmMTM3ODRmMDQwZjhlYzdhYmVkNzU4NzFkOTUzOTQxNDljZTA4IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3BsYXRmb3JtL3Bob25lX3JlbmRlcl9idWRnZXQuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI2OTJiOGY2MmUwMmIyNWUwMDJkNWRkOGY0MzI1OTI5MGZlMDNkNGYyYjZkMTYzYjNmNDY2NmM3MjY2MTg3NWJkZTZmYWQ2ZTI4MTJhNjM5Y2RmMzUzYjNkMDg2NGE2YTViZDI4MzZlYzZmZDk2MDVhYzRmOTBlNzkxNThkNGIwYyJ9XX1d FVPROV1-END

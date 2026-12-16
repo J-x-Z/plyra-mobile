@@ -1,0 +1,8 @@
+{
+  "schema": "fileveil.release.signing-key.v1",
+  "repository": "https://github.com/J-x-Z/plyra-mobile",
+  "subject": "J-x-Z/Plyra Mobile",
+  "algorithm": "Ed25519",
+  "key_id": "0bf3fb9f32df4c012cf9e723ffeccfb2f445fff1988e48889cccc2b712fe35f4",
+  "public_key_hex": "0cfbe4591bf78dd06bc582846306992e38c030bb4a89a6b65a90e25f92cf16d1"
+}

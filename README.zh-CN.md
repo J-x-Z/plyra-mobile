@@ -16,7 +16,7 @@ Plyra Mobile 是为触摸操作设计的 Linux 桌面。玻璃磁贴从上往下
 
 ## 桌面导览
 
-滑动解锁，打开天气，回到主页，再用终端执行 `fastfetch`。从底边上滑进入后台概览，将天气切回前台，随后关闭全部任务。回到主页向右浏览磁贴，下拉快捷面板，进入设置，把壁纸从**岚光**切到**墨潮**。
+滑动解锁，打开天气，回到主页，再用终端执行 `fastfetch`。从底边中央上滑进入后台概览，将天气切回前台，随后关闭全部任务。回到主页后向左划，浏览右侧磁贴，下拉快捷面板，进入设置，把壁纸从**岚光**切到**墨潮**。
 
 上方截图来自 Apple 芯片 Mac，通过 Metal 渲染。终端执行本机命令，所以输出会显示开发机的信息。天气数据来自 [Open-Meteo](https://open-meteo.com/) 和 [GeoNames](https://www.geonames.org/)，遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 
@@ -55,14 +55,20 @@ python3 tools/mobile/preview.py --quantum
 | --- | --- |
 | 长按并拖动磁贴 | 调整主页布局 |
 | 在支持翻面的磁贴上短距离上下滑动 | 查看信息或操作小工具 |
-| 从屏幕左侧或右侧向内滑动 | 返回 |
-| 应用内轻点底边中央，或从这里上滑 | 分别回到主页、打开后台概览 |
+| 在主页从底边中央的左侧或右侧上滑 | 搜索应用 |
+| 从屏幕左右边缘向内滑，箭头完全亮起后松手 | 先收起键盘或返回上一层。滑回边缘可取消 |
+| 应用内轻点底边中央 | 回到主页 |
+| 从底边中央上滑 | 打开后台概览 |
 | 在概览中横滑，再点选卡片 | 切换任务，将选中的应用移到最前面 |
-| 从屏幕顶部下拉 | 查看状态、编辑快捷控件或进入设置 |
+| 从顶部状态栏下拉 | 查看状态、编辑快捷控件或进入设置 |
 
 [Godot 与 GDScript](prototypes/mobile-shell/)负责界面、触摸输入和动效，手机端通过 Vulkan 渲染。终端由 [C 编写的 PTY 适配器和 libvterm](tools/mobile/terminal/)驱动。[Rust 与 Smithay 编写的辅助程序](tools/mobile/wayland-view/)让独立 Wayland 应用在现有会话中运行。这个组件和设备服务需要单独接入。快速预览可运行内置应用，不会配置蜂窝网络、摄像头或电源管理。
 
 **系统级锁屏仍在开发。** 滑动解锁和可选的本地 PIN 仅保护 Plyra 界面，系统会话仍需由操作系统锁定。ARM64 上加 `--pin` 可构建本地 PIN 组件，需要 AetherLang SDK，Linux 上还需要 OpenSSL 开发库。**生物电解锁尚未实装。** 公开版默认关闭实验性波形预览，不进行生物身份识别。研究参考为 IEEE《移动计算汇刊》2024 年 1 月刊论文 [*Touchscreens Can Reveal User Identity: Capacitive Plethysmogram-Based Biometrics*](https://doi.org/10.1109/TMC.2022.3214846)。
+
+## 作品与源码核验
+
+预览图、「岚光」「墨潮」两款原创壁纸及其高画质玻璃磁贴都带有固定的 [FileVeil](https://github.com/J-x-Z/fileveil) 作品标识，不包含用户或设备信息，也不会写入个人照片。本版源码由[签名清单](provenance/source-catalog.toml)覆盖，可用[发布公钥](provenance/release-key.json)核验[签名凭证](provenance/source-catalog.evidence.json)。许可条款保持不变。
 
 ## 设计参考与许可
 

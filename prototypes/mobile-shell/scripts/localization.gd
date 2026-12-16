@@ -234,7 +234,7 @@ const EN:={
     "轻触打开": "Open",
     "轻触继续": "Resume",
     "暂不可用": "Unavailable",
-    "轻触打开，短划翻面，长上划搜索，长按编辑。": "Tap to open, swipe vertically to flip, swipe up farther to search, hold to edit.",
+    "轻触打开，上下划翻面，长按编辑。从底部中央两侧上划搜索。": "Tap to open, swipe vertically to flip, hold to edit. Swipe up on either side of the bottom center to search.",
     "搜索": "Search",
     "面板顺序和快捷按钮": "Panel order and shortcuts",
     "正文与控件大小": "Text and control size",

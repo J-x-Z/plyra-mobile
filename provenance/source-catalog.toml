@@ -1,0 +1,3561 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# The marked flag identifies source files with a FileVeil comment.
+# Gallery JPEGs have embedded signatures and are included by their full hashes.
+schema = "fileveil.source-catalog.v1"
+repository = "https://github.com/J-x-Z/plyra-mobile"
+release = "preview-2026.12.16.1"
+created_at = "2026-12-16T10:19:21Z"
+
+[[files]]
+path = ".gitignore"
+sha256 = "82e063dd5562a84fdf37dfec81eec6be136cf9ec9d956e960f42adb8c7ed6d29"
+size_bytes = 153
+marked = false
+
+[[files]]
+path = "LICENSE"
+sha256 = "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0"
+size_bytes = 34674
+marked = false
+
+[[files]]
+path = "README.md"
+sha256 = "b866c9f6230d913ee13c7b84efd7d1f1897eeaaaf98e8fa755bce2ab2919ee09"
+size_bytes = 7492
+marked = false
+
+[[files]]
+path = "README.zh-CN.md"
+sha256 = "6d374d3ce77de2d48975b93243536f028b0435a6f1d5097f8bb7fc6354f492fc"
+size_bytes = 7078
+marked = false
+
+[[files]]
+path = "docs/screens/en-command.jpg"
+sha256 = "13942328e70c0e64ed861e6bcbd4ca465e788aa2f4c54390193ad8f684c8cf27"
+size_bytes = 467154
+marked = false
+
+[[files]]
+path = "docs/screens/en-ink.jpg"
+sha256 = "56c22058c5b671bfcf418c7d660aa776a0582118def87490ec7c8455e28f7b85"
+size_bytes = 407827
+marked = false
+
+[[files]]
+path = "docs/screens/en-lock.jpg"
+sha256 = "975510b7e97c65dc8995a8286597e54e805a033082a7a7f52986f1e68e048164"
+size_bytes = 372704
+marked = false
+
+[[files]]
+path = "docs/screens/en-start.jpg"
+sha256 = "75d1c7e4ca7d1ddbcd16a00aed1d3d3a2fd44fd6e6958d2490a3395b08d4ea4d"
+size_bytes = 527274
+marked = false
+
+[[files]]
+path = "docs/screens/zh-CN-command.jpg"
+sha256 = "a2dd190055e27b0916c28e5668fa4e880a1eaa5bd908cfd706b64df1f6a864ab"
+size_bytes = 467459
+marked = false
+
+[[files]]
+path = "docs/screens/zh-CN-ink.jpg"
+sha256 = "c1da97f71655f060cdff1bd7afe8a181987d409fcc99b73deca07d025483f033"
+size_bytes = 407348
+marked = false
+
+[[files]]
+path = "docs/screens/zh-CN-lock.jpg"
+sha256 = "f888da3246ede70f682b9e069687dfaffd35a281a4dd6133287dd801ce47bf2f"
+size_bytes = 380175
+marked = false
+
+[[files]]
+path = "docs/screens/zh-CN-start.jpg"
+sha256 = "889671c2012256056f4102fc3f1a45e993287d792fcb143a1aaf83ba9f062ce2"
+size_bytes = 528470
+marked = false
+
+[[files]]
+path = "licenses/Smithay-MIT.txt"
+sha256 = "331891ba7afe9ea12e7f9834bdb37db7abd9131183ed85215f6b4109b0303877"
+size_bytes = 1094
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/.gitignore"
+sha256 = "531d0d253cec1addb97b2cb2d144b6589ff934513eb9c9b8cf882cb49e4c0c32"
+size_bytes = 8
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/assistantproof/assistant_fallenstar_mark.jpg"
+sha256 = "edde0d4607a80880351cd5d34e8341de542a0d822bbcef362ae401cd51dec2d6"
+size_bytes = 50103
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/assistantproof/program.json"
+sha256 = "95f57d0b51f2ee7ec5f0a4540375a8cc283fe667f8207b1d041b3a3c7c5f59d3"
+size_bytes = 38136
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/black-hole/SOURCE.json"
+sha256 = "f4a0e9224397b4b16747eb4734ced0ba28c8762e8260b986d70ca1b6cb860b53"
+size_bytes = 517
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/black-hole/master.jpg"
+sha256 = "f25a728d287021d627c6ccfde54f0fa9a6c9080b05f6444b9a6214795bf20e13"
+size_bytes = 622528
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/BOOST-LICENSE"
+sha256 = "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+size_bytes = 1338
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/DARTS-CLONE-COPYING"
+sha256 = "11bf6ca180d01e60656cd3cbe65cff95b738afe4ca5a8a66b9dd1ec594a41d2f"
+size_bytes = 1481
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/GLOG-COPYING"
+sha256 = "136d48dea7a681413691f3db3098f6cf5ffaa3119d96d97bb83b8cff3ce38c4a"
+size_bytes = 1479
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/GODOT-CPP-LICENSE.md"
+sha256 = "26a5b210d90760156ce886267ce9df235787dcc6cebfd7ecd95ef5b6fdcc95bf"
+size_bytes = 1093
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/LEVELDB-LICENSE"
+sha256 = "ccc19f1da0798ed666609b65a5b44dd8b3abe6fc08b9c0592eb76e82e174db19"
+size_bytes = 1484
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/LIBRIME-LICENSE"
+sha256 = "f67d27a6d2d586fcfed4b4c886a83747095396a39b6641e18e855086be2ec400"
+size_bytes = 1513
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/MARISA-COPYING"
+sha256 = "edf58dab34c3dc239ba4ba2d5d3d844d8c5b442aa4dd1149fac81b2d8c6cb8d1"
+size_bytes = 2275
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/OPENCC-LICENSE"
+sha256 = "b534e465949558eec2597b04f5092b5e161236a68dfbfd04d547592ac3964308"
+size_bytes = 9165
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/RIME-ICE-LICENSE"
+sha256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+size_bytes = 35149
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/UTF8CPP-LICENSE"
+sha256 = "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+size_bytes = 1338
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/licenses/YAML-CPP-LICENSE"
+sha256 = "aa6fcc27be034e41e21dd832f9175bfe694a48491d9e14ff0fa278e19ad14f1b"
+size_bytes = 1061
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/manifest.json"
+sha256 = "dc02ff4e5454af979495bd9ccaf4df2a09dbb8ebc081c2b39cb1eac5b51e946b"
+size_bytes = 7346
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/native/source/rime_api.h"
+sha256 = "6eb5629162c44761e7b878f1b122f464de5c8685bd3cd5ac1e8519badc6d6424"
+size_bytes = 20038
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/native/source/rime_buffers.hpp"
+sha256 = "65a8d8e5ed9a447cf368f145ef09ed9efa67cb8aea5cb386ec379196c3a7cc8e"
+size_bytes = 4209
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/native/source/rime_local.cpp"
+sha256 = "88f959120abd3022428da1d823b3d0ac88eccbd89f9b7608734b6bc480efec25"
+size_bytes = 20355
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/provenance/RIME-ICE-README.md"
+sha256 = "818e752e0e4bc38eadd17fd11e4139d31379aa0193476f3885b9f40e3a95f37e"
+size_bytes = 20494
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/provenance/dependency-license-sources.json"
+sha256 = "162e414bde28eff9917f00eab5fd86381c08dfb8906de5833b9387fdf7d25659"
+size_bytes = 1940
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/provenance/rime-ice-source.json"
+sha256 = "b263c3890c3b4378613e6b89b88e9e05c6b3803a0e5f718a1158d5ac98008703"
+size_bytes = 3210
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/shared/cn_dicts/8105.dict.yaml"
+sha256 = "1f9a42b91dea6982baee2551981780271aeffd78876662b9c9f324e56b37b120"
+size_bytes = 115728
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/shared/cn_dicts/base.dict.yaml"
+sha256 = "0418d5103d8e40c8fff4b686a873ad03e9836cd0419ecae0b7e1e2526312dba0"
+size_bytes = 16602296
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/shared/default.yaml"
+sha256 = "57edbb4899e015af15e80f8798655a5dfd6ca14526a79b37ff2b98e1a6b5d4c4"
+size_bytes = 132
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/shared/en_dicts/en.dict.yaml"
+sha256 = "d08db21af6c686bfafa4d62926e33ea685319927a374acd99dde84a351b5aa35"
+size_bytes = 369842
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/shared/en_dicts/en_ext.dict.yaml"
+sha256 = "675bd699cbdcd05409cd9c9fbc8de3f925b3d08a5175806d45d3789ea27c36eb"
+size_bytes = 52437
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/shared/melt_eng.dict.yaml"
+sha256 = "e23bd4ea294d5e04e7b50fbd160fb253e489f44f28c2b8911af276d96db04973"
+size_bytes = 288
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/shared/melt_eng.schema.yaml"
+sha256 = "1d4765a9562053fda74961c19cd7d795f4cb22e9cefd00f38e69dfc2ad63eb68"
+size_bytes = 442
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/shared/plyra_pinyin.dict.yaml"
+sha256 = "a5d8cb9d4c2c91dff016f7566cccd3a328fcb1d5ba8a18ac6a91afd20bf603b6"
+size_bytes = 251
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/ime-rime/shared/plyra_pinyin.schema.yaml"
+sha256 = "73a1b8215a2a57dd5d220b3d05204e5120983d40e0a787ffa42dd55a43bee96b"
+size_bytes = 1191
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/lock/crystal.pcm"
+sha256 = "4f41d7689fabb26036ad0566eccc2c7e79557a4450d7d2c908efc5f2e89a9090"
+size_bytes = 32000
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/lock/touch.pcm"
+sha256 = "c68e1699a86f8db1308af72c9765f69c59a4ece3520ea652a2085344e9941ef2"
+size_bytes = 4864
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/screen-power/client.py"
+sha256 = "ee7bf0d92c57aab8e647757a400e3f84f1c012eeb858ba9b4f0c51160d7a46e5"
+size_bytes = 6846
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/terminal-fonts/DejaVuSansMono.ttf"
+sha256 = "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582"
+size_bytes = 340712
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/terminal-fonts/LICENSE.txt"
+sha256 = "7a083b136e64d064794c3419751e5c7dd10d2f64c108fe5ba161eae5e5958a93"
+size_bytes = 8816
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/terminal-fonts/SOURCE.json"
+sha256 = "c3cdfa386be0f67e884b8fa50bae61913c7db73d72828bf4af3112694b371fc2"
+size_bytes = 1391
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/terminal/LICENSE.compiler-rt"
+sha256 = "6c9c603e4b06f8c32e0a1f8854b32610803e7bda64b019e7cd97e0a67fbb0027"
+size_bytes = 17966
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/terminal/LICENSE.libvterm"
+sha256 = "66c627cf44f0c59daf81ba442e62e9b3d3cd1091a41e116de5ea9058a57bbba7"
+size_bytes = 1098
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/terminal/LICENSE.musl"
+sha256 = "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+size_bytes = 6204
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/main.tscn"
+sha256 = "a1cfd2252adb8b7c11151be99f9bf8bf0a0518074e224bfc8d0fa1274587c39c"
+size_bytes = 163
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/native/field/AetherLang-LICENSE"
+sha256 = "4eab088d98575e71127084136c52a398772c04adfaf33f833d45dc715333d542"
+size_bytes = 10754
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/native/field/godot_bridge.c"
+sha256 = "0f80a05e7430c17757e6deb4fe161023211a9b8f7947ae6570829e32377379f4"
+size_bytes = 5922
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/native/field/plyra_veil.gdextension.in"
+sha256 = "9c87e0fa7eeee045cc9d2ff8ed36a6b028dac83633e4ecd2ce1b01f46f5b4582"
+size_bytes = 169
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/native/field/test_veil.aeth"
+sha256 = "97577e2d276d3942161028a4ada06b85aee37484cd9645d60e3e9fb770140ae7"
+size_bytes = 4658
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/native/field/veil.aeth"
+sha256 = "80e7200d34c01f6c001ea926ff884cc2c5ca674947fe2aeaefd86652bfcdcb9e"
+size_bytes = 6552
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/native/handset/crystal.aeth"
+sha256 = "612cee2bb5232f6ce4f379aa2948b633fd9ae3d1cb7c5880ef8dbfa8d445a47c"
+size_bytes = 3761
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/native/handset/pin-linux.aeth"
+sha256 = "e5bfb6a14e08bd3af408542d1438ba6eace24f4879f2a7457dde2a25539d5486"
+size_bytes = 396
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/native/handset/pin-macos.aeth"
+sha256 = "9ddd7924b31047c783b93001c58e6c41a474d9f3cbe87de2f01659ca463b9764"
+size_bytes = 349
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/native/handset/pin.aeth"
+sha256 = "dbd4e5b460d59f77f985d393bd4677fad33484a80eeea21b8f7e0b6aff0e108f"
+size_bytes = 885
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/native/handset/radio.aeth"
+sha256 = "6f4663860de6b692100250476b718020afe94a8f2bfca16410c4239961da5598"
+size_bytes = 11863
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/native/handset/touch.aeth"
+sha256 = "540f8470364feaf64ebfd53218505a42c2c9b7414af09abcaa7e758193c9360c"
+size_bytes = 2377
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/project.godot"
+sha256 = "9152cb8acd1d7a30c4fcb5724204ccbf719c6da8cb62be7c0df839e0d9a4a096"
+size_bytes = 1074
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/application_lens.gd"
+sha256 = "bb98db01b9d7825a2ee7d7427a2e22330699397b4e6174e633f0f7ecf7a6ae80"
+size_bytes = 4145
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/application_view.gd"
+sha256 = "069f4e690ca3a596cd9c7ffc94f529fba11d886b8028736e954c75b883e42063"
+size_bytes = 95691
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/art_grain.gd"
+sha256 = "56e7131b3ebbd659ac46edb28fb607f93b8bfcffd508b9c142f8a464f4973c1f"
+size_bytes = 3114
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/assistantproof/assistant_program.gd"
+sha256 = "a3abd6ac871610c25eca9a56c4d993aba212e09a59a337f5a861ca8b625e7414"
+size_bytes = 4412
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/assistantproof/assistant_surface.gd"
+sha256 = "85724595c61f4b64a35bdd1f9c8c512d2685ffa927918909e92f798a242f8d34"
+size_bytes = 8739
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/calculation.gd"
+sha256 = "1285627f0fde0684ba802a3c4bd907b4dd438fde097701bcd026d5bfebf55686"
+size_bytes = 3144
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/calculator.gd"
+sha256 = "b28f058ca5b85ac74a326430d430e9a985511e66ecaf6f78f9da62885f2dee7f"
+size_bytes = 8967
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/calendar_app.gd"
+sha256 = "293a6a0a3b1d2a5453bb6655b966d5dbdf54454c0cf1e71b5590e56847207ce6"
+size_bytes = 5709
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/clock_app.gd"
+sha256 = "370e66e8b3cb110a524c528261088b0ba7cccc029506ac1c7c65a60cb880816e"
+size_bytes = 14536
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/converter_app.gd"
+sha256 = "5c56da720c63a8bdb5c863f518c670514a6e5239e8df6adab00164018aba06f0"
+size_bytes = 8544
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/data_access_model.gd"
+sha256 = "b5cc24df23bfafb902048c2f748c11a1cc7a6f6252f3950d7da7b6f99aba2a50"
+size_bytes = 17661
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/desktop_icons.gd"
+sha256 = "ebb2321d89281cdc8411080b0cfc755b75668df0439848dd9335017602601423"
+size_bytes = 14544
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/desktop_indicators.gd"
+sha256 = "1c7d29ed7df79e2d7609836b551a8cd1b2bc20766f1206ea773a9bea1e84e6e8"
+size_bytes = 3629
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/display_insets.gd"
+sha256 = "23520d05fe0a8233c9519894937cee520ea8b0ad12ad47b26012507c365d93b0"
+size_bytes = 13990
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/documents_app.gd"
+sha256 = "01a958413ca537ed57632014348f61e1ec5ae4319d70130a5e2097b342e9757f"
+size_bytes = 18310
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/dynamic_wallpaper.gd"
+sha256 = "5b0e0040c717d728e62b47e0f486d70277f862f0415353cbf4dbab86b056f7e2"
+size_bytes = 7964
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/geometry.gd"
+sha256 = "8453f79547e7fc0716ccdd28bb736c0723492d0212ec1ec370b1ff4e533e5e0d"
+size_bytes = 3256
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/glass_tile.gd"
+sha256 = "2e4ed28e3aa9db642e8bed16e547afe4ed641b058c9f36771ee6d736643be573"
+size_bytes = 16124
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/grove-network/UPSTREAM.json"
+sha256 = "21404aaa2f6bd45bb76aace2febad64d8ac332775cbbcdd89ccd615c87a88f0b"
+size_bytes = 3060
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/grove-network/envelope_file_store.gd"
+sha256 = "e93be173f8c6ff20887d96aea67b3963549b3e6707d43485ae94b54a85dc2c77"
+size_bytes = 5338
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/grove-network/envelope_format.gd"
+sha256 = "f7d69c3dea43579424c42e385bc6ce7406520e244d5af576c45628c2739beb99"
+size_bytes = 15020
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/grove-network/envelope_memory_store.gd"
+sha256 = "beefb26bbf45ed95ddd46e77c27bf91b7ec5404e7bcd322653c6d84081efea53"
+size_bytes = 446
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/grove-network/envelope_router.gd"
+sha256 = "c3d51038926432249257d0ffeb7893f3c49c3fe0ebbf773a567419975b198fb8"
+size_bytes = 16033
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/grove-network/envelope_tcp_transport.gd"
+sha256 = "6966f5766afca877574cd703de2d4e7b287ed420572b461478654c05989176a1"
+size_bytes = 8687
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/grove-network/envelope_worker.gd"
+sha256 = "99767fead292daa6b01952cf0d088ccc78c7d425162751ddc5f32f5f8697e96e"
+size_bytes = 9644
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/grove-network/sealed_chat_codec.gd"
+sha256 = "54e2b19839d8031722467d45973120fdbcfb5fe66c57cf719d0f054f08f329b5"
+size_bytes = 4422
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/gui_metrics.gd"
+sha256 = "d425780b1ffac1fbd33f423470580552bb125dfd2ac3e1743b56b87b59ba6ac2"
+size_bytes = 6068
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/gui_scroll_retirement.gd"
+sha256 = "3c1339a59e16c2e3d9d00bde1157121feb1c426350509a95ab97909a177c647e"
+size_bytes = 3426
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/handset/book.gd"
+sha256 = "ab8847d9f26bc8e6900b49754d4731859eaac1fda35abf21c0cab84e0b9105a1"
+size_bytes = 3572
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/handset/camera.gd"
+sha256 = "4a42987556bd46f8d8c4b0cb086893cd61c7b34c6c0b581edad81b34ede57755"
+size_bytes = 8996
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/handset/contacts.gd"
+sha256 = "34b2ddd2ef459434ae2e1614e418d077f5c5fa36fbf0d3888be97010f2153327"
+size_bytes = 9295
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/handset/forecast.gd"
+sha256 = "3fa4c12a998021e55788fb749ae92707ff4c1425e69b45c18854ed2bd7ae3f63"
+size_bytes = 5502
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/handset/messages.gd"
+sha256 = "9c044ace75650c0e025ec33b3bbdf76d830a6f44f7ae3531069edb0c3f687087"
+size_bytes = 11596
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/handset/pane.gd"
+sha256 = "83e8c0ad359027cdbff85de59def34dc805c28cdddc646b450542f082f6ed8b9"
+size_bytes = 8159
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/handset/phone.gd"
+sha256 = "315ef5156fed3a437d039859ed0ba8cd80d0452325af160cfa9d49147b958cbb"
+size_bytes = 9557
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/handset/radio.gd"
+sha256 = "646be44f103be199618fe83703888869ec6759d9f2aefcb250f509f16c6a72e5"
+size_bytes = 8442
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/handset/weather.gd"
+sha256 = "f77768390b6ed22e74ddd1d9d2466d3f08c480b17ae40f0ce3b0ed546812f202"
+size_bytes = 9577
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/handset/weather_scene.gd"
+sha256 = "195f1fbb47eb65111d198c002fd78ac8e6e8c0890d69422ab0d0754d38e6f9eb"
+size_bytes = 4574
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/home_edit_overlay.gd"
+sha256 = "6be8c5406343009d2c322d75fd3de3e6dfb4c4ec105e3d74aa462b6fdf0a2829"
+size_bytes = 2271
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/home_face.gd"
+sha256 = "a6e677dac1b6fac1e26d0a4b6818a40dfc966bf6bde8b522e2d1ea59db041e09"
+size_bytes = 15373
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/home_grid.gd"
+sha256 = "e65e7b4e3b64ee8628c97f353c0b992e055071d6a1737b80ef49e53c644862aa"
+size_bytes = 11780
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/home_hit_resolver.gd"
+sha256 = "ac2c174f9397533a27095fb49c3a4587f368575cba89bb6d642ca292f801dd26"
+size_bytes = 11163
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/home_input_history_policy.gd"
+sha256 = "5eeb52a78cb4403a2a731fc278af0ccfe93b65f38467ad4f0c1efbc2650f226c"
+size_bytes = 10369
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/home_manipulation.gd"
+sha256 = "fda91678c2a22a2c8f3e372d0d5db0f003255cf1faa1d80a68f77cc30357d7d3"
+size_bytes = 15703
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/home_navigation.gd"
+sha256 = "69e329e410c29d8bc4beae64407c2962709c2543f88ddb8fee5ed87228856f5c"
+size_bytes = 22797
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/home_tile_defaults.gd"
+sha256 = "bdb58d961d7afafab4d709cdca567ebfd65deec1540dfc84ea2717675b4dff8c"
+size_bytes = 4855
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/home_tile_turn.gd"
+sha256 = "c5937c9d4d7a4262a937607015caa1b45d651a8fe05ba72cd962a29a5edc9f06"
+size_bytes = 14409
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/home_tool_panel.gd"
+sha256 = "16f904afb3e7c7f7cfa8a532b16995778bab4d5e2d25aadf3f76045b0f83b528"
+size_bytes = 9137
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/candidate_strip.gd"
+sha256 = "b785610315388a4228f19cc117d34565fc0d19cbcbc972e262b8c292f7d1b5a8"
+size_bytes = 8981
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/function_key_icon.gd"
+sha256 = "37adc7acf39f5242b79d4afa5831f29ca713f71e7dd252ff2374abf58bad2a19"
+size_bytes = 2811
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/input_method_backend.gd"
+sha256 = "ebcc9e0ed4c56edeba1e3109e22136d03a5ad205c97f7e4ffdd6cc873e9d36db"
+size_bytes = 442
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/input_method_broker.gd"
+sha256 = "d803e19e2588b9aedda0873ff2cabaea514505c047a4d83f298663ac8d9b3e5c"
+size_bytes = 19691
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/local_composition_contract.gd"
+sha256 = "32b21b64369472b86c54efcec5f4ff6bb39eb7537cc2c3791870bd8d4fe961e6"
+size_bytes = 5737
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/local_composition_outcome_v2.gd"
+sha256 = "883b16c1dff47bc1969f6fb269579aad13bb2d098cf4709bfcf70bade43cb63e"
+size_bytes = 4864
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/local_composition_token_v2.gd"
+sha256 = "06078d073d1d9217aa0424ca2e4042def0a86644dce750ea1cb0ca716af4668e"
+size_bytes = 135
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/local_composition_transaction_v2.gd"
+sha256 = "c33e9be84278544f78cb795affe291934ef8d86d36d84c3cdca2c7f4b8cd913d"
+size_bytes = 8087
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/mobile_keyboard.gd"
+sha256 = "0746559516be98e9e58886e73c6bf79285f65acbc1b19c4a715e3321fa7c7889"
+size_bytes = 67899
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/mobile_keyboard_controller.gd"
+sha256 = "d5d199d2a556806300c57995cb66542e4751d5a798e262ccd8a41d68c35c45da"
+size_bytes = 32012
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/mobile_keyboard_dispatcher.gd"
+sha256 = "0c93dce3118aaf1d4594eeaafc19c61224f4669186e4b21da6101b4e33b53cb1"
+size_bytes = 11018
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/native_edit_adapter.gd"
+sha256 = "ad9a9a72e7fd5336cb875aaf77e2e03f8845e8116f5a3fbec35937e69f00dc13"
+size_bytes = 5970
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/native_keyboard_target.gd"
+sha256 = "8cc2b911da1e556d05b781dba1f91598b97834df74a832f7686d39d7783f4c0c"
+size_bytes = 215
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/rime_local_engine.gd"
+sha256 = "523e7c71dfa9be094c7c4804078a523253b17700ffc9797ec81360cf9c11f101"
+size_bytes = 39253
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/rime_observation_v2.gd"
+sha256 = "4862994d4db4197008413534153a862b14fd355537f9282049d6d713ef47933c"
+size_bytes = 2163
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ime/rime_resource_preflight.gd"
+sha256 = "9044e8506bc10435fc3d3dc1fa308da602edb9c07875fa9657250781dc1a8734"
+size_bytes = 6208
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/launch_card.gd"
+sha256 = "2e8b47426e1818c918451945fe612d34b65901d9ae90edc3a38315ac0421d2e1"
+size_bytes = 7120
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/liquid_bar.gd"
+sha256 = "f9111378c3fdbf1201a4d8e5f5afbfaf62f8830226489964ea620f22de562e0a"
+size_bytes = 5668
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/localization.gd"
+sha256 = "6a0f1eab00f827d9dd955722ee64364629ebc92e8d9289338946183ac70b7cca"
+size_bytes = 43988
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/lock/lock_face.gd"
+sha256 = "50576ece64b469b6515dc659c50ff2fce2e12f1dea8df92d7827373f3cb65c0d"
+size_bytes = 7990
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/lock/pin_store.gd"
+sha256 = "8dfdcf4e195e72e33bfe8e995903f2dc73a9c1c79f15ca4f1582b2ca554228d0"
+size_bytes = 6964
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/lock/pulse_weave.gd"
+sha256 = "98ff0790041d768cb1ecb83cce6042e6b3bfbf16dd515d37e316e20bf0277b58"
+size_bytes = 5126
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/lock/screen_lock.gd"
+sha256 = "2be623ca90c69b9a1029b2b02a9af0145d8d0a9de3cc3156ad843bad3d02efea"
+size_bytes = 13790
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/menu_cell.gd"
+sha256 = "645f1302475bb045bf662d30b3dfbab2784e89578d837e709cdb73e2276e89b3"
+size_bytes = 4728
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/mobile_theme.gd"
+sha256 = "b915bbfd8ca280ad0a2cf7e36324ab0ca505ad0e5861fc705e976692b907a692"
+size_bytes = 14722
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/mote_templates.gd"
+sha256 = "9615905d61585facee739a9be970af56e5c3bc6f7445cdb1090b60c2dfcb8f4a"
+size_bytes = 966
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/notification_banner.gd"
+sha256 = "5d4ee651f2b9514588f7a0aa06c767bb572ab6e7baa01481818927c829e1227e"
+size_bytes = 4099
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/notification_layout.gd"
+sha256 = "c43427eecec0bdf984a53368d141207122f412f9f657fb3d67ca25f793f17630"
+size_bytes = 3006
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/notification_model.gd"
+sha256 = "8c34bce11b7666b80c265407044716d8322d74951ad8b3efbe61f4ef9e5548a6"
+size_bytes = 8168
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/performance_app.gd"
+sha256 = "ac588d7b3bb4a86d7d168a47757277ab64f61551b6bbf75784ff73a465fc86c5"
+size_bytes = 1818
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/performance_feed.gd"
+sha256 = "eb1c4579f50162a7b9b8bbbcd14d5a4bdcb7eb68131db02e2bf56f4efcb163fa"
+size_bytes = 3362
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/performance_graph.gd"
+sha256 = "90cf917d2a89949e5422918f70ee531d4ac191f941b3059593ccf16bbdcad0e2"
+size_bytes = 11992
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/phone_facet.gd"
+sha256 = "3c20528e911780b5a669746df985263f6f7393ccd84e6b1c00b3a9710dc15da4"
+size_bytes = 3635
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/phone_feedback.gd"
+sha256 = "c2fb746c265f8d299cb79d32ad3611d249e583df0f2ae7d29c0f2e962713994e"
+size_bytes = 4433
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/phone_material_sample.gd"
+sha256 = "3fd987b09283878b4a47196417436d6c610879f69dd4ed497a36dc88794cb257"
+size_bytes = 5280
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/phone_meter_light.gd"
+sha256 = "53f9c4f276789b162978adb3716b2de4c56f9c1bb7535d525efaee1e552b886f"
+size_bytes = 5578
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/phone_motion.gd"
+sha256 = "0c0803d61f831db2e01dc2247c20b4e7d4904d200bf6ced29623986d60abe6f0"
+size_bytes = 3345
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/phone_overview.gd"
+sha256 = "28e58f8aa20cd46a8aae01c68e59ceb0e395c0cf4e036cd3f7f92354701db671"
+size_bytes = 30075
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/phone_settings.gd"
+sha256 = "88129220d6ec477000341bbd4341d736b49fc22ca25b76bb56ed9f710b04977a"
+size_bytes = 39914
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/phone_settings_widgets.gd"
+sha256 = "fc45e2c182edc7b98116ae749c81f9d7193c686e6049cb10bf73c56d2238bf75"
+size_bytes = 16481
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/phone_shade.gd"
+sha256 = "6463abaa6e8996d61fdc12c89e41f219e50ba2245fa16fdfd5a71c0fd1847398"
+size_bytes = 37556
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/photo_app.gd"
+sha256 = "0cd87afc95fdba135e39941218a3bf8237c4c53874abd066c89eb4b25d9c57e0"
+size_bytes = 8670
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/application_backend.gd"
+sha256 = "821885411d752768576641d19a1b9949954c2fe86d0429386a103f702e62da15"
+size_bytes = 2194
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/application_contract.gd"
+sha256 = "b7c15792ace0d0655718ccfba8fb35b502eb31a0e0a2924033c694aa39f28ade"
+size_bytes = 12315
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/application_host.gd"
+sha256 = "0cc4f248f55676cb36f6c6a6866d451e30c751151c1ad62fdadfe2994486fd34"
+size_bytes = 34618
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/application_registry.gd"
+sha256 = "0bb6d75c7caf27e663a31e582b421ca0edab816edb5464c6939a244936694740"
+size_bytes = 10675
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/application_window_driver.gd"
+sha256 = "b3f0b2a7970806c36c63b6bc6c20e207b7fbb0164b66734f834ff01da1c960dd"
+size_bytes = 13587
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/computer_scene_contract.gd"
+sha256 = "14a544510b801784e882b0eaebaec9e0f965fe93fe211e851dca9baaaa6aba8e"
+size_bytes = 7346
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/computer_scene_presentation.gd"
+sha256 = "541e745404896eb3dfe4cb852f29a7db9d032a7aa7e1e60c00c519cbe8299db1"
+size_bytes = 9419
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/computer_scene_session.gd"
+sha256 = "6f2067f082bb46bcff71629c830170e5839934e0f0efc2cf740a57c1ac32939c"
+size_bytes = 16069
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/data_access_provider.gd"
+sha256 = "78e23bf82bf4016cbe41d2efaac85039644f097a6e7521104a647f282202bd80"
+size_bytes = 1225
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/external_application_surface.gd"
+sha256 = "a6265804d0d1428f28c7ef3e91a20a76de7355902528b8b845b6d5f31ed318a1"
+size_bytes = 37288
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/external_text_proxy.gd"
+sha256 = "fd74463c49dba62bf8abc8656a73dff89c0e17da489cfe5370b67a1101c9af92"
+size_bytes = 5280
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/idle_render_scheduler.gd"
+sha256 = "a198720e01be49e7e3eb80cf1dc3a0e821303de9f9bab41775de210e59fc87c5"
+size_bytes = 3383
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/linux_app_index.gd"
+sha256 = "86debef40af181bed5c8f15412613b0e3ecc0bb4091ee558484b84737ce2027b"
+size_bytes = 3092
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/linux_catalogue.gd"
+sha256 = "0ba55063e74fd43e1b7a491a7a7e062e844f95d4999abd70e0a4b1b4d491b6dd"
+size_bytes = 2420
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/linux_keymap.gd"
+sha256 = "07cd015cc54b549e3bb88fc472f2d78ca8c65a41fe117d56b641b320892e9c55"
+size_bytes = 1585
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/linux_notifications.gd"
+sha256 = "a8fd9f909c4d8689f5a2d9ae4d26a09f5d3c48c9d198e123d36985a4e46d6a09"
+size_bytes = 5931
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/linux_system_provider.gd"
+sha256 = "57dc9216f2e5899691f29d3909fb113eef73bdbbc51e09888bb7cad6de6bda99"
+size_bytes = 4152
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/linux_view_backend.gd"
+sha256 = "4f6d901b864aaf0ab6f9ede53f45866d8f9e848e788c0838160b7a8c9d2c1547"
+size_bytes = 28104
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/performance_readings.gd"
+sha256 = "8c0281a1a9de264d026a8fb90d7779a2b42b39e51c8f8b790f87be5e2bf78562"
+size_bytes = 3361
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/phone_render_budget.gd"
+sha256 = "cb52683cfe3bba6fce0c682a8c2fd679761d70c0518b66aef944abd1d2edc87d"
+size_bytes = 5637
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/process_frame_policy.gd"
+sha256 = "b633bca0a35c1763be6d597be8b5ecf139737f0eb2f34de433b4a18a8f16979a"
+size_bytes = 8157
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/retired_application_cleanup.gd"
+sha256 = "60653736fbc9fc2f97bac7d518992fe72093c0ea2f2ad431c3393e1597ac13f5"
+size_bytes = 16826
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/scene_camera_fit.gd"
+sha256 = "2c31acd82d1e9fc462bc8f279c5dc5ddda22530a12e2c6badeb22cdfd17816ba"
+size_bytes = 2033
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/session_activity_model.gd"
+sha256 = "23cf5a1d3a0f55296ca16199ef6c4670c72a71439f87ed05b121466fbb32cf0e"
+size_bytes = 3969
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/session_activity_provider.gd"
+sha256 = "c1d492f6a58cb73430d4cca68a16938f94e079da65511f8469c26e95d46ecb2f"
+size_bytes = 444
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/session_clipboard.gd"
+sha256 = "e6fbe3d46854d98e8d678cade90c3b711e74269e60f13cc34202dec2c0260f7a"
+size_bytes = 6160
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/side_keys.gd"
+sha256 = "b40bbdc63dc3d17e966c9ef6e09e6585555360fde2030f5da983d8b95e04cf47"
+size_bytes = 1742
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/system_status_provider.gd"
+sha256 = "df6016cfd32ef0ed8acf1ac16fad885f6ec1e23acea6569c2a142f64bfccf29a"
+size_bytes = 1203
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/tile_activity.gd"
+sha256 = "c283728aa2e542fa9184ccebf460944dfb00e95789c3a490788552e554b38530"
+size_bytes = 1856
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/platform/wayland_texture.gd"
+sha256 = "bc155113b557328a55366fd77b1c851421a038527c1227c0f271c1e42f7b257f"
+size_bytes = 3868
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/popup_acrylic_bridge.gd"
+sha256 = "277065158e48ae74ee86bd5f620f6578d42da0dcd9a129c2cb40ff0cbd5d3b64"
+size_bytes = 9306
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/quick_panel_board.gd"
+sha256 = "659881643c69d773faf239829923e68ae0aa14934e04ec9d57166a39330fa837"
+size_bytes = 12804
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/quick_panel_editor.gd"
+sha256 = "107fe2abae6d48823e49f0c76c764cf1d0f09eaaf528293a1134c1a2afca0458"
+size_bytes = 8049
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/quick_panel_layout.gd"
+sha256 = "45502d64aa1c3086b7a8b0b5dde214396e954b904ef5df8aef8dcc560a44abf6"
+size_bytes = 3847
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/screen_power_controller.gd"
+sha256 = "d2c85a44e9ac39bccd93bd5e8d5f78ba804dac035504a588142252411c0be494"
+size_bytes = 10965
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/session_model.gd"
+sha256 = "c74804bc7abce40991f740a7a8da28c8f21ed48f7884f202d067f65e2ca167ee"
+size_bytes = 16324
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/settings_navigation.gd"
+sha256 = "4e9089c1ef371fbd9fb2c2420f48325913e027b53dabe10e37703c411b386723"
+size_bytes = 9849
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/shared/chat_contract.gd"
+sha256 = "534cddc05c791881b5aeb59f6c07af4e606ce78251070a1a90884eb81fc1ad6e"
+size_bytes = 4750
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/shared/chat_session.gd"
+sha256 = "ca35c4fc47715dfe326f136c8889014e3f26d0eec95918473269aec75ca374bc"
+size_bytes = 14715
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/shared/chat_worker_reaper.gd"
+sha256 = "852ebe0efc969da9467663c1c8aab654703ba9dda1e6d0348860047fffe1926a"
+size_bytes = 3073
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/shared/envelope_worker_owner.gd"
+sha256 = "74fd5660f0613a92ea38765f0209696ee74aa81220ab85a8af4c42240b8e6c7d"
+size_bytes = 11249
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/shared/offline_chat.gd"
+sha256 = "443907fd2c1d40de05cfefc22a05e92e49555c6ab3186ea225a39ee3ad381616"
+size_bytes = 2171
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/shared/paired_chat.gd"
+sha256 = "aeb1b75556b2a846c2ffe71de7e540dfa4950cb940eabd7d6c97186dce11596e"
+size_bytes = 13689
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/shared/private_chat.gd"
+sha256 = "9b25dcbabe492a18b942f97011c211e7bc24a9ac520ed9bd39314fffa5047a7e"
+size_bytes = 13350
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/shared/strict_json.gd"
+sha256 = "71a5c72414dc43d807862d7cefde4f7867dfde709a9fe80f99b9845d12c877ed"
+size_bytes = 8359
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/shell.gd"
+sha256 = "8dc103aa9040f24cf09efa1f73c9dcdb532f4239f840430dab13d00276177d18"
+size_bytes = 305278
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/side_sheet.gd"
+sha256 = "c3fca54735fd69adc635969d0bc1426e756f011f6f90aea8027eccd668f21dd9"
+size_bytes = 6338
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/start_visual_tokens.gd"
+sha256 = "257722bfbb9b89f1b7e3254f6c126d50238bbcca1a5e046a98e2853eb874fd4c"
+size_bytes = 6825
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/storage/document_store.gd"
+sha256 = "6004aa8460e1a31b9742fcf39490eecfd525c6d6fa1356e5704447d64aaeec6e"
+size_bytes = 6955
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/storage/mobile_store.gd"
+sha256 = "bfa2935f967da9a87234b66fca639ed42495d8595977186f6c5307f9f131dc16"
+size_bytes = 7511
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/storage/photo_store.gd"
+sha256 = "a8a0f83823b4eee8fa3aea2fa1044190f1f87fbaf9d66f1426b1b28ca233c918"
+size_bytes = 7425
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/storage/preferences_codec.gd"
+sha256 = "1aba840f6d2afd46639a60e70ffba9d64a35c0c881d24a65c3828a353569652b"
+size_bytes = 22005
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/storage/storage_recovery.gd"
+sha256 = "e5855929360771e419b2d0513290e952f5a70da5960a29d0ac1ad5e567676ffa"
+size_bytes = 11321
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/system_chrome_model.gd"
+sha256 = "20eff74bafdf124f9b16da04af072a1f6e64c52a6420fde70bf27c1ab7ea89d0"
+size_bytes = 17740
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/system_chrome_view.gd"
+sha256 = "83ca1b6a209f93f1ce36900a202cfd56909c4b2e10164b650fecdd454c4b3be6"
+size_bytes = 34401
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/system_level.gd"
+sha256 = "dbfc1f5dcc55f20be16c33efc3e1debfc52ff6bcd45637ad5f98d11764602069"
+size_bytes = 7231
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/tap_feedback.gd"
+sha256 = "0dac5d4fada86a8ba7e2f62bfa4511a1fd74c923ef0ccf9201e084b8a77bd5af"
+size_bytes = 1801
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/terminal/terminal_canvas.gd"
+sha256 = "bf393ed2198ab5fbf9595b2931d6044c0fe47baa0f376b833e45982e56cf60f3"
+size_bytes = 12406
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/terminal/terminal_input.gd"
+sha256 = "d9398648e0433996bd21af1aab55b4d05cef580e0926ad6a50ec8fe9a97a3169"
+size_bytes = 1919
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/terminal/terminal_screen.gd"
+sha256 = "3590184520ed736abfce972d3195721ed75a696f890d70a6378b4f6d58a4b335"
+size_bytes = 6998
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/terminal/terminal_session.gd"
+sha256 = "83097be0981b6e1e37860304756d9bcfb60926dbc5b023e5f5f2225ae3162f0f"
+size_bytes = 21794
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/terminal/terminal_style.gd"
+sha256 = "0674b7a8e22e6f4cd69002d6732050329c26b625763560ddf628ff42a136b3d6"
+size_bytes = 5965
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/terminal/terminal_view.gd"
+sha256 = "da11d253355a918dcef3588cf3c08df356374dd4defa480711fbcce77288e0dd"
+size_bytes = 12198
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/terminal_mobile_adapter.gd"
+sha256 = "5705297b310400c42248abffc62e7e2ebf5ce69d30d1c2c8fd803f14722d43ab"
+size_bytes = 2111
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/text_input_session.gd"
+sha256 = "46951047f32e957102c7ef93f08edf59a9f134af3d3bf18ddd9a9bfc26138760"
+size_bytes = 3692
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/tile_icon.gd"
+sha256 = "0c962aa5ae9803a5ba1588931873d0be821e612ec146ee6fda3927cc7fac3cff"
+size_bytes = 4461
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/touch_file_picker.gd"
+sha256 = "b9b8f55fd3a2f420ccaf657faaafe8d9375312db7d18a22bc890e2ece2852b13"
+size_bytes = 13732
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/touch_router.gd"
+sha256 = "930df5b9e44fe7d18f708fac460db201afcbc94c948c612e4e6e147f2709dd6f"
+size_bytes = 80272
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/ui_acrylic.gd"
+sha256 = "72d5c7b8842ab9651c816536ac4aa08a90b35ab63eadf9ecd9017fd9d069d5c5"
+size_bytes = 7900
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/veil_field.gd"
+sha256 = "6cd413d6b01bdf9b8c8c34248e865d0fb26e08294c97290f09c2f17969f9f324"
+size_bytes = 6735
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/wallpaper_preview.gd"
+sha256 = "898ca7f67ce3e97760b72a250b699c5ca911416cd7ff5d6e6f3b7edc69670aa3"
+size_bytes = 11049
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/window_gesture_preview.gd"
+sha256 = "e439c9e89a2c57f0455e7121289f877ed884d0cd97a24fd18a310f6b09274e43"
+size_bytes = 4347
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/workspace_acrylic.gd"
+sha256 = "84027191bd90a0ad06f57b832ec9af04990a56d044455689206b18db188f76d8"
+size_bytes = 4182
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/workspace_gesture_presentation.gd"
+sha256 = "31bef882abb32c7084355ef56a54a154937fa21a58d4d1429de2038a828b318a"
+size_bytes = 5362
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/workspace_locator.gd"
+sha256 = "a8780ff4ff8b6472757b6a6b0b611ddce164fc19b15dfe029b45348069e43af2"
+size_bytes = 5427
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/art_grain.gdshaderinc"
+sha256 = "cb1429bc10a51a3ae3d9b871bdc655bbec00fef22c1cd0c436e91f849b21b212"
+size_bytes = 1942
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/assistantproof.gdshader"
+sha256 = "b03aa64096d4589912faae23f3015f2ab5f1473170edf15d129bbfccce44770a"
+size_bytes = 4405
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/chrome_lens.gdshader"
+sha256 = "5ebfd8ca2f3d298df00c5f6123253eaf1673a98b281755bf168c451b28adebc9"
+size_bytes = 2995
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/glass_economy.gdshader"
+sha256 = "6573cc9eb3d36b22d11cf7afc514ec5187c5125346d19437f1b22746a6772581"
+size_bytes = 3931
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/ink.gdshader"
+sha256 = "f11b662323e00df472832d5a717e4be5fbf739e81bcc6d4af50cdfda88871717"
+size_bytes = 2343
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/ink.gdshaderinc"
+sha256 = "4d3d66baf0c5530abbd95052a90b3a66f64c276704f88bb7426eab80e75f7d5d"
+size_bytes = 3598
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/liquid_glass.gdshader"
+sha256 = "64729ca3b09c94e0d48baee989606c5f6ccbe6af869c20d5848aa067a3206a10"
+size_bytes = 9504
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/mobile_backdrop.gdshader"
+sha256 = "4b4eb7c88a8f44b0f59db8e2eb176b4da4daebaefc6fd1931d4a78f5f59c04c5"
+size_bytes = 9760
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/phone_facet.gdshader"
+sha256 = "77f6af3dc83f18462a1ae69a5d60f39fe8c10dfee79f2d463bccff36d1642f84"
+size_bytes = 3237
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/phone_feedback.gdshader"
+sha256 = "6a78f5121fbb172e95b2fa09b02b4b4d53e2ade6e845eeda3e3d39e2a73df66f"
+size_bytes = 2274
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/phone_meter.gdshader"
+sha256 = "0b394d5c057e672de75e104c6bc5bad0ecccbbde4a0400034da8aa7eb6932b3c"
+size_bytes = 5216
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/photo_wallpaper.gdshader"
+sha256 = "2e35761571b5cd93d7c9d4f431084dffb7329a1b88fffb4c38b3f261bea7cf39"
+size_bytes = 2742
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/polar.gdshader"
+sha256 = "296b195ee470b4326277f4d7bf56fb30115151e5da4b574dc2bd2f09c0f7f7b3"
+size_bytes = 7296
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/pulse_weave.gdshader"
+sha256 = "b014da71dd4136adceb4a39bc28dad22bc1d6fb4b3bc2c5348bbe923952d92bd"
+size_bytes = 9165
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/silk.gdshader"
+sha256 = "a7b6d63fdea36bcf0dcaef55a5694940c72ee0148aeae024a7e66e854ea28445"
+size_bytes = 6564
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/terminal/acrylic.gdshader"
+sha256 = "4aea42de82bd908dd97bf829313bb80b58331363fb9f37ae03112b1479fb3f8b"
+size_bytes = 3140
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/ui_acrylic.gdshader"
+sha256 = "b161f19248b597723cd5119e41e9e6b6994ee13ab8c0f892498692c8ab686e1f"
+size_bytes = 4175
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/veil.gdshader"
+sha256 = "4b9bf32b2107fc150bf6c07e543673141c409cfa1ebdebcaa4f8b5760321355d"
+size_bytes = 2778
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/veil.gdshaderinc"
+sha256 = "89c078442f078bcaae0007b74aa9fd7cf6e326cf1afcbb47e4e2ab1a2a05f948"
+size_bytes = 8011
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/wallpaper_swatch.gdshader"
+sha256 = "4cfb49484be5ab3550c3200f3486918715c110df412511dc9a00258445a804b8"
+size_bytes = 4349
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_desktop_start.gd"
+sha256 = "bf4d905e50682cb32421f4c6a26601177d3c983159ce5ab979c41d62b33ea306"
+size_bytes = 6637
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_display_insets.gd"
+sha256 = "d2067545d200853fa1ab7f7e1589caf986dd954bf5d850eea13c77248e8a08f3"
+size_bytes = 15994
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_handset.gd"
+sha256 = "ecea67df6ace99ca5ec3a9272afce5a0cca13b8385d3410891d909e5bacf5a49"
+size_bytes = 4012
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_home_hit_depth.gd"
+sha256 = "3bc965873b80aecd71bf6298ec78a92a7037b7d75aedc3fcdf959465d1b0c67c"
+size_bytes = 20356
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_home_manipulation.gd"
+sha256 = "a7a9a575203e597efdc86c8342300daa76205ae276545590be9236ab6b301de0"
+size_bytes = 23725
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_home_rails_router.gd"
+sha256 = "601cd9791457c924ded4da6c52a4607e25e70d36955678eb90c0124bb99c77ac"
+size_bytes = 16520
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_home_tile_positions.gd"
+sha256 = "22b19a320f680709d89958edc136c2dae504e83121644b4f37e8d683739a07de"
+size_bytes = 11393
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_localization.gd"
+sha256 = "f73c649ecc8cef30f456b61b049744bdda57cbb2c91a942b19075d8b050c7f5a"
+size_bytes = 2609
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_lock.gd"
+sha256 = "22f0824a91f1e0c1a3b59dfae707f774a138d9d89d1cbb425fc9ab2fdba946f0"
+size_bytes = 4919
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_navigation_flow.gd"
+sha256 = "1eb049471f8464ac89c6624c75193ee644277ac33fc4fc477132e2fd8cb44cff"
+size_bytes = 12452
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_phone_edge_gestures.gd"
+sha256 = "51e42eaa1eea1cb265536b0db94588317239f0fa9a693e33f38c9cd03d6ab34e"
+size_bytes = 8373
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_phone_first_contact.gd"
+sha256 = "e786ed3aac43952d9c8c6869ad00c85260f7a9a7c842383e6052ae6465386edf"
+size_bytes = 11011
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_phone_geometry.gd"
+sha256 = "508698ea29bdb21c732f9228336dfd0f0713c7ac6e3c014d981a87ca7d34125e"
+size_bytes = 4811
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_phone_motion.gd"
+sha256 = "ea44c0c769092e9e6321c54a431bce465924edeaa6451ca7a34e00d85bf1b28f"
+size_bytes = 8998
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_phone_overview.gd"
+sha256 = "0b6081696dcec7406d611ef26d3c89bb5a907ae48b3d3d6d789d6a5a8183a745"
+size_bytes = 6642
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_phone_shade.gd"
+sha256 = "2b17b67b981a1e88463aa226f4c9cefa72a11c25a440447c4f6180c5d60984e6"
+size_bytes = 6985
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_phone_tiles.gd"
+sha256 = "8edb3686eb89e6c699e8282fc3d1e2f1894153bac836ea7bb9f017a8f996adb5"
+size_bytes = 8202
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_search_gesture.gd"
+sha256 = "970d1bd4f94d574b213de5bbd0ca9daad2c2830c4c96f3fad7b67851cab40bfd"
+size_bytes = 10812
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_terminal_registry.gd"
+sha256 = "45c34406638862f960e318597ef091277f53f641b9396f67015dbcb0c7528d9a"
+size_bytes = 9132
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_terminal_soft_keys.gd"
+sha256 = "f4ecdf9ba31c9ab1a31dfdfa9801a76b78c78a362911179519daa106b432451f"
+size_bytes = 10628
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_veil_field.gd"
+sha256 = "91714e936be89b82df7d840224ce458d67b189ad0281d656e2361f812c6ca99e"
+size_bytes = 10122
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_wallpaper_cadence.gd"
+sha256 = "6b3deb515dfbafa53dd1e3537e1d55c6ce942640adbd4313c097caf78b1d9689"
+size_bytes = 4867
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/pin_store.gd"
+sha256 = "f9e5ad87d359fa433df0f802d9d9fdb4e6bbd0bab3f0a4245e55a585dd243d2c"
+size_bytes = 3480
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/side_keys.gd"
+sha256 = "8427318b7237f8f56c61b76e47a1ece157bf5e7e19e115d0a32bd5757500e13f"
+size_bytes = 1916
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/system_chrome_model_test.gd"
+sha256 = "7660c5da2e962be135acd7491131d62cbbe7da36a83578408c1833366639445c"
+size_bytes = 20942
+marked = false
+
+[[files]]
+path = "provenance/release-key.json"
+sha256 = "4d87dfed302b31621e059f7414e85a3db5454ba7a6bbd0b9fe5e10f986d736f2"
+size_bytes = 336
+marked = false
+
+[[files]]
+path = "third_party/smithay/.cargo_vcs_info.json"
+sha256 = "5f696868b2435ccf29e8bd118c0299c9740edabc9d4765e44bf9adf0926653f0"
+size_bytes = 94
+marked = false
+
+[[files]]
+path = "third_party/smithay/.gitignore"
+sha256 = "34ee7d7b6243c35aaaf49c6f24537cfb4d5e555309ed321fc5dd3ae172366bd0"
+size_bytes = 38
+marked = false
+
+[[files]]
+path = "third_party/smithay/.rustfmt.toml"
+sha256 = "dd70402f4c840303db9ec2afce7480a63198f972d1ae7b4cb07327511b4da4fa"
+size_bytes = 16
+marked = false
+
+[[files]]
+path = "third_party/smithay/CHANGELOG.md"
+sha256 = "9056f3fdd46e78b48c0e896a4d6211564890a97a53a6f816307a79bc6d7dd761"
+size_bytes = 26331
+marked = false
+
+[[files]]
+path = "third_party/smithay/CONTRIBUTING.md"
+sha256 = "35b538e5edbd60d094e40812b68095b51b9bfc285e251892d5d28d64b8391f4c"
+size_bytes = 1793
+marked = false
+
+[[files]]
+path = "third_party/smithay/Cargo.toml"
+sha256 = "74dac727ab76a767d89c0a360065487ae4ff6fce11e7faac60c2ad1e1db7479f"
+size_bytes = 7395
+marked = false
+
+[[files]]
+path = "third_party/smithay/Cargo.toml.orig"
+sha256 = "ae7fe663e21e0b990bff89a3654b8cabe300671f11450f9e59af355cdda1e1b1"
+size_bytes = 5608
+marked = false
+
+[[files]]
+path = "third_party/smithay/LICENSE.txt"
+sha256 = "331891ba7afe9ea12e7f9834bdb37db7abd9131183ed85215f6b4109b0303877"
+size_bytes = 1094
+marked = false
+
+[[files]]
+path = "third_party/smithay/PLYRA-PATCHES.md"
+sha256 = "11ae2bfd5d28df234b8ddf455faf619a9a78a7641cefcebda14e06aaf1e45a48"
+size_bytes = 2717
+marked = false
+
+[[files]]
+path = "third_party/smithay/README.md"
+sha256 = "6b1622345060537dd6b398b96c40a520b124f164664531811b66354b5aa76748"
+size_bytes = 3641
+marked = false
+
+[[files]]
+path = "third_party/smithay/benches/benchmark.rs"
+sha256 = "9e4bfe755bdfede18c4f0641e589bbc822b90536700689821d1c6a0461dcf9b7"
+size_bytes = 625
+marked = false
+
+[[files]]
+path = "third_party/smithay/benches/geometry.rs"
+sha256 = "b3a31f4139f70a8998d4f92cdce9efaa7d6bb5c412868465571f6a54114205b2"
+size_bytes = 1837
+marked = false
+
+[[files]]
+path = "third_party/smithay/build.rs"
+sha256 = "a486d5933593ab07bfb7f966cb30f39967b7e1c0c3065b444c9f7a40199cd950"
+size_bytes = 4757
+marked = false
+
+[[files]]
+path = "third_party/smithay/clippy.toml"
+sha256 = "df6b511905bdd644add7cdb435808982a827397703f5d93d86a1133e3c1ad4ea"
+size_bytes = 351
+marked = false
+
+[[files]]
+path = "third_party/smithay/compile_wlcs.sh"
+sha256 = "75079432aa76bdc3e9b2f62434ca27849804a967e8e7d6b871f0fb7376d1dda3"
+size_bytes = 484
+marked = false
+
+[[files]]
+path = "third_party/smithay/doc_index.html"
+sha256 = "994bc39d5ea192a4b4cded67dc2035c90141c172b134d787961e89ebab407185"
+size_bytes = 123
+marked = false
+
+[[files]]
+path = "third_party/smithay/examples/buffer_test.rs"
+sha256 = "e5fbf69c24d9e7fae78790695bc46a489153e982a2a9b96ef4516218fba345d1"
+size_bytes = 18330
+marked = false
+
+[[files]]
+path = "third_party/smithay/examples/compositor.rs"
+sha256 = "a5a60615926854e99c5628b451221aa9e2c22088b41637a68380474fa5a5ff5e"
+size_bytes = 2079
+marked = false
+
+[[files]]
+path = "third_party/smithay/examples/minimal.rs"
+sha256 = "24c5c7e8d26091fe772312b3fa3bf4218ae32caa0bb7b1b5c16c5901c698178b"
+size_bytes = 9670
+marked = false
+
+[[files]]
+path = "third_party/smithay/examples/seat.rs"
+sha256 = "f46999abec2d4f524576854fcb51f96e589a89ecdf076e4f95cccd57d7df9049"
+size_bytes = 3127
+marked = false
+
+[[files]]
+path = "third_party/smithay/examples/vulkan.rs"
+sha256 = "ba42de3f784adbf4ebf60c85a525b9995adeeadcca7cfa49912ca114d89f6176"
+size_bytes = 1763
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/allocator/dmabuf.rs"
+sha256 = "375e35b380f3f790f320d1a3853f1ef98763a9959ca7e6f8c8addf95e421f88a"
+size_bytes = 22088
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/allocator/dumb.rs"
+sha256 = "ea7c46413312752dd060afc1ed2761a3860c69e190969fbbf9ed3fa780619e3e"
+size_bytes = 3527
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/allocator/format.rs"
+sha256 = "4db7fff09a317d695552fd091cba61f81f02c881d3d9b14f9a39bf7f28e26fbe"
+size_bytes = 16643
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/allocator/gbm.rs"
+sha256 = "683e70fd24ce9ee60dd45af6dbcc9f4ed0cf79d9fc771d70b6d374833e3d16bb"
+size_bytes = 12454
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/allocator/mod.rs"
+sha256 = "19da4f75e1c494004bd1a3a431fa6a2b559cc9b285c287a1da36eb2a26c6ef27"
+size_bytes = 3181
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/allocator/swapchain.rs"
+sha256 = "507adc7bcc81156336f627b355f416d3af074342ce0147df2f774e2268b87c76"
+size_bytes = 8754
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/allocator/vulkan/format.rs"
+sha256 = "7c94fb5713a62d25be34fc3221d176c89853bca778c64e4ae102ff0b1ad764d9"
+size_bytes = 3230
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/allocator/vulkan/mod.rs"
+sha256 = "4f47fa2be24e96fed8893c1d852a27f599f9dbe110f0ad4de9327dc7f9f042f8"
+size_bytes = 30428
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/compositor/elements.rs"
+sha256 = "ef09fac5ae759c448747e923039e8eceaa90edc83fcabbf34fdf7d87911d24db"
+size_bytes = 4874
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/compositor/frame_result.rs"
+sha256 = "847bd2a594d7628e1073d4c41c1b40dc80aeb732add01776d2d97741a790774f"
+size_bytes = 16042
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/compositor/mod.rs"
+sha256 = "bb629c402ee55b615763ccea405bc085f967b89cf9ee6f31e458d9ed2e0a534a"
+size_bytes = 170872
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/device/atomic.rs"
+sha256 = "5676ddb5a560eeafc2ed2511df221666e2813cd01a14eb088b0f1115fce3b2af"
+size_bytes = 12931
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/device/fd.rs"
+sha256 = "eafcca88e15bb44d7e55eeee20277699eb03a8d7e1a30f3e351b2bc3c6f0212e"
+size_bytes = 3880
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/device/legacy.rs"
+sha256 = "32c5404efdd6d4e6a80580be1f218198d5f8a058e213847b8bc49c2ffd10812b"
+size_bytes = 8246
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/device/mod.rs"
+sha256 = "4b78c8761ee02cfd2ee2e7f12e91c3327a68a008418ec5ef41f9df90dac7468a"
+size_bytes = 20234
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/dumb.rs"
+sha256 = "61608d5647460f05e273fe110092aa28e7e63c3934d03189e416634dd323c203"
+size_bytes = 4822
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/error.rs"
+sha256 = "de606083c099a85b593b47242abcdd7df5792709f6ed04a0895999450a20706c"
+size_bytes = 4811
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/exporter/dumb.rs"
+sha256 = "241fd0008765b9d6344f3f723faa9e954704306ec8b25c3ade998dd08a5f6444"
+size_bytes = 1671
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/exporter/gbm.rs"
+sha256 = "b3f7dad2563f09d4662af58c17f85f651abe9e17774cb36fcdcfface587003be"
+size_bytes = 5032
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/exporter/mod.rs"
+sha256 = "e5fdb66838095a1b60175e5f314e4006d52f7538c6dd79f963b790a7c0b89d6d"
+size_bytes = 3187
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/gbm.rs"
+sha256 = "82a5cb70d5e0fc98b58ca81d742782eeae4e8d6475f3adff897445b7ca518302"
+size_bytes = 10427
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/mod.rs"
+sha256 = "92b0f03e0ed6fa3f843ba5603a5d3227363159005275958f1ba07e37e4b30dae"
+size_bytes = 21208
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/output.rs"
+sha256 = "ef17c287d35ef1d0a555bf1d63aecf2b06e6797cca331cb7bf8ead9480557096"
+size_bytes = 37768
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/surface/atomic.rs"
+sha256 = "9fb5e2ec3c08883d004df372d4f06596fd25da0ebb73c3f2b44851a3b2e0ee0a"
+size_bytes = 58706
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/surface/gbm.rs"
+sha256 = "7d6aced99e5cd21037c3d28232915f1ea384db8b0fa870e15b41b21d4ae9bb99"
+size_bytes = 22807
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/surface/legacy.rs"
+sha256 = "a9d6b97af0566d41a7f7296718c5db93ff8edf38f25e1aa71eb373b008306107"
+size_bytes = 17039
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/drm/surface/mod.rs"
+sha256 = "a994634c17a2fcadda0cfe8855bd0334eae5b0543d99c09acb052273ca393f37"
+size_bytes = 19944
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/egl/context.rs"
+sha256 = "f4aa93728fa23cdc275c55ffc5f7947d758c082449025124e6d8dd2567e51417"
+size_bytes = 24996
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/egl/device.rs"
+sha256 = "c419517bdf5f663920fab47400a415c291f43b0740a05fa208d4a75b79e3fe7a"
+size_bytes = 12482
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/egl/display.rs"
+sha256 = "3f67b264fb139235435024c00af3bf9aedb176b7567f81e45cd8726197209fbf"
+size_bytes = 45891
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/egl/error.rs"
+sha256 = "99cb56dd0e83779d3d40bc2d41ba3ef5037fc802782a3494af50fb8021966e07"
+size_bytes = 9671
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/egl/fence.rs"
+sha256 = "f26cb876d411fde8bcb61a6e196f96499c6422386af9dff6914c44a22bbd5278"
+size_bytes = 6490
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/egl/ffi.rs"
+sha256 = "e126ab3cd72cddd6477285c7ecd504a091d1f1daa7c5a6a0250169eaff67422c"
+size_bytes = 12719
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/egl/mod.rs"
+sha256 = "f1f765f8370cc14f655bc976120bc40aaf21c65d356e97e0ea1637fe1cd318b6"
+size_bytes = 11510
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/egl/native.rs"
+sha256 = "b358edc1f486ee00d43ef8f5ebf375bb4a0054878fbc402c12bdc66e66f9cb43"
+size_bytes = 16296
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/egl/surface.rs"
+sha256 = "0c0a1092d0811e67cf34758dc18d9e60af1dcd7c515d2d3eda17277ef70f4434"
+size_bytes = 8831
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/input/mod.rs"
+sha256 = "3adb698dfb5b790ad83cf5dd2cec5d2955f7460c225e2a1e2f8ed5adb0ce26db"
+size_bytes = 26669
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/input/tablet.rs"
+sha256 = "3de1828f860902c9fb88fa134fce0368f331aace6445d157cab2058afed2a63b"
+size_bytes = 12305
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/libinput/mod.rs"
+sha256 = "17a376d4e06242c3ce870e5c68df492ea49d2c993cef2c18dc81500e9424b048"
+size_bytes = 31322
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/libinput/tablet.rs"
+sha256 = "c136d7504eb8f9bc09b1894d2866334b24fd1fe32c24c74573c70eb0b4c171ff"
+size_bytes = 6402
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/mod.rs"
+sha256 = "d0405dd2ecae4b28036422f1b5ea0371f603c5b0d51a413864b37effb59dea35"
+size_bytes = 6713
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/color.rs"
+sha256 = "13c9b8c20f97dddf2a62bca4c34b97df7a17c0521042023a52c2523156e00373"
+size_bytes = 1546
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/damage/mod.rs"
+sha256 = "ff978274136b134b4e2e04dd6f185d81a8f47432e494d9548aed1ded138d3802"
+size_bytes = 30002
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/damage/shaper.rs"
+sha256 = "50bdcb43a69bd07ec8821c8f0ecc453600a46dd5e5feaad3aac02c2adc8b884e"
+size_bytes = 15567
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/element/memory.rs"
+sha256 = "a0cf6c2d0ff9a701770c00696bc78ca8fa74895c686806d2c2cc9cc22684299f"
+size_bytes = 21228
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/element/mod.rs"
+sha256 = "a0cc72657a9dbba480ccd02d88e94456889a7818f9bf998f7012c7d085435809"
+size_bytes = 54474
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/element/solid.rs"
+sha256 = "5ce41e1e803511c08f7249d091dce7dfad9d2790c337712edb407bfe45897732"
+size_bytes = 7399
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/element/surface.rs"
+sha256 = "98ad88cbf56dcb7a1f2373ec6f8063b27d491f92b32bf2b72a0ba05731598cbe"
+size_bytes = 13831
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/element/tests.rs"
+sha256 = "f6ea930a4bd4638d1bb344bb2a4d70f85c872d42d605e8de7fa2312a69ec6c60"
+size_bytes = 5779
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/element/texture.rs"
+sha256 = "41e5127a09218e7a7d4b9143d05edeb2f8fabe074d840e235c48a3662c8e4c4f"
+size_bytes = 22484
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/element/utils/elements.rs"
+sha256 = "2546a44ff214afd694a02a89d3acce79bf78517d807485176448926e3385c495"
+size_bytes = 19488
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/element/utils/mod.rs"
+sha256 = "b2165f6e20f356d9b8329f768f6c0c44876c8b0552876b2c579a4e8002fe15f4"
+size_bytes = 198
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/element/utils/wayland.rs"
+sha256 = "b85f42ecaa81c82227016568eff34c0c0902f4edaabfc7721ea25d523d18d37a"
+size_bytes = 1362
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/element.rs"
+sha256 = "5d6af1f090465f34c2cff8e434e34e52d01711c242bf1076b0f3f969ad4548b0"
+size_bytes = 6571
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/error.rs"
+sha256 = "699f8ae66373d7b99d501e5afcaac09707b5d829f5588ac34a7c7b3460d36678"
+size_bytes = 6904
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/format.rs"
+sha256 = "cbb36b2262642b3c9aad0fa2aa1eca9c2af4beef12937ff811354d8d570717e5"
+size_bytes = 2853
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/mod.rs"
+sha256 = "1b23d37cd72b5fa50a70f6e1e5956d642ad0c8ea8a653d5bef5cca9db6710980"
+size_bytes = 122244
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/shaders/implicit/mod.rs"
+sha256 = "def0469231e3ee67866a30c3d072648f3e98f37e5a06c78b959b2a94ea646631"
+size_bytes = 4551
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/shaders/implicit/solid.frag"
+sha256 = "3f76f5c2b26bf9221129e4892922f9bc24c56019e32e8a1e64c77827dee6f8d4"
+size_bytes = 101
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/shaders/implicit/solid.vert"
+sha256 = "49d82b79c292cbde5b1f4bfb989a4f9210de3a81764aa1db087e9a33183a1f19"
+size_bytes = 423
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/shaders/implicit/texture.frag"
+sha256 = "152df86e55f1118c3d141f7c8f804126b118717fb7a1dd0824c7a6e631e172af"
+size_bytes = 618
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/shaders/implicit/texture.vert"
+sha256 = "1063230882bccd2b49d6089d95ad4c87504bd47e33d68499140142ac21e84138"
+size_bytes = 551
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/shaders/mod.rs"
+sha256 = "0cbc92031e3ffc2e5e31d7cdb51519a2d76af254c52d577ecbe381016b78dec5"
+size_bytes = 8793
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/texture.rs"
+sha256 = "9dbdbb08b00e0be6b0de3c5fbaaf3b9702fda51983d2410e5954d44888bbd3f0"
+size_bytes = 7052
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/uniform.rs"
+sha256 = "383683fb2dd7667867e7e80126de32f8e2db2e245601a2fb64c638946bc78dc7"
+size_bytes = 16307
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/gles/version.rs"
+sha256 = "8d7885ac67d455a08c01bcc394dde1e82fb947af9f6af1658b5bc384a593a080"
+size_bytes = 3831
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/glow.rs"
+sha256 = "55e1be2685e7539e9e149d1619383ee5caf40e89fd6fc147e21408d678396561"
+size_bytes = 18415
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/mod.rs"
+sha256 = "41218997ab9d8f69c23b4a7c104021ec74d236183d59af647de3cb1b31962a78"
+size_bytes = 40503
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/multigpu/gbm.rs"
+sha256 = "11a08662a4a4519b5416d38f7e102dd6812cccf1c0cf19c090b2a4c6000454d1"
+size_bytes = 12711
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/multigpu/mod.rs"
+sha256 = "e7383a225dde2f025fb592184ef654ab195d15724b7acc5cd8b720a191468424"
+size_bytes = 120694
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/pixman/error.rs"
+sha256 = "8bb489534d7483669b97df882152c73eba1deaa64d611145c39ea25b32b9c991"
+size_bytes = 2696
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/pixman/mod.rs"
+sha256 = "329569cf6f307cc4e8fe5a8b70f79b3a6f46a19d46d763903d8a78bf445b053c"
+size_bytes = 41922
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/sync/egl.rs"
+sha256 = "8d6d86a6cf7372768d12ac539dbfd7795d3c91c24dea232dc54d1a6253326abd"
+size_bytes = 659
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/sync/mod.rs"
+sha256 = "987c21a103f940a97d34399757b7c5c990987423043434913b94f1db18a1eb80"
+size_bytes = 3525
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/test.rs"
+sha256 = "5a147d28315a4f3b735f199d343fd7d1a97ba5cd28a5d367fdae223f5cc16740"
+size_bytes = 7602
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/utils/mod.rs"
+sha256 = "699d9825eb35b1d9e07a988c9342d279030920f44d37462715df22a5ce53b5b7"
+size_bytes = 16238
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/renderer/utils/wayland.rs"
+sha256 = "40fee9d0400f8fe3cdd058bbd85777a255500457a319a5ab007bde5131d233ba"
+size_bytes = 25052
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/session/libseat.rs"
+sha256 = "673b95952cb4a81bb50a4f2c2cb5b371798ba2717d890b52128f58b0b75c19d2"
+size_bytes = 9496
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/session/mod.rs"
+sha256 = "5a6f7140a1f44a477e0af368144a2523adea716d23ca6c023342010f19c10003"
+size_bytes = 4556
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/udev.rs"
+sha256 = "0a40363cf333bb45df630968481ebb5d7ba80a89e0a7c299eafcd4eb78d1653b"
+size_bytes = 10596
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/vulkan/inner.rs"
+sha256 = "520829ebb47d43dcc4d380d03d9d6a7c4a030e19943adc850895f6060639a43d"
+size_bytes = 2421
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/vulkan/mod.rs"
+sha256 = "b039f91ac584d23e9caa05e9c097bc62bc697fc4780f71e07995b102f4d32b59"
+size_bytes = 29939
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/vulkan/phd.rs"
+sha256 = "01995b2b771d69730bd570714413e9268fd8fdc9b0e91f17f3e19e03d3bac448"
+size_bytes = 5734
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/vulkan/version.rs"
+sha256 = "694a0ec077d7bab8e99585705fe2da5a4af688c01d7110d384330537d4fc211e"
+size_bytes = 2848
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/winit/input.rs"
+sha256 = "3a37908b18c1cc8dbbe6632a03e361c55424a3400ada477ea0f5308db4717b5d"
+size_bytes = 11339
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/winit/mod.rs"
+sha256 = "98db46acb873c1cd6d499ffc32ae5b7d80bee9caa98eb220b05e59fa8adb4e20"
+size_bytes = 25329
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/x11/buffer.rs"
+sha256 = "e605bb078e91a93a06b2bfd7a185ea485de254bfe24d475476c63061901058d0"
+size_bytes = 7526
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/x11/error.rs"
+sha256 = "570041f6c6af219113b7b1d3be8eb053d13496a6acce8a50d180682ba5e0f49d"
+size_bytes = 5077
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/x11/extension.rs"
+sha256 = "79ed54f9fbf7339460b974044977254858f6d92527675b53956060fb1340fed8"
+size_bytes = 5532
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/x11/input.rs"
+sha256 = "115cadce1c9ce4112a56e1469a237b29c0865d4b9342ef2a39e90dcf3d0b6b2b"
+size_bytes = 7198
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/x11/mod.rs"
+sha256 = "3a884a4e92c11a3cb58a2ad09f3350b437457a514ccc44479ff142b5ca37aecd"
+size_bytes = 38079
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/x11/surface.rs"
+sha256 = "aecbf41422d834d5a9da8911ab1d50e484b40338722aa214c1cd5a9673e53c86"
+size_bytes = 4968
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/backend/x11/window_inner.rs"
+sha256 = "d7344b849b551338459e177dc4e39376724764de5ff918710acc782d5f3b12a2"
+size_bytes = 10490
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/mod.rs"
+sha256 = "012e1d8219f8d98023b5a365ce355340e7fd8cfd3ce9eaf63086a382d40237ad"
+size_bytes = 3239
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/space/element/mod.rs"
+sha256 = "1cbdccbdf0003656142c058c29cecbd0fc6dc4365395595630a65719fea79b27"
+size_bytes = 18163
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/space/element/wayland.rs"
+sha256 = "e3c2e4beb610164b16c7d235d15ff4bb70d7b7063daf069bdcc19c8ec5918310"
+size_bytes = 1321
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/space/mod.rs"
+sha256 = "b675c568fb35e082d4f99144001adfa7f300db3998e5d799fde55427cfda5d02"
+size_bytes = 24691
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/space/output.rs"
+sha256 = "49757f31dd73339090854ea8dae504d221bdf85270acdaf7107745955d4c8e64"
+size_bytes = 1064
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/space/utils.rs"
+sha256 = "a34943084fe5ca8a669ef54400a7771f3c348e01038a0eac96e71dcf916df323"
+size_bytes = 2291
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/space/wayland/layer.rs"
+sha256 = "b1650aff34e3cfa7301798d4d2064339ab53345bffbb36b42f32deddb1cb0f77"
+size_bytes = 1709
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/space/wayland/mod.rs"
+sha256 = "391b1196a9e7f3ca9fcabed7d29f6d40b7bccc1720bf89a8055e223e27e1b959"
+size_bytes = 3346
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/space/wayland/window.rs"
+sha256 = "d83bbafa1df4e58883d4a6545ca551931c7c9c932ee721a57b2e6c890feaad24"
+size_bytes = 4696
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/space/wayland/x11.rs"
+sha256 = "f089ecdfa5cce25111409211fb0a8f6f68a3857ed28855baa576584d3f003f51"
+size_bytes = 3757
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/wayland/layer.rs"
+sha256 = "94cb910082b517278401d13508a6869082d00cf1a2abb2f5c2832d46602b962e"
+size_bytes = 26931
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/wayland/popup/grab.rs"
+sha256 = "8e335e8af50331f85862ffec107447d79b7223eadc27064f02298b498a8f759b"
+size_bytes = 23612
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/wayland/popup/manager.rs"
+sha256 = "e232cc1d556bb1bbb49a34295cbba06e101103ffb56d36160c8367c785a25b98"
+size_bytes = 13384
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/wayland/popup/mod.rs"
+sha256 = "822bee73358745eaf79994a79b5619285386b6c12f8857f066614d81715ddca0"
+size_bytes = 3256
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/wayland/utils.rs"
+sha256 = "7247d1f97bd6eb17b1038ef3a5e87ea5dec731270e4733890090554010beff05"
+size_bytes = 18131
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/desktop/wayland/window.rs"
+sha256 = "ca7c62ec74e4dee0d1084e4881bf1cbabfb30c9a49b9bdb4f7a2acf3abbddb40"
+size_bytes = 13654
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/input/keyboard/keymap_file.rs"
+sha256 = "573e7e72270af73f4d53e9cf04b92a1febbd6b96c344c4bb6959735ca24dd4c0"
+size_bytes = 3360
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/input/keyboard/mod.rs"
+sha256 = "49e0925e4f3c99547f3090a18a623823d3e6579aaffff1da13eff8e650570c74"
+size_bytes = 49256
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/input/keyboard/modifiers_state.rs"
+sha256 = "03cecae2f26bbe34ee53f250ab92718e1ff29cb00f354bf44ea329c3874706d6"
+size_bytes = 4896
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/input/keyboard/xkb_config.rs"
+sha256 = "8b6273d434248f01018dcfd16ad349d5ea0e8bdc039c4fa80a7af77a1d4140c8"
+size_bytes = 1708
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/input/mod.rs"
+sha256 = "3d321cbfd573c6a05b5a561b3f1b5ac200237a6cc90308cadb3d700dd93369ac"
+size_bytes = 29445
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/input/pointer/cursor_image.rs"
+sha256 = "55c7411eed3a493f8085d641c4a7c4aa9b59b77bfb828ddae5737bd65a83fe45"
+size_bytes = 1532
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/input/pointer/grab.rs"
+sha256 = "a1feb40ea337e862b9e48e7856ddcb9e2cbd08d09b83e2acf9d781779803c990"
+size_bytes = 17126
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/input/pointer/mod.rs"
+sha256 = "98652cb691d360d175590786f89ab54225c676f66d88aa5f6143aa335de419dd"
+size_bytes = 43285
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/input/touch/grab.rs"
+sha256 = "12f2a1801a6b0f5d15afd4d7ec3eebae0dccd3e3de59cb562cdf673dbef15246"
+size_bytes = 11214
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/input/touch/mod.rs"
+sha256 = "c17ba2285e98f7b71bf411086e6355e2939120215d63a88ec1317941399a68f7"
+size_bytes = 24759
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/lib.rs"
+sha256 = "95ab00dbb8018bfd4c4f0ce8b75c87bc519182831f4f7949bd3082ebd531ec18"
+size_bytes = 3743
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/output.rs"
+sha256 = "7bfcb5c49909139c6015d3af835ede04095d9ea0b173d18be2964a2cc46a4b15"
+size_bytes = 17589
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/reexports.rs"
+sha256 = "706d88e3b281bfdbe5f3451dc37ffad8a48d92f87e78065d3ee6a73452dc4a6c"
+size_bytes = 810
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/alive_tracker.rs"
+sha256 = "df6b5cb8e241946268cc10ea0a183b15f7e2226d3a595ad9cc057107ed883017"
+size_bytes = 1099
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/clock.rs"
+sha256 = "043d5e4071c3172c24219c683747b4a136521fc1afcf15b388dd488c34381917"
+size_bytes = 6476
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/fd.rs"
+sha256 = "3360894a10c632cc70bfe52e206d7d96617effb1cb409610dcbc767dd33bf3bc"
+size_bytes = 1628
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/geometry.rs"
+sha256 = "caf476f8d68499b7d0eaa77a04703c3655df0b44eb34494567749879126c28dd"
+size_bytes = 62709
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/hook.rs"
+sha256 = "a0cbf0f758a5ba660e33c2a51871874eb594a3d374ba673157e0fce927f8127a"
+size_bytes = 1068
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/ids.rs"
+sha256 = "2d5c4e9900529985d19a6c6c61963f5854b7f0cb7bfdbd517cd60f4617b33573"
+size_bytes = 974
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/iter.rs"
+sha256 = "91d7a9e1511c9ee985945a0aa8dbfe2852fbaafd3b4da3af0f4e2c79895f9ca8"
+size_bytes = 2012
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/mod.rs"
+sha256 = "a5e172ef6cb6d0f6c9b382af5dbd00fc414372dee38cd3c0666dce8ca5cd56e1"
+size_bytes = 1442
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/sealed_file.rs"
+sha256 = "1ef302019ec4baaa754749976fd5694e8d78716150c9c5bc6fb825d798401d88"
+size_bytes = 3521
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/serial.rs"
+sha256 = "e117fc7aeb60b37e8d3b4d3aaa8bf800ab0395961170a52b6089b66c5b604976"
+size_bytes = 3680
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/signaling.rs"
+sha256 = "2d44be032c54cc6532e5dd7242d20b078747912d655fd55f5ba4d859d742a50f"
+size_bytes = 9079
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/user_data.rs"
+sha256 = "8aa27ec492ac26d9f8704839feddf97dd5dacb5c45a43a0cc7331ee9242a3c7c"
+size_bytes = 11408
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/utils/x11rb.rs"
+sha256 = "96d8c993869ca50cb85eaa9526d6d2d87907083adca61adf613400bdd0131e07"
+size_bytes = 5865
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/alpha_modifier/dispatch.rs"
+sha256 = "fc7d1a4bed557e45f802d557191a339654e5c6387e354d322b7174996f405844"
+size_bytes = 5165
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/alpha_modifier/mod.rs"
+sha256 = "66b2ff508daa4ed239894c07658acb8a062f522a1352d6d1f0986e07364398ae"
+size_bytes = 6585
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/buffer/mod.rs"
+sha256 = "f630300cd801192f0b1d5182e7837031c24ffa16e5629df0acef54b8999d0909"
+size_bytes = 954
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/commit_timing/mod.rs"
+sha256 = "728ccd41be9e335eac432ef9e1cd14822640a440541da97cc849353284e84699"
+size_bytes = 16498
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/compositor/cache.rs"
+sha256 = "b247cf921ecf4b483a1719fd16572388f100f5139022fd350fe07a67c8adbe21"
+size_bytes = 9143
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/compositor/handlers.rs"
+sha256 = "5e6fac959e331b4be571364fc87224cf037105509ab17027c7f4d746c91aed17"
+size_bytes = 22249
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/compositor/mod.rs"
+sha256 = "1570b41820c4594ab6ccac6f83f3b70a4b1e810df8de13f0311426556f42f19c"
+size_bytes = 32593
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/compositor/transaction.rs"
+sha256 = "5fde960c9581bf2823012063289374f85fbe37dc70397be5cdd5924d54b05465"
+size_bytes = 12799
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/compositor/tree.rs"
+sha256 = "a454ea636eb3295dc720d07dc6504c3e8c4681bd9a7b9ab3ce13eb1a969501f1"
+size_bytes = 20491
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/content_type/dispatch.rs"
+sha256 = "d531cbce6ca892e127f9e7d6b5f9aec6a0be66166227a3c90369106b1db92b77"
+size_bytes = 4941
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/content_type/mod.rs"
+sha256 = "d8f8e61b831b7e7f47a842e42043adbfbb6cae1830e9e61d586506a34b30280d"
+size_bytes = 6254
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/cursor_shape.rs"
+sha256 = "7fff5f5a9d7cd6f8351739872ad2987e15ef692dddd1d3d94e0b6636dc19a49a"
+size_bytes = 15888
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/dmabuf/dispatch.rs"
+sha256 = "c27f0e4fbdcb70b7c0165c7522cc59cb7f3852bfd611b80384ce6b295d8e80c1"
+size_bytes = 13588
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/dmabuf/mod.rs"
+sha256 = "b57d7ad8f1ae0fbc3520ada42a9f268fa19a10b595fda7f2303208506a937edd"
+size_bytes = 45316
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/drm_lease/mod.rs"
+sha256 = "7f8302736ae8076d2ccd15122128f87e3b7c2c225b3a92505bbab8ef58307e52"
+size_bytes = 38595
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/drm_syncobj/mod.rs"
+sha256 = "b61833f7b20586fbedde816d79c7331c68ecbda3f8657eb5e8a6ee767b643136"
+size_bytes = 21033
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/drm_syncobj/sync_point.rs"
+sha256 = "de55f159a61fc01b24e0641570b2fa9226d3e4000d5fca24f4d1cb2e4007d3a7"
+size_bytes = 8347
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/fifo/mod.rs"
+sha256 = "7170fa893ec48c46542e85954ee53b6e33bd3c3d4da932ebbdf128ff7c6d779d"
+size_bytes = 15263
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/foreign_toplevel_list/mod.rs"
+sha256 = "00ffae8501842462cf7bd78af768e11dc90e4fd4f4eea6e8f8f3de860a753a93"
+size_bytes = 17038
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/fractional_scale/mod.rs"
+sha256 = "e2a9bd2f0d1462109cd79311b66d70e0f4b718814d91c2e986769a4d13934e16"
+size_bytes = 11218
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/idle_inhibit/inhibitor.rs"
+sha256 = "cf3e394b738008db22252394624fbad22c4d7833348ff66d7a0d81602fc98295"
+size_bytes = 1230
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/idle_inhibit/mod.rs"
+sha256 = "ce8dab4e8148fd53d86cae9556d11dde6a1aeec097fafdba0cfc348432168d71"
+size_bytes = 5361
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/idle_notify/mod.rs"
+sha256 = "c4fb695b7c41849ae62ea39911442333175f5c1298a86ad94b62b759e524af80"
+size_bytes = 13233
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/input_method/input_method_handle.rs"
+sha256 = "4284caeee869d563f513894cf655f1c843d972acf83982bf283d2a61a62c9f5e"
+size_bytes = 12453
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/input_method/input_method_keyboard_grab.rs"
+sha256 = "cd8369f30ff9d5c974c1caa4fd1fb1a4da878f8c1374118025c26a1d117f160f"
+size_bytes = 3890
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/input_method/input_method_popup_surface.rs"
+sha256 = "c8771bc6b8a757a3bfb87673b51e43a3c494774345b2f8894820af4a609f52ce"
+size_bytes = 5031
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/input_method/mod.rs"
+sha256 = "33085e8f5a271d9de65feeb106f26e839e3409909ad51d729cc56cf901ff02d7"
+size_bytes = 10807
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/keyboard_shortcuts_inhibit/dispatch.rs"
+sha256 = "e09af8b1b521059257219102626e6a54bbb952660fe1751ccc66988ca36a3108"
+size_bytes = 5370
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/keyboard_shortcuts_inhibit/mod.rs"
+sha256 = "3e37be57c91a047c24808417a456f62f7da52c08ee9e35b5422a623f9140f7df"
+size_bytes = 9508
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/mod.rs"
+sha256 = "ef86748c2a79aecf0beeac373ae8c861d82c62456e98fc0584a78aff181d259f"
+size_bytes = 3633
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/output/handlers.rs"
+sha256 = "5532dadfd15270c6e6b74f3372413d9cdf5855eb57c9817028215e9d52c927a8"
+size_bytes = 6922
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/output/mod.rs"
+sha256 = "ca1441e8ae06ae0b4c389b176a68a46eae18cbd751e12561a7e1a3c005d041f8"
+size_bytes = 13445
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/output/xdg.rs"
+sha256 = "cc989e5c80490106d09e06cad0a1a5bec0ca57e5201d489ecb92cc97fd812e47"
+size_bytes = 5148
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/pointer_constraints.rs"
+sha256 = "c2e2583d28a54772b878dcd6553769f9e6c6c953da65f25f065962386954682e"
+size_bytes = 20383
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/pointer_gestures.rs"
+sha256 = "e7171507c7aa01da0d29cf400f68bde00a6d4e04dfaadbe4078b1d00f04a55c2"
+size_bytes = 24989
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/presentation/mod.rs"
+sha256 = "bc6dca48e4782b2432bfcdd8ce350bcb27603f123a4f54098ac8a05e93ac96ee"
+size_bytes = 13077
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/relative_pointer.rs"
+sha256 = "f41f214e88e8db9e94aa410f56328afe3cd651afba25088c4c762321dbfd9303"
+size_bytes = 11817
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/seat/keyboard.rs"
+sha256 = "6ba440ed6420db196cebc0a5d27ff51ee22b2e9c4b09ca599da7ebba98a30185"
+size_bytes = 8310
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/seat/mod.rs"
+sha256 = "9ecc381476d7f866b99674b52dcbb47c4ff7651568622355c604ddb6a807dc75"
+size_bytes = 13037
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/seat/pointer.rs"
+sha256 = "71b82b19b89768b24ba307471ee8185d2de64906000adfeb303940666c48a5a1"
+size_bytes = 19152
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/seat/touch.rs"
+sha256 = "782b0928e3492f765d9a87e69dfc2e935392e50c1a0310be8dc86eeab7432dd9"
+size_bytes = 5073
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/security_context/listener_source.rs"
+sha256 = "7dc3e718b1cc7c27117c1700477d62492fe6fde6c50aad6facd2708de97b12c1"
+size_bytes = 2547
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/security_context/mod.rs"
+sha256 = "ff8255d1567e0190acf3baa6e3768c63826d3ce4f749a3a750b84e2a82600443"
+size_bytes = 9490
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/data_device/device.rs"
+sha256 = "1601ddb380e747b262d79bc34bb94fab429f226c243fa7d456e157c46bc450b9"
+size_bytes = 5920
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/data_device/dnd_grab.rs"
+sha256 = "abb7cef0dd307624ca9299e9c5ad70d448b7b23d6da3936f1a5ac92320c1198a"
+size_bytes = 21102
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/data_device/mod.rs"
+sha256 = "291dce183eb25aaa06e0b8afa78b68fcba09e9ca0432463a161a65dcbf7ae674"
+size_bytes = 20665
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/data_device/server_dnd_grab.rs"
+sha256 = "8e8f7f30dcdce1d88902fb9fac03911ec2f54f587a9520d70648ec4d14aeb57d"
+size_bytes = 19272
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/data_device/source.rs"
+sha256 = "594f7c37cd88f87079a613659a4073e9bb489278bd40f0acf6cc2542d85f58aa"
+size_bytes = 2972
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/device.rs"
+sha256 = "f40f06ddacab8fa5d4ef0819e7339fa8fbfbfada1b9fd09bb4c4dc8ad20deacf"
+size_bytes = 4752
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/ext_data_control/device.rs"
+sha256 = "a0e7a991c716f89addb26634122b217c2e0df2555244a56c85c454b2aed5911a"
+size_bytes = 3674
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/ext_data_control/mod.rs"
+sha256 = "8e9e08836f9dfeea36fcb9b4e447bed448f06a8ecaf2db97ee496f0200f25294"
+size_bytes = 10931
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/ext_data_control/source.rs"
+sha256 = "1d687c136609f3abe1b30d7ef1e49f85a24547f76e773af0c0f274949942008a"
+size_bytes = 2146
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/mod.rs"
+sha256 = "d049ba4912bc81a2e45657e9974e5eab53e34259957d2d1748ef92522b84e717"
+size_bytes = 4637
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/offer.rs"
+sha256 = "9d65da7b1186c01d50b5c315cd3a74de712ae073012b0a59847f6cdf7f6d0ea0"
+size_bytes = 8180
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/primary_selection/device.rs"
+sha256 = "01c49b08ea7c9a917f68102152297670bbab2a089a428aba61730a7a9ea1b0c9"
+size_bytes = 3104
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/primary_selection/mod.rs"
+sha256 = "0aa2cc30bb07104ec2a097920292a0ed0a747ef29c0f89bbb725b2c190f39d6b"
+size_bytes = 16876
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/primary_selection/source.rs"
+sha256 = "2f1cfbfdf0df5db6fcf077fe740af7fec58fc79332905ec786b7520aa3e309f4"
+size_bytes = 2125
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/seat_data.rs"
+sha256 = "ccc576fbd2893ef356832cf92b550ea04f31cb8e4f998edfb8b2f200696d928d"
+size_bytes = 11500
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/source.rs"
+sha256 = "d3fe0e05aa55beecc9c2980844b210862b50cd802264abefdc194a64c181d2d4"
+size_bytes = 4464
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/wlr_data_control/device.rs"
+sha256 = "c643c538e5b536330e0294d92686ff450b35b9e798968bdbbf3230904ac81069"
+size_bytes = 3811
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/wlr_data_control/mod.rs"
+sha256 = "914380369a9508c785b5150489f9f84ef9ad4e692e82521771c1c589ad2b80cf"
+size_bytes = 11503
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/selection/wlr_data_control/source.rs"
+sha256 = "4e3b8328e12cf2291b7456f2cfe41b77bc36b5b5411928287789a734d5741cba"
+size_bytes = 2133
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/session_lock/lock.rs"
+sha256 = "99472ff6f96a9c887397ae5b8c38a22a42b656d252212673cd44b4bc56219387"
+size_bytes = 9406
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/session_lock/mod.rs"
+sha256 = "c4bef886de89e384ee50a2996453d4537a8e7b95c343463219fb83c3c3c2013f"
+size_bytes = 8720
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/session_lock/surface.rs"
+sha256 = "b99add9021f2622af0f72b832bc3d92b13eb6feb7976923e28e88a780a52de12"
+size_bytes = 8348
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/kde/decoration.rs"
+sha256 = "8bf472405b20dbd35f9255192bc24e14362cc183b0e136643e4d662838312968"
+size_bytes = 6234
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/kde/handlers.rs"
+sha256 = "91177a7daf8ba6d68f6a192c7b1d531db731e9b4eac963b80228a146786b9ee3"
+size_bytes = 3523
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/kde/mod.rs"
+sha256 = "93e04f39232e6d67950c1347dab276c49fb3fafb95b664bbb9a6cba4c6fea0b4"
+size_bytes = 82
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/mod.rs"
+sha256 = "d3f0fde9b9d4839e70f93717a65580fe9a43ae8e22667d6fee0efc3bf17f54d2"
+size_bytes = 3051
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/wlr_layer/handlers.rs"
+sha256 = "76b9ac123bb4b2b94fbf9ecbeedf27263e5163d7a010a49ff0e958ce0a7c9465"
+size_bytes = 15047
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/wlr_layer/mod.rs"
+sha256 = "9e7d963ab74360a56a1820054c1fb6a5bfa89a2a5e8afbb6fbf8725b63bcf7a6"
+size_bytes = 18903
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/wlr_layer/types.rs"
+sha256 = "2dc1c7fda474800a7f41a3aa38e3120b5a0cce6ad5c5354fd6ae7fad53d576ee"
+size_bytes = 9095
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/xdg/decoration.rs"
+sha256 = "14b8d68070eca54415d43e9479a4ce781ed69985c2b40a93614a8933de4a29ee"
+size_bytes = 11587
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/xdg/dialog.rs"
+sha256 = "3f5dbd0c9580a62eec115bd2c137b80edcd3d74c0420dbbfee50b557d7180409"
+size_bytes = 9019
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/xdg/handlers.rs"
+sha256 = "c9e11ae8aea520157fb17545812dcd2c80dfddadf0d95bec20a3514d94e03c3a"
+size_bytes = 558
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/xdg/handlers/positioner.rs"
+sha256 = "19e34609a758a7fea82a082a432fc94b2e1aa0714a3c18dedd1884b135db0053"
+size_bytes = 3371
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/xdg/handlers/surface.rs"
+sha256 = "70781cbb63cab1c77b76450940d57fa8b85751cb877d23f6adabafdf1e8a6a60"
+size_bytes = 14032
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/xdg/handlers/surface/popup.rs"
+sha256 = "5adb36f60a7a34abcbfa4b05cb5c2e4972a26206adade09b1ca188ee680084f1"
+size_bytes = 4314
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/xdg/handlers/surface/toplevel.rs"
+sha256 = "96ef225e9ead4abd3a819e4b9b3a3f7535fe910e63bfaa7abadeafed8b7adad1"
+size_bytes = 11376
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/xdg/handlers/wm_base.rs"
+sha256 = "625e04c87c29b2f01e0d09b15ff0fe991d7a6e7de55ed3459139ecb634c4bfef"
+size_bytes = 4396
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shell/xdg/mod.rs"
+sha256 = "bd39d7cfd9cbf9bd0a1412f3dbaacf9ac931cfe4a62a18ae4322c7e9174fbec3"
+size_bytes = 84614
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shm/handlers.rs"
+sha256 = "8bc74b8b6f60de2860cfb36a5d0b67f276aa3a424044fcd502ea595794d53287"
+size_bytes = 7578
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shm/mod.rs"
+sha256 = "507aa315e372cf0d242610f46af50671011cf660fb07479d0303a96aed6d2c7a"
+size_bytes = 17434
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/shm/pool.rs"
+sha256 = "1af46fbae29da83624c8838800cb376070fd038c59c4a8703725912ef6473a28"
+size_bytes = 11652
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/single_pixel_buffer/handlers.rs"
+sha256 = "802298390a99864b79ebcd77d0a3dd48f242c140b364f7c09c6740961ad71482"
+size_bytes = 2443
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/single_pixel_buffer/mod.rs"
+sha256 = "9081893da4f781d1be7725a4ac9a4d5ee3b8cc4bf93e854121a489580ee71bd7"
+size_bytes = 5728
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/socket.rs"
+sha256 = "2a6d52abe1a4a627e2a157091830ce3aa66013b3fa84f06190992057a11b160a"
+size_bytes = 4943
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/tablet_manager/mod.rs"
+sha256 = "f37920514535a20990490b3d4834dd2c2d41f5a22f5dac6ebbe473b3172ce969"
+size_bytes = 8978
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/tablet_manager/tablet.rs"
+sha256 = "86b04b9a7779c0fe927a78b34b043af7a43ab80527deb4146e78289ff7613d17"
+size_bytes = 3329
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/tablet_manager/tablet_seat.rs"
+sha256 = "d557f0112364a472539d042f8340a0e95526cc5efe5812654b7d728f99562a53"
+size_bytes = 7768
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/tablet_manager/tablet_tool.rs"
+sha256 = "b93af848c7142e6069e7b8498852d4370d020a8c4bd53fcddba6ac1d057a769f"
+size_bytes = 19241
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/text_input/mod.rs"
+sha256 = "9a9f91803d7e2b72e37d75a9da50d907f4d5a8e7d5b685edf91343423b928fd9"
+size_bytes = 7022
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/text_input/text_input_handle.rs"
+sha256 = "8ed9e253926aaae0784793e83e33f6c2483f579e5495084a658c392b6b727baf"
+size_bytes = 13229
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/viewporter/mod.rs"
+sha256 = "98268a478f8cababe10e3b55f9f6537b25fc3c43f365ecc6200ea76ace045dcb"
+size_bytes = 17513
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/virtual_keyboard/mod.rs"
+sha256 = "534dcadd13699a521c81a6928ed3957542c1e57a1592966bc4e102603d8d6581"
+size_bytes = 7654
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/virtual_keyboard/virtual_keyboard_handle.rs"
+sha256 = "4000a557774234157dcebd016da018eab0f51b65a35a4e87e574b2782e49118a"
+size_bytes = 7670
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/xdg_activation/dispatch.rs"
+sha256 = "a91fb258d4dbda5c07bd233e5a128f80d5d002cac836d9dff2606089d0234615"
+size_bytes = 6153
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/xdg_activation/mod.rs"
+sha256 = "7b295c5a73939278e96a2105d8bc4e1f19efe50c4332c07662a4c883e70da642"
+size_bytes = 10490
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/xdg_foreign/handlers.rs"
+sha256 = "9be11c71cd8ef9d1d622c325e883885c28eb4031fa74a1f1d84ee58ca296cb69"
+size_bytes = 9426
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/xdg_foreign/mod.rs"
+sha256 = "38ef6b553114da42ee79d42ba4c76facc8721dbaf5fd9e129a88103a22560b6b"
+size_bytes = 6074
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/xdg_system_bell.rs"
+sha256 = "d6227f9723b1b5a9790aff9942871e9c7989ff5ca63e7ac72f5461fd632bb365"
+size_bytes = 3730
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/xdg_toplevel_icon.rs"
+sha256 = "f66da6ee5bfa589278c809100f1c479fab4defc63b31ccac5309991584960762"
+size_bytes = 13979
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/xdg_toplevel_tag.rs"
+sha256 = "7a89a244a0f872917562cb9f489cbdbbb483a5b68bb9f60bb2761b59474532cc"
+size_bytes = 6894
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/xwayland_keyboard_grab.rs"
+sha256 = "f79b692d55fcc854a47ca3d51a054a9b3ae102a654a4ca2fd030832769c68ae9"
+size_bytes = 9550
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/wayland/xwayland_shell.rs"
+sha256 = "229f7c4d9b1430ed3b898ada5c025c2cb218bc1d64b51b46c5a24519c9a270b4"
+size_bytes = 12411
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/xwayland/mod.rs"
+sha256 = "c90affb819f4ce6929f187bff37c7f8853495b4018bab15980227a2fb742554d"
+size_bytes = 768
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/xwayland/x11_sockets.rs"
+sha256 = "83144780c8db4a418d27ffceb02ecda52ce10cbaeee6b43cfe95e38d547775fc"
+size_bytes = 6961
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/xwayland/xserver.rs"
+sha256 = "a0a32e66b79c2f55f111d4dab0fff1d880fba638db0f09952af275acac3f9bc3"
+size_bytes = 14161
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/xwayland/xwm/mod.rs"
+sha256 = "27badb09b9c6373944ca19bbaf61927036f2ba03f9a6846b0c15cc7b00548373"
+size_bytes = 102687
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/xwayland/xwm/settings.rs"
+sha256 = "3734bc7544e98de50c7e13008a18733a4dee5ff343cc2a2f63749089f837a4af"
+size_bytes = 6586
+marked = false
+
+[[files]]
+path = "third_party/smithay/src/xwayland/xwm/surface.rs"
+sha256 = "e9cda75f2c40bc247f36e2c61518e284ab01aff7776c37231865260b07c1ddb7"
+size_bytes = 43595
+marked = false
+
+[[files]]
+path = "third_party/smithay/test_gbm_bo_create_with_modifiers2.c"
+sha256 = "7a5291451ffed2f54af12eba410b0c7c4c22975713a31ddb7420485b4b97d189"
+size_bytes = 95
+marked = false
+
+[[files]]
+path = "third_party/smithay/test_gbm_bo_get_fd_for_plane.c"
+sha256 = "32da33f4a720f81f0d08f366fe03d93504fe92af29a9558c181a7a108b6004be"
+size_bytes = 71
+marked = false
+
+[[files]]
+path = "tools/mobile/assistantproof/Export.java.in"
+sha256 = "3e00cc0809fce9b8b7de0817674fa2c6ce228d9c23ab7f92b2be81575358b4aa"
+size_bytes = 3898
+marked = false
+
+[[files]]
+path = "tools/mobile/assistantproof/sync.py"
+sha256 = "474aaa3ae92d709322387cef646bfba71d0312743e27b673c665fc986773880e"
+size_bytes = 7154
+marked = false
+
+[[files]]
+path = "tools/mobile/create_pack.gd"
+sha256 = "a835806aa2f0c9b86c295545f12bcd5c6834086d67e7e76bf79650a2c7a23521"
+size_bytes = 2001
+marked = false
+
+[[files]]
+path = "tools/mobile/linux_catalog_selection.py"
+sha256 = "5db6a0f1c62ff795b456871900a5708f03279cd9a7ec9e8723f01f92e2f4bd6c"
+size_bytes = 5680
+marked = false
+
+[[files]]
+path = "tools/mobile/linux_desktop_catalog.py"
+sha256 = "fde8ebcf5de57b5224827c1b832623b490620f486d9f6fce0e90fb8be846b97e"
+size_bytes = 25219
+marked = false
+
+[[files]]
+path = "tools/mobile/preview.py"
+sha256 = "e8f7c96b2b519dbc1ef005548ed09986e39842622efc7926881cac029fb0730c"
+size_bytes = 8334
+marked = false
+
+[[files]]
+path = "tools/mobile/rime_prebuild.cpp"
+sha256 = "79087fafa7238aa6afaaf8dc6b51c0ff4956519b3e661c8c97f10c4591a145af"
+size_bytes = 2536
+marked = false
+
+[[files]]
+path = "tools/mobile/session-xkb/rules/evdev"
+sha256 = "adfd61c03176e8ec8c0a3f4a49f03578b88c43c49ad88de813ccb2cdcaa9e8c8"
+size_bytes = 57
+marked = false
+
+[[files]]
+path = "tools/mobile/session-xkb/symbols/plyra"
+sha256 = "3838b9ed438920e0dbed82f425c3767ea14df9b5a922333b2b60b0a5a4cbf964"
+size_bytes = 187
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/plyra_terminal.c"
+sha256 = "567494c7a948f7c3a49d84b049741a04230378c543e17b3926598d4352c65940"
+size_bytes = 20913
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/test_backend.py"
+sha256 = "d7d720a3b4470d487d0aa951f66731cb50cf9a02b47db808089ac1b9cfbacc70"
+size_bytes = 10892
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/PROVENANCE.json"
+sha256 = "826e1087622fdfa9a52db781db3428dcf2288713d5665f4c43d05d56776b8de5"
+size_bytes = 2849
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/LICENSE"
+sha256 = "66c627cf44f0c59daf81ba442e62e9b3d3cd1091a41e116de5ea9058a57bbba7"
+size_bytes = 1098
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/include/vterm.h"
+sha256 = "07f78f27bc043e3791ede1fb61891400f06fd64c5c7cf38a92a02712fb18fe6b"
+size_bytes = 21151
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/include/vterm_keycodes.h"
+sha256 = "2a8a667b8f820d9c824b79e7bc4add4acab79b9712fd5b162715f59e11e15fc6"
+size_bytes = 1106
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/encoding.c"
+sha256 = "f5a91b627ee06c3c3cd8ba0abef7258e889d0ed6a484728a0dc51c7e99a7cf99"
+size_bytes = 5752
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/encoding/DECdrawing.inc"
+sha256 = "d8c25047d5f4b6cea81904fb9efb640307298dbe945d1b71623fcb741a6449ee"
+size_bytes = 757
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/encoding/uk.inc"
+sha256 = "9dad74b7ced668b4ed495791c59d3006d858593e4b5fe5e01cb5bfa7a5e24ebb"
+size_bytes = 119
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/fullwidth.inc"
+sha256 = "41c4b4a0722cd8d269e66225c04e922454039405903fefb2c8b07c9de0cf57f1"
+size_bytes = 2544
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/keyboard.c"
+sha256 = "3d0f3ac0c46af4d9463dedf8fd28dfad07dd11a851f22f60cba5ea70a6133cde"
+size_bytes = 6159
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/mouse.c"
+sha256 = "2824a884d4ac64ee147febe8c4a470679351d0c040c0171d7ac8f4f4165b0f7e"
+size_bytes = 2507
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/parser.c"
+sha256 = "237220e912ab95795f78c013d6734b88080b00595010dab87d11980c24d025af"
+size_bytes = 10837
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/pen.c"
+sha256 = "f97dde69a6e7e7f9c3a6fdb7575e965ef9a17077bf196609759f9f181982ca2b"
+size_bytes = 17535
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/rect.h"
+sha256 = "8ac51df5e5c7e092b5c3feedc930a5238327f204da50febd3ae635788ba1de06"
+size_bytes = 2022
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/screen.c"
+sha256 = "d37cc2977595c9766dd85d20ce86e3a7838271a7df9c28f9ff1ac4a8ff1bb59a"
+size_bytes = 34827
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/state.c"
+sha256 = "8f6504f091a91194fa4e972a142d586fb96bd8e7a15b6d26747323f1fe48ff38"
+size_bytes = 62198
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/unicode.c"
+sha256 = "a3905a313d8825aa95b4e26a8cb72a06c5c88a80c665cdf093ebaa8b874d7026"
+size_bytes = 14254
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/utf8.h"
+sha256 = "2a1c6ffd176d2750e077debbd8bc43f9d7b8bd451eb37b7bbe7e7b60ed29a974"
+size_bytes = 1040
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/vterm.c"
+sha256 = "f8620e99da940d9c49c8d58dccd161aeaad45c5c6c3950f5289e6e4f77be85ac"
+size_bytes = 10703
+marked = false
+
+[[files]]
+path = "tools/mobile/terminal/vendor/libvterm/src/vterm_internal.h"
+sha256 = "d283425a4bc343d351f858dfd32840320f25701fbbca06eb44d0d2040bf6e7e9"
+size_bytes = 7110
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/Cargo.lock"
+sha256 = "f8f44564e0ccd11c04ad31913d7a87425f8ef8e901ae608056b75046331da6ce"
+size_bytes = 21592
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/Cargo.toml"
+sha256 = "a2176b1c75b56ea1d7e59edcf096b2232820a8d71484b92ee66b5b114b65a574"
+size_bytes = 528
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/catalogue.py"
+sha256 = "420f09b8df0e2d8aadf3da5a753ae81c6a368c8c6de6ae6d7cf6464ba30912b2"
+size_bytes = 11434
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/notifications.py"
+sha256 = "34b2e9604075699e3a48f91f944edd71131967a39a1aa754c5b20462448cc788"
+size_bytes = 11650
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/src/clipboard.rs"
+sha256 = "9a3f3d83a36b6cad7409d25750e907454addee401af71118136bddbc6c424371"
+size_bytes = 11403
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/src/ime.rs"
+sha256 = "d87e2459ff4934ed14ea87ec9b5c512498deec00470f2ea6c7833ed126a2f8e6"
+size_bytes = 4270
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/src/input.rs"
+sha256 = "3102c14dc158d1e715c860cbc8eaf85157eed479f769f328ec71d82822fbd9ca"
+size_bytes = 12414
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/src/main.rs"
+sha256 = "473f02a5e055a95071ea4c8c7f8dd07bb1e05e97c9b70555a6f87e880c33608d"
+size_bytes = 17409
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/src/projection.rs"
+sha256 = "878b08d8a3d166775eb43d2f7ee59a47cb5808ff61539d5a29be5029f7c4f05c"
+size_bytes = 7163
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/src/raster.rs"
+sha256 = "3e2617afa6940585b438f1044d59f08fbbb58059ae02e2c53cf8b1bfe2d1d7ea"
+size_bytes = 5077
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/src/scene.rs"
+sha256 = "e79fbb546179f17e7a9d27e9555d8e5bd3ec3a59ace62a12ae3c7e82badb52bc"
+size_bytes = 22078
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/src/test_raster.rs"
+sha256 = "970ac416e1753187f308bd19cee5b39abf5a380db725044a70551e97e41d27aa"
+size_bytes = 12406
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/system_controls.py"
+sha256 = "22e7a7e2790612c5d60eb80a019fc74d74c1b2f55dd85176c54fbdc6f241a219"
+size_bytes = 12636
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/test_notifications.py"
+sha256 = "e8ab9c6b68c86d4824ca05f2fa6118efead1baca437fa08a78e86345d8b11286"
+size_bytes = 2808
+marked = false
+
+[[files]]
+path = "tools/mobile/wayland-view/test_system_controls.py"
+sha256 = "0583c77ee44b838d759e49aeffbd6ae2d64355dd849e73a867e14cd4610fd94d"
+size_bytes = 5426
+marked = false
+
+# FVPROV1 108012 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIwYzFjODJlMTRkMjE5ZDE5MjQwMGU4N2Y5OWU0M2JlMzQwNjg2ZDFiZTYwZDhlZDBkNTc4ZTg0NTMwYzk3MzZmIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9zb3VyY2UtdHJlZSJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjM2YTRhODI5ZGYyOTZiODdlNzNkYWFmZDVhOGZhYTQxZjliZGJmNTczNWM3Y2UzZWI0ZTQ3NGYyZDhiZjVmYzA1ZmIwMzcwNWM2MTFmOGJhN2NhN2RhNjViYTNhMTA3NWQ3OGNiYjc0N2Q5N2YwM2Q5OTAwYTQ5YTIzMGNkNTAzIn1dfV0= FVPROV1-END

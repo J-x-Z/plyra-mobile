@@ -18,6 +18,7 @@ const WALLS=preload("res://scripts/storage/preferences_codec.gd").WALLPAPERS
 const POLAR=preload("res://shaders/polar.gdshader")
 const SILK=preload("res://shaders/silk.gdshader")
 const VEIL=preload("res://shaders/veil.gdshader")
+const ArtGrain=preload("res://scripts/art_grain.gd")
 const INK=preload("res://shaders/ink.gdshader")
 const FIELDS=preload("res://scripts/storage/preferences_codec.gd").FIELD_IDS
 const Field=preload("res://scripts/veil_field.gd")
@@ -94,6 +95,7 @@ func select(next: String,qubits:=Field.MIN_QUBITS,blend:=false) -> bool:
         if _field==null:_field=Field.new()
         _field.configure(qubits)
         material.shader=INK if kind=="ink" else VEIL
+        material.set_shader_parameter("art_grain",ArtGrain.texture())
         _field.upload(material,_field_seconds,true)
     elif kind=="polar":
         material.shader=POLAR
@@ -149,3 +151,5 @@ func set_view(size: Vector2, home_pages: float) -> void:
     if pan != _pan:
         _pan = pan
         material.set_shader_parameter("uPan", pan)
+
+# FVPROV1 6647 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIzOTE0YWM4NTY4ZTlmZmFlMDU4NDBmNzgzYjcyY2RhMmFiNjIzZjFjMzZkMzQwZGMzMjY3NmZmZmQwMTVjN2M3IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2R5bmFtaWNfd2FsbHBhcGVyLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiZTVhZjliNTg5NzQ1N2JlMjk5NGU3YmY2MjM0ZTkxZmYwNTA3NjU4ZDJiNTEyYmRiNDIxZDkzYWU5YWZmNmM1MjFkNzE2MDM3NTk2MjI2MWQyYjdkNDgzYzNkM2ZlYTJkYmI5ZDAxMWMwNjQyMWU4NTc4ZDkyZThlYTM4ZmQ2MGEifV19XQ== FVPROV1-END

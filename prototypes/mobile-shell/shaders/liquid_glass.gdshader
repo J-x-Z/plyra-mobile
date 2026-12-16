@@ -5,6 +5,8 @@
 // optical coefficients and the physical response here are Plyra's own.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
+#include "res://shaders/art_grain.gdshaderinc"
+uniform bool field_glass = false;
 
 uniform sampler2D screen_color : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform vec4 glass_tint : source_color = vec4(1.0);
@@ -157,6 +159,10 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
     ALBEDO=mix(12.92*ALBEDO,1.055*pow(ALBEDO,vec3(1./2.4))-.055,step(vec3(.0031308),ALBEDO));
 #endif
+    // The lens blurs away the wallpaper print. Keep it beneath the labels and icons.
+    if (field_glass && photo_mode==0) ALBEDO=paper_grain(ALBEDO,SCREEN_UV,3.15);
     ALPHA = coverage * page_alpha;
     ROUGHNESS = 0.055;
 }
+
+// FVPROV1 8186 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIwYzhhMzI1MTg3NzE1OThmZjc2ODczOTY5ZTMzZmMwMDY1YjZlZTEyODZiNWVhOTEzYjMwMTBjOTBhZjAzNmQyIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zaGFkZXJzL2xpcXVpZF9nbGFzcy5nZHNoYWRlciJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImI3Zjc4OGUwZGVmMDU5NzZhN2JiOThiZmZjYmJkYTI5NTgzNzk1NmVmMTVhMDYxNzMxNzVlNGFkZDZmMzRiMjY0YWVkMzBiZDViMmZlNzZhNzM4ZWE3YTA2YzdmODdhZjhjZWZmZTI4MDM1MzZmNGNiNWEyMzU5NDk3N2FkMzBkIn1dfV0= FVPROV1-END

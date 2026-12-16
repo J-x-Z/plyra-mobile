@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Fixed artwork grain for Veil and Ink. Sample only on the final sky and its
+// glass lenses. The simulation and half-resolution pass remain independent.
+uniform sampler2D art_grain : filter_linear, repeat_enable;
+
+vec3 paper_grain(vec3 light, vec2 uv, float amount) {
+    float sample_level = texture(art_grain, uv * 4.0).r - 128.0 / 255.0;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+    vec3 range_color = min(vec3(.026), light * .4);
+#else
+    vec3 range_color = min(vec3(.0045) + .055 * light, 3.0 * light);
+#endif
+    return light + (sample_level * amount) * range_color;
+}
+
+// FVPROV1 625 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI2NWNhMTNjY2FhOGE5YzBjNTcyMjlkOWY4ODE4ZGZkNDMyZDc5N2QyNDVhY2FjYmUwMGRmMmJiNWE2NGQ3ZWI5IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zaGFkZXJzL2FydF9ncmFpbi5nZHNoYWRlcmluYyJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjY3ZjM5MmMyMWI4NjljMWIzODEyNDBmNWU1YzRmOGE4NTM2YzBmZmMxYzVkMWRjNzMwMDYyZjg5Y2M1OTNlZjc0OWRmMjc2ZTRkNDFlNTkzMGQ2OWIxOWNmMGVlODY0OTAwN2UwNmQwNTE5Nzk1ZGVhNTQzYjY1NWI4M2I5ODBlIn1dfV0= FVPROV1-END

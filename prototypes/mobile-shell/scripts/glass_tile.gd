@@ -226,9 +226,12 @@ func set_illumination(phase: float) -> void:
     _pulse=phase
     _glass.set_shader_parameter("gleam",phase)
 
-func set_wallpaper_contrast(photo:bool,light:bool) -> void:
+func set_wallpaper_contrast(photo:bool,light:bool,plate:Texture2D=null) -> void:
     _photo=photo
     _light_photo=light
+    if _glass!=null:
+        _glass.set_shader_parameter("field_glass",plate!=null and not photo)
+        _glass.set_shader_parameter("art_grain",null if photo else plate)
 
 func wants_dark_ink(dark: bool) -> bool:
     var light:bool=not dark if quality=="reduced" else _photo and _light_photo
@@ -333,3 +336,5 @@ func _process(delta: float) -> void:
         _inertia = Vector2.ZERO
         if _glass != null: _glass.set_shader_parameter("motion", Vector2.ZERO)
         set_process(false)
+
+# FVPROV1 14818 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIwZjcyNWNhOTBmZjNiNTQxMTMwN2QyYWIyZjUwYjZmMmM0ZmMyYWVkOWM0MDBhNzhiNTI2Mzg5NjJkYTY5YTVhIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2dsYXNzX3RpbGUuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI2YTk2NWUwYTNlNmNmMWUwNzI3MTRkMDNiOGFlOWIyYWYxMjYxMjcyOTI5MDYzODExZDAzOWU2YmQyZDY1MmYxMjE0MzJjOGY4OGNkMTZkNmRiOWEwNzk4MjcwZmRlYmQ0NTRjOThiYWVlNDQzYTcxMmZlYWY2NDc0OWY3NDUwMSJ9XX1d FVPROV1-END

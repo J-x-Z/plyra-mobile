@@ -16,7 +16,7 @@ Plyra Mobile is a touch-first Linux desktop built around a horizontal wall of gl
 
 ## A short tour
 
-Unlock, check Weather and run `fastfetch` in Terminal. Swipe up from the bottom to bring Weather back to the front, then close both tasks. Scroll right on Home, pull down the quick panel and use Settings to switch from **Veil** to **Ink Tide**.
+Unlock, check Weather and run `fastfetch` in Terminal. Swipe up from the bottom center to open Recents, select Weather, then close both tasks. On Home, swipe left to see the tiles on the right. Pull down the quick panel and use Settings to switch from **Veil** to **Ink Tide**.
 
 The screenshots above come from the Apple Silicon development preview using Metal. Terminal runs a real local shell, so the output describes the host Mac. Weather uses [Open-Meteo](https://open-meteo.com/) and [GeoNames](https://www.geonames.org/) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -55,14 +55,20 @@ The [AetherLang circuit](prototypes/mobile-shell/native/field/veil.aeth) compute
 | --- | --- |
 | Hold and drag a tile | Rearrange Home |
 | Make a short vertical stroke on a supported tile | Turn the tile over for a control or live information |
-| Swipe inward from either side | Go back |
-| Tap the bottom center or swipe up from it in an app | Go Home or open Recents |
+| On Home, swipe up just to the left or right of the bottom center | Search apps |
+| Swipe inward from a side until the arrow lights up, then release | Dismiss the keyboard or go back. Slide back to the edge to cancel |
+| Tap the bottom center in an app | Go Home |
+| Swipe up from the bottom center | Open Recents |
 | Swipe across Recents, then tap a card | Switch tasks and move the selected app to the front |
-| Pull down from the top | Inspect status, edit shortcuts or open Settings |
+| Pull down from the status bar | Inspect status, edit shortcuts or open Settings |
 
 [Godot and GDScript](prototypes/mobile-shell/) own the interface, touch routing and animation. The phone renderer uses Vulkan. A [C PTY adapter and libvterm](tools/mobile/terminal/) power the terminal. The [Rust and Smithay helper](tools/mobile/wayland-view/) hosts individual Wayland applications inside an existing session. That helper and device services are separate integrations. The quick preview runs the built-in apps and does not provision cellular service, cameras or power management.
 
 **Lock screen work is ongoing.** Swipe unlock and the optional local PIN protect the shell UI only. Your operating system still needs its own session lock. On ARM64, `--pin` builds the local helper and requires the AetherLang SDK plus the OpenSSL development library on Linux. **Bioelectric unlock is unimplemented.** The public preview leaves the experimental waveform disabled and performs no biometric identification. The research reference is [*Touchscreens Can Reveal User Identity: Capacitive Plethysmogram-Based Biometrics*](https://doi.org/10.1109/TMC.2022.3214846), IEEE Transactions on Mobile Computing, January 2024.
+
+## Verifying the artwork and source
+
+The gallery, the original Veil and Ink Tide wallpapers, and their high-quality glass tiles carry fixed [FileVeil](https://github.com/J-x-Z/fileveil) artwork marks. They contain no user or device identifiers. Personal photos are unaffected. The [signed inventory](provenance/source-catalog.toml) covers this source snapshot. You can check the [evidence](provenance/source-catalog.evidence.json) against the [release key](provenance/release-key.json). The license remains unchanged.
 
 ## Credits and licenses
 

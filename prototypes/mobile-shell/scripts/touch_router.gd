@@ -13,11 +13,22 @@ const HOME_SLOP_DP := 8.0
 # sequence to Search, even when it reverses before the final sample.
 const TURN_DP:=31.0
 const SEARCH_DP:=96.0
+# Handheld distances are in logical pixels. Home keeps the invisible central
+# navigation band. Only the two adjacent strips may start an upward search.
+const SEARCH_HEIGHT_DP := 48.0
+const SEARCH_WIDTH_DP := 96.0
+const SEARCH_CORNER_DP := 16.0
+const SEARCH_LIFT_DP := 72.0
+const EDGE_SLOP_DP := 7.0
+const EDGE_DECIDE_DP := 14.0
+const EDGE_HOLD_MS := 180
+const EDGE_RETREAT_DP := 10.0
+const SHADE_REACH_DP := 10.0
 const MIN_HOME_DP_SCALE := 0.5
 const MAX_HOME_DP_SCALE := 4.0
 const DEFAULTS := {
     "tap_slop": 8.0, "tap_ms": 350, "axis_ratio": 1.5,
-    "phone_navigation": false, "bottom_band": 24.0, "up_threshold": 64.0,
+    "phone_edges": false, "phone_navigation": false, "bottom_band": 24.0, "up_threshold": 64.0,
     "down_threshold": 72.0, "gesture_ms": 900,
     "home_editing": false, "home_search": false, "home_turn":false, "long_press_ms": 500, "home_dp_scale": 1.0,
     # Opt-in client gesture. Host excludes system/status/IME/chrome geometry.
@@ -48,6 +59,7 @@ func configure(next_mode: String, size: Vector2, hit_regions: Array, settings: D
     var next_home_scale: float = _normalized_home_scale(settings.get("home_dp_scale", 1.0))
     var home_density_changed: bool = (mode == "home" or next_mode == "home") \
         and next_home_scale != float(options.get("home_dp_scale", 1.0))
+    var phone_edges: bool = settings.get("phone_edges", false) is bool and settings.get("phone_edges", false)
     var back := _back_configuration(size, settings)
     var chrome := _chrome_configuration(size, settings)
     # Enabling navigation after a normal Home hold must not retire that hold's
@@ -71,6 +83,7 @@ func configure(next_mode: String, size: Vector2, hit_regions: Array, settings: D
                 for rect in options.chrome_exclusions+chrome.chrome_exclusions:
                     if rect.has_point(current.start): chrome_changed=true;break
     var layout_changed: bool = next_mode != mode or size != viewport_size \
+        or phone_edges != options.phone_edges or (phone_edges and next_home_scale != options.home_dp_scale) \
         or (bool(options.home_editing) and not next_editing) or back_changed or chrome_changed
     if layout_changed or home_density_changed:
         canceled = cancel_all("layout_changed" if layout_changed else "home_density_changed")
@@ -81,6 +94,7 @@ func configure(next_mode: String, size: Vector2, hit_regions: Array, settings: D
     options.merge(settings, true)
     options.merge(back, true)
     options.merge(chrome, true)
+    options.phone_edges = phone_edges
     options.home_editing = next_editing
     options.home_search = not next_editing and settings.get("home_search") is bool and settings.get("home_search",false)
     options.home_turn=options.home_search and settings.get("home_turn") is bool and settings.home_turn
@@ -91,6 +105,11 @@ func configure(next_mode: String, size: Vector2, hit_regions: Array, settings: D
         options.bottom_band = float(settings.bottom_edge)
     # A newly opened popup or platform keyboard revokes the original bar.
     for contact: Dictionary in contacts.values():
+        if contact.get("gui_pending",false):
+            var current:=_hit(contact.start)
+            if current.role != contact.role or not is_same(current.get("id", ""), contact.id):
+                canceled.append_array(cancel_all("edge_target_changed"))
+                break
         if contact.role=="bottom" and _hit(contact.start).role!="bottom":
             canceled.append_array(cancel_all("navigation_band_changed"))
             break
@@ -98,14 +117,13 @@ func configure(next_mode: String, size: Vector2, hit_regions: Array, settings: D
     # size. It must retire a previously captured edge, including its GUI down.
     for contact: Dictionary in contacts.values():
         var side := str(contact.get("back_side", ""))
-        var role := str(_hit(contact.start).role)
+        if side.is_empty() and not _back_mouse_owned(contact): continue
+        var hit := _hit(contact.start)
+        var role := str(hit.role)
         if not side.is_empty():
-            if _back_side(contact.start, role, contact.source) == side: continue
-        elif _back_mouse_owned(contact):
-            # A yielded native mouse drag still needs cancellation if a new
-            # modal/chrome takes its original area; do not recapture that drag.
-            if _back_role_allowed(role): continue
-        else: continue
+            if _back_side(contact.start, role, contact.source, hit.get("id")) == side: continue
+        # A yielded mouse sequence can still be canceled by a new modal.
+        elif _back_role_allowed(role, hit.get("id")): continue
         canceled.append_array(cancel_all("back_region_changed"))
         break
     for contact: Dictionary in contacts.values():
@@ -184,10 +202,27 @@ func feed(event: InputEvent, now_ms: int = -1) -> Dictionary:
         return _move("mouse:%d" % event.device, event.position, now_ms)
     return _result(false, "none")
 
+# The shell revalidates the hit target once, immediately before handoff.
+func gui_hold_due(now_ms: int) -> bool:
+    if gui_primary.is_empty() or not contacts.has(gui_primary): return false
+    var held: Dictionary = contacts[gui_primary]
+    return held.get("gui_pending", false) and now_ms >= int(held.last_ms) \
+        and now_ms - int(held.started_ms) >= EDGE_HOLD_MS and held.max_distance <= EDGE_SLOP_DP * options.home_dp_scale
+
 func advance(now_ms: int = -1) -> Dictionary:
     # The caller supplies the same monotonic millisecond clock as feed(). No
     # frame count or timer signal can promote an already retired contact.
     if now_ms < 0: now_ms = Time.get_ticks_msec()
+    if gui_hold_due(now_ms):
+        # Deliver stationary presses early enough for app long-press handlers.
+        # Once delivered, the edge cannot recapture this scroll or selection.
+        var pending: Dictionary = contacts[gui_primary]
+        pending.back_side = ""
+        pending.chrome_gesture = ""
+        pending.last_ms = now_ms
+        var held := _result(true, "gui")
+        _gui_down(pending, held)
+        return held
     for active_key in contacts.keys():
         var active: Dictionary = contacts[active_key]
         var workspace_direct:=bool(active.get("workspace_preview",false))
@@ -251,7 +286,7 @@ func cancel_all(reason: String = "canceled") -> Array:
         if not str(contact.get("chrome_gesture", "")).is_empty():
             actions.append(_chrome_cancel_action(key, contact, reason))
         actions.append({"kind": "input_cancel", "id": contact.id, "owner": contact.owner, "reason": reason})
-        if _gui_capture_needs_cancel(key, contact):
+        if _retire_gui_capture(key, contact):
             pending_gui_releases.append_array(_gui_cancel_events(contact.last))
         if _navigation_mouse_owned(contact) and retired_back_mouse.size() < MAX_RETIRED_BACK_MOUSE:
             retired_back_mouse[key] = true
@@ -309,9 +344,8 @@ func _begin(key: String, position: Vector2, now_ms: int, source: String, index: 
             prior_actions.append(_back_cancel_action(key, contacts[key], "superseded"))
         if contacts[key].state == "tile_move":
             prior_actions.append(_tile_action("home_tile_cancel", key, contacts[key], contacts[key].last, "superseded"))
-        if _gui_capture_needs_cancel(key, contacts[key]):
+        if _retire_gui_capture(key, contacts[key]):
             prior_events = _gui_cancel_events(contacts[key].last)
-            if key == gui_primary: gui_primary = ""
         contacts.erase(key)
     var hit := _hit(position)
     var role := str(hit.role)
@@ -335,9 +369,8 @@ func _begin(key: String, position: Vector2, now_ms: int, source: String, index: 
                     prior_actions.append(_back_cancel_action(existing_key, existing, "multiple_contacts"))
                 if not str(existing.get("chrome_gesture", "")).is_empty():
                     prior_actions.append(_chrome_cancel_action(existing_key, existing, "multiple_contacts"))
-                if _gui_capture_needs_cancel(existing_key, existing):
+                if _retire_gui_capture(existing_key, existing):
                     prior_events.append_array(_gui_cancel_events(existing.last))
-                    if existing_key == gui_primary: gui_primary = ""
                 existing.back_state = "canceled"
                 existing.chrome_state = "canceled"
                 existing.owner = "shell"
@@ -359,14 +392,14 @@ func _begin(key: String, position: Vector2, now_ms: int, source: String, index: 
         "state": "multi_blocked" if suppressed else "pending",
         "max_distance": 0.0, "rect": hit.get("rect", Rect2()),
         "home_candidate": _home_roi().has_point(position),
-        "back_side": _back_side(position, role, source) if not suppressed and contacts.is_empty() else "",
-        "back_state": "pending",
+        "back_side": _back_side(position, role, source, hit.get("id")) if not suppressed and contacts.is_empty() else "",
+        "back_state": "pending", "edge_armed": false,
         "chrome_gesture": _chrome_target(position, role, source) if not suppressed and contacts.is_empty() else "",
         "chrome_state": "pending",
         "home_live": false, "home_retired": false,
         # A row, popup or editing contact cannot turn into a search swipe
         # after the overlay it belonged to disappears.
-        "can_search": mode=="home" and owner=="shell" and not suppressed and options.home_search and role in ["tile","ground"],
+        "can_search": mode=="home" and owner=="shell" and not suppressed and options.home_search and role in ["tile","ground"] and _search_origin(position),
         "can_turn":mode=="home" and owner=="shell" and not suppressed and options.home_turn and role=="tile",
         "workspace_preview": false,
     }
@@ -386,12 +419,19 @@ func _begin(key: String, position: Vector2, now_ms: int, source: String, index: 
     result.gui_events.append_array(prior_events)
     if owner == "gui" and source == "touch" and gui_primary.is_empty():
         gui_primary = key
-        var mouse := _mouse_button(position, true)
-        result.gui_event = mouse
-        result.gui_events.append(mouse)
-    if mode == "tiling" and owner == "gui" and role in ["app", "app_content", "text", "gui"] and contact.id is int and contact.id > 0:
-        if source == "mouse" or gui_primary == key:
-            result.actions.append({"kind": "application_focus", "id": contact.id})
+        # Opening an editor on Down can change the IME exclusions before the
+        # first drag, canceling Back. Keep only an undecided handset edge
+        # press here. Never send a click to a control if navigation wins.
+        var app: bool = mode in ["fullscreen", "tiling"] and role in ["app", "app_content", "text"] \
+            and contact.id is int and contact.id > 0
+        var row: bool = mode == "home" and is_same(contact.id, "library")
+        if options.phone_edges and (app or row) and (contact.back_side != "" or contact.chrome_gesture == "open"):
+            contact.gui_pending=true
+            result.handled=true
+        else:
+            _gui_down(contact,result)
+    elif owner=="gui" and source=="mouse":
+        _gui_focus(contact,result)
     if mode == "home" and role == "tile" and owner == "shell" and not suppressed and bool(options.home_editing):
         contact.state = "tile_move"
         result.actions.append(_tile_action("home_edit_begin", key, contact, position))
@@ -402,6 +442,16 @@ func _move(key: String, position: Vector2, now_ms: int) -> Dictionary:
     if not contacts.has(key):
         return _result(false, "none")
     var contact: Dictionary = contacts[key]
+    if bool(contact.get("workspace_preview",false)) and (not position.is_finite() or now_ms<int(contact.last_ms)):
+        var canceled:=_workspace_cancel_actions(key,contact,"invalid_motion")
+        contact.state="canceled"
+        return _result(true,"shell",canceled)
+    if not str(contact.get("chrome_gesture", "")).is_empty() and contact.chrome_state != "canceled":
+        var chrome_result: Dictionary = _chrome_move(key, contact, position, now_ms)
+        if not chrome_result.is_empty(): return chrome_result
+    if not str(contact.get("back_side", "")).is_empty() and contact.back_state != "canceled":
+        var edge_result: Dictionary = _back_move(key, contact, position, now_ms)
+        if not edge_result.is_empty(): return edge_result
     # A list row receives native tap feedback. Once one axis wins, first
     # release that Button outside and transfer this exact contact only.
     if mode=="home" and contact.id is String and contact.id=="library" and contact.role=="gui":
@@ -414,8 +464,9 @@ func _move(key: String, position: Vector2, now_ms: int) -> Dictionary:
         if contact.owner=="gui" and contact.state=="pending" and contacts.size()==1 and position.is_finite() and now_ms>=int(contact.last_ms):
             var movement: Vector2=position-contact.start
             if movement.length()>HOME_SLOP_DP*float(options.home_dp_scale):
-                var released:=_gui_cancel_events(contact.last)
-                if key==gui_primary: gui_primary=""
+                var released: Array[InputEvent] = []
+                if _retire_gui_capture(key, contact) or contact.source == "mouse":
+                    released = _gui_cancel_events(contact.last)
                 contact.owner="shell"
                 if absf(movement.x)>absf(movement.y)*1.3:
                     contact.role="ground"
@@ -428,16 +479,6 @@ func _move(key: String, position: Vector2, now_ms: int) -> Dictionary:
                 var vertical:=_result(true,"shell",[{"kind":"library_scroll","dy":movement.y,"dt":now_ms-int(contact.started_ms),"initial":true}])
                 vertical.gui_events.append_array(released)
                 return vertical
-    if bool(contact.get("workspace_preview",false)) and (not position.is_finite() or now_ms<int(contact.last_ms)):
-        var canceled:=_workspace_cancel_actions(key,contact,"invalid_motion")
-        contact.state="canceled"
-        return _result(true,"shell",canceled)
-    if not str(contact.get("chrome_gesture", "")).is_empty() and contact.chrome_state != "canceled":
-        var chrome_result: Dictionary = _chrome_move(key, contact, position, now_ms)
-        if not chrome_result.is_empty(): return chrome_result
-    if not str(contact.get("back_side", "")).is_empty() and contact.back_state != "canceled":
-        var edge_result: Dictionary = _back_move(key, contact, position, now_ms)
-        if not edge_result.is_empty(): return edge_result
     if mode == "home" and contact.owner == "shell" and contact.role in ["tile", "ground"] \
         and (not position.is_finite() or now_ms < int(contact.last_ms) or (_home_clock_contact(contact) and now_ms < home_time_ms)):
         var canceled: Array = _home_cancel_actions(key, contact, "invalid_motion")
@@ -460,6 +501,7 @@ func _move(key: String, position: Vector2, now_ms: int) -> Dictionary:
     if contact.owner == "gui":
         var result := _result(false, "gui")
         if key == gui_primary and contact.source == "touch":
+            if contact.get("gui_pending",false):_gui_down(contact,result)
             var mouse := InputEventMouseMotion.new()
             mouse.device = GUI_TOUCH_DEVICE
             mouse.position = position
@@ -491,7 +533,7 @@ func _move(key: String, position: Vector2, now_ms: int) -> Dictionary:
                         if absf(total.x) > absf(total.y) * float(options.axis_ratio):
                             contact.state = "home_pan"
                         elif absf(total.y) > absf(total.x) * float(options.axis_ratio):
-                            if contact.can_turn and options.home_turn and _can_search(contact,now_ms):
+                            if _can_turn(contact,now_ms) and not _starts_search(contact,total.y,now_ms):
                                 contact.state="tile_turn"
                             else:contact.state = "home_search" if total.y<0 and _can_search(contact,now_ms) else "canceled"
                     else:
@@ -507,11 +549,12 @@ func _move(key: String, position: Vector2, now_ms: int) -> Dictionary:
     if contact.state == "canceled":
         home_actions.append_array(_home_cancel_actions(key, contact, "direction_rejected"))
     if contact.state=="tile_turn":
-        if not options.home_turn or not _can_search(contact,now_ms):
+        if not _can_turn(contact,now_ms):
             contact.state="canceled"
             home_actions.append_array(_home_cancel_actions(key,contact,"tile_unavailable"))
             return _result(true,"shell",home_actions)
-        if -total.y>=SEARCH_DP*options.home_dp_scale:contact.state="home_search"
+        if _turn_becomes_search(contact, total.y, now_ms):
+            contact.state = "home_search"
         else:
             var turn:=_home_contact_action("home_turn_pull",key,contact,position,now_ms)
             turn.travel=total.y/options.home_dp_scale
@@ -567,6 +610,11 @@ func _finish(key: String, position: Vector2, now_ms: int, canceled: bool) -> Dic
         if key == gui_primary:
             gui_primary = ""
             if contact.source == "touch":
+                if contact.get("gui_pending",false):
+                    var distance:=maxf(contact.max_distance,position.distance_to(contact.start))
+                    if canceled or not _back_position_valid(position) or distance>HOME_SLOP_DP*options.home_dp_scale:
+                        return _result(true,"shell")
+                    _gui_down(contact,result)
                 if canceled:
                     result.gui_events.append_array(_gui_cancel_events(contact.last))
                     result.gui_event = result.gui_events.back()
@@ -595,12 +643,13 @@ func _finish(key: String, position: Vector2, now_ms: int, canceled: bool) -> Dic
             return result
         # The compositor may coalesce the entire swipe into Down/Up. A
         # horizontal owner must never be recast on its final sample.
-        if contact.state in ["pending","tile_turn"] and contact.can_turn and options.home_turn and _can_search(contact,now_ms):
+        if contact.state in ["pending","tile_turn"] and _can_turn(contact,now_ms):
             var total_turn:Vector2=position-contact.start
             var signed_dp:float=total_turn.y/options.home_dp_scale
             var vertical:bool=absf(total_turn.y)>absf(total_turn.x)*float(options.axis_ratio)
             if contact.state=="tile_turn" or (vertical and absf(signed_dp)>HOME_SLOP_DP):
-                if signed_dp<=-SEARCH_DP:contact.state="home_search"
+                if _starts_search(contact, total_turn.y, now_ms) or _turn_becomes_search(contact, total_turn.y, now_ms):
+                    contact.state="home_search"
                 else:
                     var flip:=_home_contact_action("home_turn_end",key,contact,position,now_ms)
                     flip.travel=signed_dp
@@ -614,7 +663,7 @@ func _finish(key: String, position: Vector2, now_ms: int, canceled: bool) -> Dic
             return result
         if contact.state in ["pending","home_search"] and _can_search(contact,now_ms):
             var shift:Vector2=position-contact.start
-            var activation:float=SEARCH_DP*options.home_dp_scale if contact.can_turn else float(options.up_threshold) if options.home_turn else float(options.up_threshold)*float(options.home_dp_scale)
+            var activation:=_search_distance(contact)
             var crossed:= -shift.y>=activation and -shift.y>absf(shift.x)*float(options.axis_ratio)
             if crossed or contact.state=="home_search":
                 var finish:=_home_contact_action("home_search_end",key,contact,position,now_ms)
@@ -736,8 +785,39 @@ func _workspace_cancel_actions(key: String,contact: Dictionary,reason: String) -
     action.reason=reason
     return [action]
 
+func _search_origin(start:Vector2) -> bool:
+    if not options.phone_edges: return true
+    if not options.phone_navigation: return false
+    var band:Rect2=options.get("bottom_rect",Rect2())
+    var safe:Rect2=options.get("phone_safe",Rect2(Vector2.ZERO,viewport_size))
+    var dp:=float(options.home_dp_scale)
+    if not band.has_area() or not safe.has_point(start) or not safe.encloses(band):return false
+    if start.y<band.end.y-SEARCH_HEIGHT_DP*dp or start.y>=band.end.y:return false
+    if minf(start.x-safe.position.x,safe.end.x-start.x)<SEARCH_CORNER_DP*dp:return false
+    return (start.x<band.position.x and start.x>=band.position.x-SEARCH_WIDTH_DP*dp) \
+        or (start.x>=band.end.x and start.x<band.end.x+SEARCH_WIDTH_DP*dp)
+
+func _search_distance(contact:Dictionary) -> float:
+    if options.phone_edges:return SEARCH_LIFT_DP*float(options.home_dp_scale)
+    if contact.can_turn:return SEARCH_DP*float(options.home_dp_scale)
+    return float(options.up_threshold)*(1.0 if options.home_turn else float(options.home_dp_scale))
+
+func _starts_search(contact:Dictionary,dy:float,now_ms:int) -> bool:
+    return options.phone_edges and contact.state == "pending" and dy < 0 and _can_search(contact, now_ms)
+
+# Desktop keeps the legacy long lift. On a phone the initial vertical
+# direction decides between Search and a turn, even after a reversal.
+func _turn_becomes_search(contact: Dictionary, dy: float, now_ms: int) -> bool:
+    return not options.phone_edges and -dy >= _search_distance(contact) and _can_search(contact, now_ms)
+
 func _can_search(contact:Dictionary,now_ms:int) -> bool:
-    return bool(options.home_search) and bool(contact.get("can_search",false)) and bool(contact.home_live) and _home_clock_contact(contact) \
+    return contact.can_search and _home_vertical(contact,now_ms) and _search_origin(contact.start)
+
+func _can_turn(contact:Dictionary,now_ms:int) -> bool:
+    return contact.can_turn and options.home_turn and _home_vertical(contact,now_ms)
+
+func _home_vertical(contact:Dictionary,now_ms:int) -> bool:
+    return bool(options.home_search) and bool(contact.home_live) and _home_clock_contact(contact) \
         and (contact.state in ["home_search","tile_turn"] or now_ms-int(contact.started_ms)<=int(options.gesture_ms))
 
 func _home_contact_domain(contact: Dictionary) -> bool:
@@ -868,16 +948,43 @@ func _chrome_role_allowed(role: String) -> bool:
     return role == "chrome_panel" if bool(options.chrome_open) else role in ["gui", "status"]
 
 func _chrome_target(position: Vector2, role: String, source: String) -> String:
-    if not options.chrome_enabled or not position.is_finite() or not _chrome_role_allowed(role): return ""
+    if not options.chrome_enabled or not position.is_finite(): return ""
+    var lip:bool=options.phone_edges and not options.chrome_open and not options.home_editing \
+        and role in ["ground","app","app_content"]
+    if not lip and not _chrome_role_allowed(role):return ""
     if mode not in ["home", "fullscreen", "tiling", "overview"]: return ""
     if source == "mouse":
         if not options.chrome_mouse_preview or retired_back_mouse.size() >= MAX_RETIRED_BACK_MOUSE: return ""
     elif source != "touch": return ""
     var area: Rect2 = options.chrome_panel_rect if options.chrome_open else options.chrome_rect
+    # Accommodate first reported touches just below the status row, without
+    # growing the bar or claiming controls, keyboard, tile or cutout presses.
+    if lip:
+        area=Rect2(area.position.x,area.end.y,area.size.x,SHADE_REACH_DP*float(options.home_dp_scale))
     if not area.has_point(position): return ""
     for excluded: Rect2 in options.chrome_exclusions:
         if excluded.has_point(position): return ""
     return "close" if options.chrome_open else "open"
+
+# Express pull-down and Back in inward/sideways coordinates. Wait out
+# noisy diagonal starts; after a definite scroll, ownership cannot be taken back.
+func _edge_wait(contact:Dictionary,along:float,across:float,ratio:float,now_ms:int) -> bool:
+    var dp:=float(options.home_dp_scale)
+    var length:=Vector2(along,across).length()
+    if length > EDGE_SLOP_DP*dp and (along > across*ratio or maxf(absf(along), across) >= EDGE_DECIDE_DP*dp):
+        return false
+    contact.last_ms=now_ms
+    contact.max_distance=maxf(contact.max_distance,length)
+    return true
+
+func _edge_ready(contact:Dictionary,along:float,across:float,threshold:float,ratio:float,locked:bool) -> bool:
+    # A slight release recoil should not undo the full arrow. Retreating
+    # deliberately or changing to a predominantly cross-axis swipe disarms it.
+    var armed:bool=locked and contact.edge_armed
+    var limit:=threshold-minf(threshold*.3,EDGE_RETREAT_DP*float(options.home_dp_scale)) if armed else threshold
+    var alignment := 1.0 / ratio if locked else ratio
+    contact.edge_armed=along>=limit and along>across*alignment
+    return contact.edge_armed
 
 func _chrome_move(key: String, contact: Dictionary, position: Vector2, now_ms: int) -> Dictionary:
     if contact.state in ["canceled", "multi_blocked"] or not _back_position_valid(position) or now_ms < int(contact.last_ms):
@@ -890,8 +997,11 @@ func _chrome_move(key: String, contact: Dictionary, position: Vector2, now_ms: i
     var total: Vector2 = position - contact.start
     var travel: float = total.y if contact.chrome_gesture == "open" else -total.y
     var result: Dictionary = {}
+    var pull:bool=options.phone_edges and contact.chrome_gesture=="open"
     if contact.chrome_state == "pending":
-        if total.length() <= float(options.tap_slop): return {}
+        if pull:
+            if _edge_wait(contact,travel,absf(total.x),options.chrome_axis_ratio,now_ms):return _result(true,"shell")
+        elif total.length() <= float(options.tap_slop): return {}
         if travel <= absf(total.x) * float(options.chrome_axis_ratio):
             contact.chrome_gesture = ""
             return {}
@@ -900,6 +1010,7 @@ func _chrome_move(key: String, contact: Dictionary, position: Vector2, now_ms: i
     else: return {}
     contact.last = position; contact.last_ms = now_ms
     contact.max_distance = maxf(contact.max_distance, total.length())
+    if pull:_edge_ready(contact,travel,absf(total.x),options.chrome_threshold,options.chrome_axis_ratio,true)
     result.actions.append({"kind": "chrome_open_progress", "panel": contact.chrome_panel,
         "direction": contact.chrome_gesture, "distance_px":maxf(0,travel), "progress": clampf(travel / float(options.chrome_threshold), 0.0, 1.0),
         "position": position, "touch_id": key, "sequence": int(contact.sequence)})
@@ -907,10 +1018,9 @@ func _chrome_move(key: String, contact: Dictionary, position: Vector2, now_ms: i
 
 func _chrome_lock(key: String, contact: Dictionary) -> Dictionary:
     var result := _result(true, "shell")
-    if _gui_capture_needs_cancel(key, contact):
+    if _retire_gui_capture(key, contact):
         result.gui_events.append_array(_gui_cancel_events(contact.last))
         result.gui_event = result.gui_events.back()
-        if key == gui_primary: gui_primary = ""
     contact.owner = "shell"; contact.state = "chrome_drag"; contact.chrome_state = "locked"
     # The first directional owner is final. A later diagonal move cannot turn
     # the same panel-dismiss press into an edge-back press.
@@ -930,8 +1040,11 @@ func _chrome_finish(key: String, contact: Dictionary, position: Vector2, now_ms:
     var total: Vector2 = position - contact.start
     var travel: float = total.y if contact.chrome_gesture == "open" else -total.y
     var elapsed: int = now_ms - int(contact.started_ms)
-    var qualifies: bool = contacts.size() == 1 and elapsed >= 0 and (contact.chrome_state=="locked" or elapsed <= int(options.chrome_ms)) \
-        and travel >= float(options.chrome_threshold) and travel > absf(total.x) * float(options.chrome_axis_ratio)
+    var qualifies: bool = contacts.size() == 1 and elapsed >= 0 and (contact.chrome_state=="locked" or elapsed <= int(options.chrome_ms))
+    if options.phone_edges and contact.chrome_gesture=="open":
+        qualifies=qualifies and _edge_ready(contact,travel,absf(total.x),options.chrome_threshold,options.chrome_axis_ratio,contact.chrome_state=="locked")
+    else:
+        qualifies=qualifies and travel>=float(options.chrome_threshold) and travel>absf(total.x)*float(options.chrome_axis_ratio)
     if contact.chrome_state == "pending" and not qualifies: return {}
     var result: Dictionary = _chrome_lock(key, contact) if contact.chrome_state == "pending" else _result(true, "shell")
     var ending:=_chrome_cancel_action(key, contact, "released")
@@ -994,7 +1107,7 @@ func _has_back_contact() -> bool:
         if not str(contact.get("back_side", "")).is_empty() or _back_mouse_owned(contact): return true
     return false
 
-func _back_side(position: Vector2, role: String, source: String) -> String:
+func _back_side(position: Vector2, role: String, source: String, id: Variant) -> String:
     if not options.back_enabled or not position.is_finite(): return ""
     if source == "mouse":
         if not options.back_mouse_preview or retired_back_mouse.size() >= MAX_RETIRED_BACK_MOUSE: return ""
@@ -1002,7 +1115,7 @@ func _back_side(position: Vector2, role: String, source: String) -> String:
     if mode not in ["home", "fullscreen", "tiling", "overview"]: return ""
     if mode == "home" and not bool(options.home_editing) and not options.back_home:
         if not (options.chrome_open and role == "chrome_panel"): return ""
-    if not _back_role_allowed(role): return ""
+    if not _back_role_allowed(role, id): return ""
     var area: Rect2 = options.back_rect
     if not area.has_point(position): return ""
     for excluded: Rect2 in options.back_exclusions:
@@ -1011,8 +1124,11 @@ func _back_side(position: Vector2, role: String, source: String) -> String:
     if position.x >= area.end.x - float(options.back_edge): return "right"
     return ""
 
-func _back_role_allowed(role: String) -> bool:
+func _back_role_allowed(role: String, id: Variant) -> bool:
+    # The app list reaches into the handset edge. Its search field and other
+    # GUI controls stay excluded, while rows can still scroll vertically.
     return role in ["ground", "app", "app_content", "text"] \
+        or (options.phone_edges and mode == "home" and role == "gui" and is_same(id, "library")) \
         or (mode == "home" and bool(options.home_editing) and role == "tile") \
         or (role == "chrome_panel" and bool(options.chrome_open))
 
@@ -1029,7 +1145,9 @@ func _back_move(key: String, contact: Dictionary, position: Vector2, now_ms: int
     var horizontal: bool = inward > absf(total.y) * float(options.back_axis_ratio)
     var result: Dictionary = {}
     if contact.back_state == "pending":
-        if total.length() <= float(options.tap_slop): return {}
+        if options.phone_edges:
+            if _edge_wait(contact,inward,absf(total.y),options.back_axis_ratio,now_ms):return _result(true,"shell")
+        elif total.length() <= float(options.tap_slop): return {}
         if not horizontal:
             # Failed initial direction permanently leaves ordinary native/gui
             # scrolling or Home pan ownership in place for this sequence.
@@ -1042,6 +1160,7 @@ func _back_move(key: String, contact: Dictionary, position: Vector2, now_ms: int
     contact.last_ms = now_ms
     contact.last = position
     contact.max_distance = maxf(contact.max_distance, total.length())
+    if options.phone_edges:_edge_ready(contact,inward,absf(total.y),options.back_threshold,options.back_axis_ratio,true)
     result.actions.append(_back_progress_action(key, contact, position, inward))
     return result
 
@@ -1049,10 +1168,9 @@ func _back_lock(key: String, contact: Dictionary) -> Dictionary:
     var result := _result(true, "shell")
     if contact.state == "tile_move":
         result.actions.append(_tile_action("home_tile_cancel", key, contact, contact.last, "edge_back"))
-    if _gui_capture_needs_cancel(key, contact):
+    if _retire_gui_capture(key, contact):
         result.gui_events.append_array(_gui_cancel_events(contact.last))
         result.gui_event = result.gui_events.back()
-        if key == gui_primary: gui_primary = ""
     contact.owner = "shell"
     contact.state = "edge_back"
     contact.back_state = "locked"
@@ -1073,8 +1191,11 @@ func _back_finish(key: String, contact: Dictionary, position: Vector2, now_ms: i
     var total: Vector2 = position - contact.start
     var inward: float = total.x if contact.back_side == "left" else -total.x
     var elapsed: int = now_ms - int(contact.started_ms)
-    var qualifies: bool = contacts.size() == 1 and elapsed >= 0 and (contact.back_state=="locked" or elapsed <= int(options.back_ms)) \
-        and inward >= float(options.back_threshold) and inward > absf(total.y) * float(options.back_axis_ratio)
+    var qualifies: bool = contacts.size() == 1 and elapsed >= 0 and (contact.back_state=="locked" or elapsed <= int(options.back_ms))
+    if options.phone_edges:
+        qualifies=qualifies and _edge_ready(contact,inward,absf(total.y),options.back_threshold,options.back_axis_ratio,contact.back_state=="locked")
+    else:
+        qualifies=qualifies and inward>=float(options.back_threshold) and inward>absf(total.y)*float(options.back_axis_ratio)
     if contact.back_state == "pending" and not qualifies: return {}
     var result: Dictionary = _back_lock(key, contact) if contact.back_state == "pending" else _result(true, "shell")
     result.actions.append(_back_cancel_action(key, contact, "released"))
@@ -1095,12 +1216,30 @@ static func _chrome_mouse_owned(contact: Dictionary) -> bool:
 static func _navigation_mouse_owned(contact: Dictionary) -> bool:
     return _back_mouse_owned(contact) or _chrome_mouse_owned(contact)
 
-func _gui_capture_needs_cancel(key: String, contact: Dictionary) -> bool:
-    return (key == gui_primary and contact.source == "touch") or (_navigation_mouse_owned(contact) and contact.owner == "gui")
+func _gui_focus(contact:Dictionary,result:Dictionary) -> void:
+    if mode=="tiling" and contact.role in ["app","app_content","text","gui"] and contact.id is int and contact.id>0:
+        result.actions.append({"kind":"application_focus","id":contact.id})
+
+func _gui_down(contact:Dictionary,result:Dictionary) -> void:
+    contact.erase("gui_pending")
+    var mouse:=_mouse_button(contact.start,true)
+    result.gui_event=mouse
+    result.gui_events.append(mouse)
+    _gui_focus(contact,result)
+
+func _retire_gui_capture(key:String,contact:Dictionary) -> bool:
+    if key==gui_primary and contact.source=="touch":
+        gui_primary=""
+        var delivered: bool = not contact.get("gui_pending", false)
+        contact.erase("gui_pending")
+        return delivered
+    return _navigation_mouse_owned(contact) and contact.owner=="gui"
 
 func _back_progress_action(key: String, contact: Dictionary, position: Vector2, inward: float) -> Dictionary:
+    var progress:=clampf(inward/float(options.back_threshold),0.0,1.0)
+    if options.phone_edges: progress = 1.0 if contact.edge_armed else minf(progress, .99)
     return {"kind": "navigation_back_progress", "side": contact.back_side,
-        "progress": clampf(inward / float(options.back_threshold), 0.0, 1.0),
+        "progress": progress,
         "position": position, "touch_id": key, "sequence": int(contact.sequence)}
 
 static func _back_cancel_action(key: String, contact: Dictionary, reason: String) -> Dictionary:
@@ -1189,3 +1328,5 @@ static func _gui_cancel_events(_last: Vector2) -> Array[InputEvent]:
 
 static func _result(handled: bool, owner: String, actions: Array = []) -> Dictionary:
     return {"handled": handled, "owner": owner, "actions": actions, "gui_event": null, "gui_events": []}
+
+# FVPROV1 78962 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI5YTcyODQ3Y2UyOTZlNGFiMDBiZjBhMjA0NWI3MGIwYTU0OTZiMzZiODM3MGI2YTI0MTE1NzI4NjI4YzI1ZGQ1IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3RvdWNoX3JvdXRlci5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImVhYzFiMDcwOTk3ODExZTRkYmEyNWMwODZmODhiOGM0ZjFkMDE2NzRiYWYzOWQwZmU1ZTRkNGM4YTY2YzQ4ZDIzNWFhYTVkMTNhZWE4ODA4ZTZkZDhlYzQzMTVkNDhmMDM5NDQzMTJkOTcwYjI5MTM4YWFjNTBkMTc3MzJhYzA2In1dfV0= FVPROV1-END
