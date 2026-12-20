@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **The phone and PC targets require GNU/Linux with glibc.** Android/Linux (Bionic) is still in development. Plyra Mobile is a desktop shell. You cannot install it on Android as a theme, launcher or APK.
 
-[简体中文](README.zh-CN.md)　·　[Run the preview](#run-a-development-preview)　·　[Desktop canvas](#desktop-canvas)　·　[Quantum wallpapers](#enable-the-simulated-wallpapers)
+[简体中文](README.zh-CN.md)　·　[Watch the demo on YouTube Shorts](https://youtube.com/shorts/9mCbA33zGRs)　·　[Run the preview](#run-a-development-preview)　·　[Desktop canvas](#desktop-canvas)　·　[Quantum wallpapers](#enable-the-simulated-wallpapers)
 
 Plyra Mobile is a touch-first Linux desktop built around a horizontal wall of glass tiles. The grid fills from top to bottom and grows to the right. Swipe left to explore it, or turn a tile to use a small control without opening the app. On a PC, the same Start grid opens over a two-dimensional tiling workspace.
 

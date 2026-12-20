@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **手机和电脑端仅支持 GNU/Linux（glibc）。Android/Linux（Bionic）版仍在开发中。** Plyra Mobile 是独立的桌面环境，无法作为 Android 主题、启动器或 APK 安装。
 
-[English](README.md)　·　[在开发机上预览](#在开发机上预览)　·　[电脑端无边画布](#电脑端无边画布)　·　[量子模拟壁纸](#启用量子模拟壁纸)
+[English](README.md)　·　[在 YouTube Shorts 观看演示](https://youtube.com/shorts/9mCbA33zGRs)　·　[在开发机上预览](#在开发机上预览)　·　[电脑端无边画布](#电脑端无边画布)　·　[量子模拟壁纸](#启用量子模拟壁纸)
 
 Plyra Mobile 是为触摸操作设计的 Linux 桌面。玻璃磁贴从上往下排满一列，再向右延伸。手指向左滑，就能看到右侧的应用。部分磁贴可以直接翻面，查看信息或使用小工具。电脑端可以从二维平铺画布上随时调出同一套磁贴。
 
