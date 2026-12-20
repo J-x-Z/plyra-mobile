@@ -7,6 +7,7 @@ const RETIREMENT_META:="plyra_gui_retirement"
 var _watched: Dictionary={}
 var _captured: Dictionary={}
 var _retiring:=false
+var _native_touch:=false
 
 func _ready() -> void:
     get_tree().node_added.connect(_node_added)
@@ -35,8 +36,33 @@ func _node_removed(node: Node) -> void:
     _watched.erase(id)
     if node.is_connected("gui_input",listener): node.disconnect("gui_input",listener)
 
+# Godot 4.8 scrolls on ScreenDrag. Restore the primary touch only for
+# native scroll surfaces. Never send both representations to a button.
+# The router still owns edge handoff and cancellation, including on Up.
+func scroll_event(event:InputEvent,over_scroll:bool)->InputEvent:
+    if event.device!=Router.GUI_TOUCH_DEVICE:return event
+    if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+        if event.pressed:_native_touch=over_scroll
+        if not _native_touch:return event
+        _native_touch=event.pressed
+        var touch:=InputEventScreenTouch.new()
+        touch.device=event.device
+        touch.position=event.position
+        touch.pressed=event.pressed
+        touch.canceled=event.canceled or event.get_meta(RETIREMENT_META,false)
+        return touch
+    if _native_touch and event is InputEventMouseMotion:
+        var drag:=InputEventScreenDrag.new()
+        drag.device=event.device
+        drag.position=event.position
+        drag.relative=event.relative
+        drag.screen_relative=event.screen_relative
+        return drag
+    return event
+
 func _observe_gui(event: InputEvent, owner: WeakRef) -> void:
-    if not event is InputEventMouseButton or event.device!=Router.GUI_TOUCH_DEVICE or event.button_index!=MOUSE_BUTTON_LEFT: return
+    if event.device!=Router.GUI_TOUCH_DEVICE:return
+    if not event is InputEventScreenTouch and not (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT):return
     var scroll: Variant=owner.get_ref()
     if not is_instance_valid(scroll): return
     var id: int=scroll.get_instance_id()

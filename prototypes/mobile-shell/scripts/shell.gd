@@ -1696,7 +1696,7 @@ func _refresh_status_title() -> void:
 func _light_foreground_needed() -> bool:
     if session.mode==Model.OVERVIEW:return true
     if session.mode!=Model.FULLSCREEN or expanding_id>=0:
-        return wallpaper==null or not wallpaper.light_photo or scene_displayed
+        return wallpaper==null or not wallpaper.light_header() or scene_displayed
     return preferences.dark or (_view_live(session.focused) and views[session.focused].app_id=="terminal")
 
 func _sync_application_surface() -> void:
@@ -1853,6 +1853,14 @@ func _configure_router(pointer: Vector2 = Vector2(INF,INF)) -> void:
         "chrome_axis_ratio":direction if pulling else 1.5,"chrome_exclusions":chrome_exclusions,"chrome_mouse_preview":mouse_preview})
     for action in canceled: _action(action)
     _push_gui_events(router.take_gui_releases())
+func _wallpaper_scroll_at(position:Vector2)->bool:
+    if not handheld_ui or session.mode!=Model.FULLSCREEN or not chrome_panel.is_empty() or _side_open():return false
+    if not _view_live(session.focused):return false
+    var view:Control=views[session.focused]
+    if view.app_id!="settings" or not _node_live(view.settings_nav):return false
+    var nav:Control=view.settings_nav
+    return nav.current=="wallpaper" and nav.is_visible_in_tree() and nav.scroll.get_global_rect().has_point(position)
+
 func _push_gui_events(events: Array) -> void:
     if events.is_empty(): return
     if not _node_live(self):return
@@ -1861,7 +1869,10 @@ func _push_gui_events(events: Array) -> void:
     for event in events:
         if handheld_ui and event is InputEventMouseButton and event.pressed:
             _reopen_local_editor(event.position)
-        if event is InputEvent: get_viewport().push_input(event,true)
+        if event is InputEvent:
+            var native_scroll:bool=event is InputEventMouseButton and event.pressed and _wallpaper_scroll_at(event.position)
+            var outgoing:InputEvent=gui_scroll_retirement.scroll_event(event,native_scroll) if _node_live(gui_scroll_retirement) else event
+            get_viewport().push_input(outgoing,true)
     gui_dispatch=false
 
 # A reserved edge does not focus an editor until the touch is handed to GUI.
@@ -4378,6 +4389,7 @@ func _preference_changed(key: String,value,field_wall:="veil") -> void:
         _apply_glass_style()
         _layout_home_semantics()
         _light_home(wallpaper.illumination)
+        _sync_application_surface()
         _queue_system_chrome_refresh()
     elif key in ["animation_speed","tap_sound"]:
         # Transition consumers sample the preference on entry. Do not
@@ -4556,7 +4568,7 @@ func _apply_glass_style() -> void:
     if wallpaper!=null and DynamicWallpaper.simulated(wallpaper.kind):
         plate=DynamicWallpaper.ArtGrain.texture()
     for tile in tiles:
-        tile.set_wallpaper_contrast(wallpaper!=null and (wallpaper.kind.begins_with("photo:") or wallpaper.light_photo),wallpaper!=null and wallpaper.light_photo,plate)
+        tile.set_wallpaper_contrast(wallpaper!=null and wallpaper.protect_tile_ink(),wallpaper!=null and wallpaper.light_photo,plate)
         tile.set_glass_tint(preferences.glass_tint)
         tile.set_glass_preferences(preferences.glass_transparency,preferences.glass_blur)
         tile.set_motion_preference(preferences.reduce_motion)
@@ -5032,4 +5044,4 @@ func _exit_tree() -> void:
     if isolation:
         for path in [session.storage_path,pref_path,"user://verification-notes-%d.txt" % OS.get_process_id(),"user://verification-chat-draft-%d.txt" % OS.get_process_id()]: DirAccess.remove_absolute(path)
 
-# FVPROV1 304005 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJhZWI0ZWVkMjAxY2M5NTBkMTUyOGY4YTBkMTVkZjdkMzFmM2JlN2I2NjQ0YjcxM2MyOWE3ZWUwOWJkZmNkNDMzIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE1OjQ1OjAwWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMCIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvc2hlbGwuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI3NTQ3NGZjYTA0M2VlYjUwM2I5ODQ1ODkwZGRlNDc0ODU4ZGRiMDIyM2Q2YmE2MmFmYWNhMzE5MzliYjE4MjEzM2VlZDU3NTlhODZmOGJkYzdmY2I5OTU0OTc3YzgwNTdkYzY0YTZhNWNhODg5YzAzZmJlMzU5YTg5OTVjZjAwNiJ9XX1d FVPROV1-END
+# FVPROV1 304791 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIxZGViNTYzMWM0MjA4Y2M1YzAyM2IxZTBjMjc3MWMyNWI0NjBmOTEzMzQ4YzIyZjU3OGEwYzJiMWYxNDU1N2EzIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTY6MDY6MTNaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NoZWxsLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiNmI2YjhlZDE1M2NiMWFlYzUyZDM3NzBmOGM3ZjE1ZjQ0Y2QyYWQyZDdlOThjYjMwYmIwMjllZGM5M2JkYjgwNTU1MDE1NzMyOTMwMDJmMzI4NDRiM2QxMmZjNmQ1ZGM0NGM1Nzg1NmZiNDlmNmIzYzExYTBmN2MxYzA4YjVjMGYifV19XQ== FVPROV1-END

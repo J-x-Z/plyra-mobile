@@ -154,6 +154,9 @@ func _wallpapers(dp:float) -> void:
     var root:Control=pages.wallpaper
     var strip:Control=covers.values()[0].action.get_parent()
     var row:Control=preview_button.get_parent()
+    # Let the parent ScrollContainer cancel an in-progress tap on drag.
+    if collections!=null:
+        for tab:Button in collections.get_children():tab.mouse_filter=MOUSE_FILTER_PASS
     row.get_child(0).hide()
     var grid:=GridContainer.new()
     grid.columns=2
@@ -166,12 +169,14 @@ func _wallpapers(dp:float) -> void:
         if Wallpapers.is_field(key):
             card.label.text=WALLS[key]+" · 量子模拟"
             card.action.accessibility_name=card.label.text
+        card.action.mouse_filter=MOUSE_FILTER_PASS
         card.action.reparent(grid,false)
         Metrics.minimum(card.action,Vector2(0,165),dp)
         card.label.clip_text=true
         card.label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
     strip.free()
     for button in [preview_button,row.get_child(2)]:
+        button.mouse_filter=MOUSE_FILTER_PASS
         button.size_flags_horizontal=SIZE_EXPAND_FILL
         button.clip_text=true
         button.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -381,6 +386,7 @@ func finish_pages() -> void:
         var pane:Control=pages[key]
         var surface:=PanelContainer.new()
         surface.name="Group_"+key
+        if key=="wallpaper":surface.mouse_filter=MOUSE_FILTER_PASS
         add_child(surface)
         pane.reparent(surface,false)
         surface.visible=pane.visible
@@ -830,4 +836,4 @@ func sync_device(status:Dictionary) -> void:
     shortcuts.volume.disabled=not sound
     if rows_changed or not search.text.is_empty():_filter(search.text)
 
-# FVPROV1 38896 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI1YWYxZTAwYjA1YjEyNGFjM2Y2OWZiM2Y4MTQzZGFjMzdjY2NhOTZiNWQwOWE3NzQ0YWNkOTM3N2U0ODY3Mzc0IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE1OjQ1OjAwWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMCIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvcGhvbmVfc2V0dGluZ3MuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI5MzcyZDcxM2M0NjJkMjUwMWFkZWNiN2FmNDNjOGMzNjBmOTc4NTdiMGUxNmFjOWI5OTkzNWI5MzE2YmIwOTBiZTQ1MDhiZTgyZGQ0YmUyYTE0NmM0YTMzN2Q4NDVmZDQwOTliMTA5YThmN2JhODM2ZTY3OTIxMzhjYjY4YTgwZSJ9XX1d FVPROV1-END
+# FVPROV1 39246 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJjYjc4M2M2NTY4NDEzYWQ3YjE2ZDNkODZjMmEyOGMxM2U5ZTRjZWZmNTdiMWNiNGQ5MDg4NTA3YzA0MmZkNjg1IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTY6MDY6MTNaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3Bob25lX3NldHRpbmdzLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiYTExODAxOGM5NjY1NzM3M2UyNzJiM2ZmYjY2MmM4NzFjYjE1NGZiOTRkMGJjODcxNWVhMTMxM2RiNDU1NzQxMTVhYWMwZmVhOTNjY2RmODNkMDJkYzYxZTA2NGU4MTkxZmUwMmZiODgwMjAyYmNhYTVlYWM2NWJmZjI1NGRkMGMifV19XQ== FVPROV1-END
