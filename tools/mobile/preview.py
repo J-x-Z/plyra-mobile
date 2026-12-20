@@ -115,6 +115,31 @@ def native(tmp, out, args, godot, apple, arch):
     return flags
 
 
+def linux_apps(tmp, out):
+    """Use the same hash-gated, local Wayland helper as the handset."""
+    source = TOOLS / "wayland-view"
+    dest = out / "linux-apps"
+    dest.mkdir()
+    target = tmp / "cargo-desktop"
+    run(["cargo", "build", "--locked", "--release", "--bin", "plyra-wayland",
+         "--manifest-path", source / "Cargo.toml", "--target-dir", target], ROOT)
+    files = [target / "release/plyra-wayland", source / "catalogue.py",
+             TOOLS / "linux_desktop_catalog.py", TOOLS / "linux_catalog_selection.py",
+             source / "system_controls.py"]
+    for path in files:
+        shutil.copy2(path, dest / path.name)
+    manifest = dest / "manifest.json"
+    manifest.write_text(json.dumps({p.name: sha(dest / p.name) for p in files}, sort_keys=True))
+    return ["--wayland-apps=" + sha(manifest), "--plyra-system-controls", "--no-session-clipboard"]
+
+
+def launcher_header(out):
+    script = '#!/bin/sh\nset -eu\ncd -P -- "$(dirname -- "$0")"\np="$PWD/plyra-mobile.pck"\n'
+    if (out / "runtime" / "godot").is_file():
+        script += 'if [ -z "${GODOT:-}" ]; then GODOT="$PWD/runtime/godot"; fi\n'
+    return script
+
+
 def build(out, godot, args, arch, apple):
     with tempfile.TemporaryDirectory(prefix="plyra-build-") as work:
         tmp = Path(work)
@@ -140,9 +165,45 @@ def build(out, godot, args, arch, apple):
         if gallery:
             files["scripts/aether/veil.gd"] = tmp / "veil.gd"
             files["licenses/AetherVeil-LICENSE"] = ROOT / "third_party/aether-veil/LICENSE"
+        if getattr(args, "bundle_runtime", False):
+            runtime = out / "runtime"
+            runtime.mkdir()
+            shutil.copy2(godot, runtime / "godot")
+            run([runtime / "godot", "--headless", "--path", tmp, "--script",
+                 TOOLS / "runtime_notices.gd", "--", runtime / "NOTICES.txt"], tmp)
+        if args.linux_apps:
+            flags += linux_apps(tmp, out)
+        # Respect explicit driver and window choices on multi-output Niri sessions.
+        output_setup = ""
+        if args.outputs:
+            output_setup = (
+                'outputs=\n'
+                'if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${NIRI_SOCKET:-}" ] && '
+                '[ "${PLYRA_SINGLE_OUTPUT:-0}" != 1 ]; then\n'
+                '  outputs=--plyra-outputs\n'
+                '  if [ "$#" = 0 ]; then set -- --display-driver wayland --fullscreen; fi\n'
+                'fi\n'
+            )
         config = (APP / "project.godot").read_text().replace(
             "[application]\n", '[application]\nplyra/resource_pack=true\n'
             'config/use_custom_user_dir=true\nconfig/custom_user_dir_name="PlyraMobilePreview"\n', 1)
+        if args.desktop:
+            desktop = APP / "desktop"
+            files["main.tscn"] = desktop / "desktop.tscn"
+            for script in sorted(desktop.iterdir()):
+                if script.suffix in (".gd", ".gdshader") and script.is_file() and not script.is_symlink():
+                    files["desktop/" + script.name] = script
+            config = config.replace("PlyraMobilePreview", "PlyraMobileDesktopPreview")
+            for axis, old, new in (("width", 432, 1280), ("height", 900, 720)):
+                for key in ("viewport_" + axis, "window_" + axis + "_override"):
+                    config = config.replace(f"window/size/{key}={old}", f"window/size/{key}={new}")
+        # This is a source preview, not an official release tag. Give About
+        # a stable local content identifier without leaking host/user paths.
+        source_id = hashlib.sha256()
+        for key, path in sorted(files.items()):
+            source_id.update((key+"="+sha(path)+"\n").encode())
+        config = config.replace("[application]\n", '[application]\nconfig/version="dev+' +
+                                source_id.hexdigest()[:10] + '"\n', 1)
         project = tmp / "project.godot"
         project.write_text(config)
         files["project.godot"] = project
@@ -153,12 +214,13 @@ def build(out, godot, args, arch, apple):
         run([godot, "--headless", "--path", tmp, "--script", TOOLS / "create_pack.gd",
              "--", index, pack], tmp)
         # Resolve the archive relative to this launcher, even after moving it.
-        launcher = out / "start-mobile"
+        launcher = out / ("start-desktop" if args.desktop else "start-mobile")
+        profile = ("--plyra-auto " if getattr(args, "auto", False) else
+                   "--plyra-desktop " if args.desktop else "--plyra-handheld ")
         launcher.write_text(
-            '#!/bin/sh\nset -eu\ncd -P -- "$(dirname -- "$0")"\n'
-            'p="$PWD/plyra-mobile.pck"\n'
-            'exec "${GODOT:-godot}" --main-pack "$p" -- --plyra-handheld --plyra-pack "$p" '
-            + " ".join(flags) + "\n")
+            launcher_header(out) + output_setup +
+            'exec "${GODOT:-godot}" "$@" --main-pack "$p" -- ' + profile + '--plyra-pack "$p" '
+            + " ".join(flags) + (" $outputs" if args.outputs else "") + "\n")
         launcher.chmod(0o755)
         print(f"PCK SHA-256 {sha(pack)}", flush=True)
 
@@ -176,24 +238,41 @@ def linux_glibc():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=os.getenv("GODOT", "godot"), help="Godot 4.8 executable")
+    parser.add_argument("--bundle-runtime", action="store_true", help="Copy a standalone Linux Godot executable and its notices into the preview")
     parser.add_argument("--output", type=Path, help="Build only, in a new directory")
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument("--desktop", action="store_true", help="Prefer the desktop on all screens")
+    profile.add_argument("--auto", action="store_true", help="Adapt to each display (default on GNU/Linux without PIN)")
+    profile.add_argument("--handheld", action="store_true", help="Build the original phone-only preview")
+    parser.add_argument("--linux-apps", action="store_true", help="Build the local Wayland application bridge (requires Rust)")
+    parser.add_argument("--outputs", action="store_true", help="Ask Niri to place one preview on each connected output")
     parser.add_argument("--quantum", action="store_true", help="Build the simulated wallpaper galleries (AetherLang 0.3.2)")
     parser.add_argument("--pin", action="store_true", help="Build the experimental local PIN helper on ARM64")
     parser.add_argument("--no-terminal", action="store_true", help="Skip compiling the local PTY")
     args = parser.parse_args()
     apple = platform.system() == "Darwin"
+    if args.bundle_runtime and (not args.output or not linux_glibc()):
+        parser.error("--bundle-runtime requires --output on GNU/Linux with glibc.")
+    if not (args.desktop or args.handheld or args.pin or apple):
+        args.auto = True
+    args.desktop = args.desktop or args.auto
     arch = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "x86_64"}.get(platform.machine())
     if not ((apple and arch == "arm64") or (linux_glibc() and arch)):
         parser.error("Use GNU/Linux (glibc) ARM64 or x86-64, or Apple Silicon for development. "
                      "Android/Linux (Bionic) is still in development.")
-    if args.pin and arch != "arm64":
-        parser.error("The optional PIN helper currently requires an ARM64 host.")
+    if args.pin and (arch != "arm64" or args.desktop):
+        parser.error("The optional handset PIN helper requires an ARM64 mobile preview.")
+    if (args.outputs or args.linux_apps) and (not args.desktop or apple):
+        parser.error("--outputs and --linux-apps require --desktop or --auto on GNU/Linux.")
+    if args.linux_apps and not shutil.which("cargo"):
+        parser.error("--linux-apps requires Cargo and the Wayland, Pixman and xkbcommon development libraries.")
     path = shutil.which(args.godot)
     if not path:
         parser.error("Set GODOT or pass --godot with the path to Godot 4.8.")
     godot = str(Path(path).resolve())
     if not subprocess.check_output([godot, "--version"], text=True).startswith("4.8."):
         parser.error("Godot 4.8 is required.")
+    launcher = "start-desktop" if args.desktop else "start-mobile"
     if args.output:
         out = args.output.resolve()
         if out.exists():
@@ -204,11 +283,11 @@ def main():
             staging.mkdir()
             build(staging, godot, args, arch, apple)
             staging.rename(out)
-        print(out / "start-mobile")
+        print(out / launcher)
     else:
         with tempfile.TemporaryDirectory(prefix="plyra-run-") as work:
             build(Path(work), godot, args, arch, apple)
-            subprocess.run([Path(work) / "start-mobile"], env={**os.environ, "GODOT": godot}, check=True)
+            subprocess.run([Path(work) / launcher], env={**os.environ, "GODOT": godot}, check=True)
 
 
 if __name__ == "__main__":

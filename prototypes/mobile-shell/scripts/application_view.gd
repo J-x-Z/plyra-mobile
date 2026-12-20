@@ -195,26 +195,27 @@ func _terminal_theme(scale_value: float) -> Theme:
         _terminal_palette_key=key
     return _terminal_palette
 
-func _style_title_commands() -> void:
+func _style_title_commands(dark:bool) -> void:
+    var ink:=Color.WHITE if dark else Color.BLACK
     for control in [title_expand_button,title_close_button,title_size_up,title_size_down,title_new_instance]:
         if not _node_live(control):continue
         control.text=""
         control.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
         var primary:bool=control in [title_close_button,title_expand_button]
         if primary:
-            control.icon=Icons.window_command("close" if control==title_close_button else "expand",roundi(28*gui_scale))
-            for key in ["icon_normal_color","icon_hover_color","icon_focus_color","icon_hover_pressed_color","icon_pressed_color"]:
-                control.add_theme_color_override(key,Color(.87,.9,.95) if "pressed" in key else Color.WHITE)
+            control.icon=Icons.window_command("close" if control==title_close_button else "expand",roundi(20*gui_scale))
         else:
             var symbol:="minus" if control==title_size_down else ("add" if control==title_size_up else "workspace")
             control.icon=Icons.symbol(symbol,roundi(19*gui_scale))
+        for key in ["icon_normal_color","icon_hover_color","icon_focus_color","icon_hover_pressed_color","icon_pressed_color"]:
+            control.add_theme_color_override(key,Color(ink,.76 if key=="icon_normal_color" else .95))
         for state in ["normal","hover","pressed","hover_pressed","focus"]:
             var shape:=StyleBoxFlat.new()
             shape.set_content_margin_all(0.0)
             shape.set_corner_radius_all(roundi(Tokens.CONTROL_RADIUS*gui_scale))
-            shape.bg_color=Color.TRANSPARENT if state in ["normal","focus"] else Color(0,0,.1,.1 if "pressed" in state else .05)
+            shape.bg_color=Color.TRANSPARENT if state in ["normal","focus"] else Color(ink,.16 if "pressed" in state else .085)
             if state=="focus":
-                shape.border_color=Color("3188fb")
+                shape.border_color=Color(ink,.62)
                 shape.set_border_width_all(maxi(1,roundi(2*gui_scale)))
             control.add_theme_stylebox_override(state,shape)
 
@@ -229,7 +230,7 @@ func configure_material(refresh_body:=true) -> void:
     shape.bg_color=Color.TRANSPARENT
     clip_contents=not tiling_mode
     if tiling_mode:
-        _style_title_commands()
+        _style_title_commands(dark)
         shape.set_corner_radius_all(roundi(Tokens.WINDOW_RADIUS*gui_scale))
         shape.border_color=Color(1,1,1,.30);shape.set_border_width_all(maxi(1,roundi(gui_scale)))
         shape.shadow_color=Color(.018,.018,.11,.25);shape.shadow_size=roundi(16*gui_scale);shape.shadow_offset=Vector2(0,6)*gui_scale
@@ -609,6 +610,41 @@ func _settings_note(text: String,parent: Control) -> Label:
     caption.self_modulate.a=.75
     return caption
 
+func _build_about(page:Control) -> void:
+    var brand:=HBoxContainer.new()
+    GuiMetrics.constant(brand,"separation",15,gui_scale)
+    page.add_child(brand)
+    var glyph:=TextureRect.new()
+    glyph.texture=Icons.symbol("library",roundi(41*gui_scale))
+    glyph.stretch_mode=TextureRect.STRETCH_KEEP_CENTERED
+    brand.add_child(glyph)
+    var identity:=VBoxContainer.new()
+    identity.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    brand.add_child(identity)
+    var title:=_label("Plyra Mobile",identity)
+    title.add_theme_font_override("font",Tokens.heading_font())
+    GuiMetrics.font_size(title,"font_size",25,gui_scale)
+    var build:=str(ProjectSettings.get_setting("application/config/version",""))
+    _settings_note(build if not build.is_empty() else "开发预览",identity)
+    var video:=RenderingServer.get_current_rendering_driver_name()
+    var runtime:="%s  ·  %s\nGodot %s"%[OS.get_name(),Engine.get_architecture_name(),Engine.get_version_info().string]
+    if not video.is_empty():runtime+="  ·  "+video.capitalize()
+    for pair in [
+        ["设计与开发","J-x-Z"],
+        ["项目源码","github.com/J-x-Z/plyra-mobile"],
+        ["运行环境",runtime],
+        ["开发协助","GPT-6 Astra, GPT-6.2 Astra, GPT-6.3 Astra, Gemini"],
+        ["开源许可","GPL-3.0-only"],
+    ]:
+        var group:=VBoxContainer.new()
+        GuiMetrics.constant(group,"separation",3,gui_scale)
+        page.add_child(group)
+        _settings_note(pair[0],group)
+        var line:=_label(pair[1],group)
+        line.auto_translate_mode=AUTO_TRANSLATE_MODE_DISABLED
+        GuiMetrics.font_size(line,"font_size",16,gui_scale)
+    _settings_note("随附组件保留各自的许可。",page)
+
 func _build_settings(content: Control) -> void:
     if phone_settings:
         app_heading.hide()
@@ -640,6 +676,7 @@ func _build_settings(content: Control) -> void:
     if is_inside_tree() and get_viewport()==get_tree().root and OS.get_name() in ["Linux","macOS"]:
         _build_desktop_exit()
     _build_storage_settings(settings_nav.pages.storage)
+    _build_about(settings_nav.pages.about)
     if phone_settings:settings_nav.finish_pages()
     settings_nav.sync(gui_scale,preferences)
     if phone_settings:content.add_child(settings_nav)
@@ -687,7 +724,7 @@ func _build_tile_settings(content: Control) -> void:
 func set_tile_icon(key:String,icon:Texture2D) -> void:
     if _node_live(_size_marks.get(key)):_size_marks[key].texture=icon
 
-func _sync_tile_choices(prefs:Dictionary) -> void:
+func _sync_tile_choices(prefs:Dictionary,spans:Dictionary) -> void:
     var content:Control=settings_nav.pages.tiles
     var entries:Array=[]
     if tile_choices.is_valid():
@@ -699,6 +736,7 @@ func _sync_tile_choices(prefs:Dictionary) -> void:
     var active:Dictionary={}
     for metadata in entries:
         var key:String=metadata.key
+        if metadata.has("span"):spans[key]=metadata.span
         active[key]=true
         var external:=key.begins_with("external:")
         var picture:Texture2D=metadata.get("icon")
@@ -846,7 +884,7 @@ func _sync_setting_values(prefs:Dictionary) -> void:
 
 func _sync_size_controls(prefs:Dictionary) -> void:
     var spans:=HomeTileDefaults.spans(prefs)
-    _sync_tile_choices(prefs)
+    _sync_tile_choices(prefs,spans)
     for key in setting_size_controls:
         if not _node_live(setting_size_controls[key]): continue
         var choice: OptionButton=setting_size_controls[key]
@@ -1612,3 +1650,5 @@ func hit_regions() -> Array[Dictionary]:
         if _node_live(title_caption): regions.append({"id":window_id,"role":"window_bar","rect":title_caption.get_global_rect()})
     regions.append({"id":window_id,"role":"app_content","rect":get_global_rect()})
     return regions
+
+# FVPROV1 97578 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIxNzgwZDJhMTQyODA0NmU0M2NhZGFhZTVlZTJkZDE3ODYwMjVkNTk1NDhjMmQxZjA1OGI3MjkwYTVhMTk1NjY4IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2FwcGxpY2F0aW9uX3ZpZXcuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiIzZjU0YWU0NTg0ZjJiYzc4NDE1YzVlZmJjMzQyOTQzNDlhODgwMmNiMGE5Yjg1MjdmMzUxZjNjMDMyYTk5MjdkM2UxMjcwOWFhYjMzMjI3OTVhOGVmZDFlMmRjN2Q0MTQzMDlkZGRjZGYyMTk5YTE2ZTc0M2I5NTQ2YzAxMzYwZiJ9XX1d FVPROV1-END

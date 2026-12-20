@@ -5,6 +5,15 @@ extends RefCounted
 ## symbol, downloaded SVG or external application's payload is ever interpreted.
 static var _images: Dictionary={}
 const SYMBOLS={
+    "lock":'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>',
+    "logout":'<path d="M12 4H4v16h8m-2-8h11m-5-5 5 5-5 5"/>',
+    "about":'<circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m-1 0h3"/><circle cx="12" cy="7.6" r="1.2" fill="white" stroke="none"/>',
+    "session":'<path d="M12 2v10M7.1 5.6a8.6 8.6 0 1 0 9.8 0"/>',
+    "bluetooth":'<path d="m5 6 13 11-6 5V2l6 5L5 18"/>',
+    "clipboard":'<rect x="8" y="2" width="8" height="4" rx="1.5"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 11h8m-8 5h6"/>',
+    "desk_battery":'<rect x="2" y="6.5" width="18" height="11" rx="2.6"/><path d="M22.5 10v4M5 10v4m3-4v4m3-4v4"/>',
+    "media":'<path d="M8 17V5l12-2v12M8 9l12-2"/><ellipse cx="5" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/>',
+    "tray":'<path d="m4 15 8-8 8 8"/>',
     "photos":'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m3 18 5-4 3 2 5-5 5 5"/>',
     "phone":'<path d="M8 3 4 3 2.6 6c1.1 7.9 7.5 14.3 15.4 15.4l3-1.4v-4l-5-2-2.3 2.2-5.9-5.9L10 8Z"/>',
     "messages":'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
@@ -100,12 +109,10 @@ static func window_command(key:String,px:int) -> Texture2D:
     var close:=key=="close"
     var cache_key:="window:%s:%d"%[key,px]
     if _images.has(cache_key):return _images[cache_key]
-    var colors:=_gradient("tint","ff7974","ff4e54","e62942") if close else _gradient("tint","41b1ff","0872f0","0847cc")
-    var glyph:='<path d="m8 8 8 8M16 8l-8 8"/>' if close else '<path d="M7.5 12V7.5H12M16.5 12v4.5H12M8 8l8 8"/>'
-    var svg:='<svg width="%d" height="%d" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><defs>%s</defs>'%[px,px,colors]
-    svg+='<circle cx="12" cy="12" r="11.35" fill="url(#tint)" stroke="white" stroke-width=".85" stroke-opacity=".46"/>'
-    svg+='<path d="M4 6.5Q11-2 20 6.5" fill="none" stroke="#fff" stroke-opacity=".48" stroke-linecap="round" stroke-width=".72"/>'
-    return _render(cache_key,svg+'<g stroke="white" fill="none" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">'+glyph+'</g></svg>',1.0)
+    # Alpha-only marks. All states inherit their ink from the title bar.
+    var glyph:='<path d="M6 6l12 12M18 6 6 18"/>' if close else '<rect x="5.5" y="5.5" width="13" height="13" rx=".8"/>'
+    var svg:='<svg width="%d" height="%d" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">'%[px,px]
+    return _render(cache_key,svg+'<g stroke="white" fill="none" stroke-width="1.65" stroke-linecap="square">'+glyph+'</g></svg>',1.0)
 
 
 static func badge(key:String) -> Texture2D:
@@ -151,4 +158,4 @@ static func app(key:String,glass:bool=false) -> Texture2D:
     svg+='<g fill="none" stroke="%s" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="butt">%s</g>'%[ink,path]
     return _render(name,svg+'</svg>',2.0)
 
-# FVPROV1 13234 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJmMDE4YjVkNTZkYWJiNzU5YmNjNmIwOWRlM2NiMTMwYTU4NmYyYjc1MDI0ZDMzZTM0NmE2YjNkYTRjOWE5MDhiIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2Rlc2t0b3BfaWNvbnMuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiIzZGVmMjk1NzM4ZTVkNzNhYTgzODc2OGM3ZWI1ZDdjNTNmYWY4YWRiOGM3MzQ5OGEwZDI4Zjc5MTcwMTZjYTI5NDdmMmI1ZWE5N2RlMmFhY2JiNmQzNDJiMTU5NzNjZGUxMTZjMmQxOWIxOTM1MGFiNjlkNjAzMWQxNzI2MTQwYiJ9XX1d FVPROV1-END
+# FVPROV1 13794 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiOTBhMTZkZmE3Y2Q1OWM2MDFhN2FjMjRmMmNkOTQ1YjcyMGMxN2EyY2I0YTgwMmUwZmRmNmQ3NGQ0MzRkYTViIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2Rlc2t0b3BfaWNvbnMuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI1M2M5NTBhNTliMTRhNzBjNDQxN2FmZGYzYjM5YzRkMGMyZWU3NmMyZGVjODgzMDEzMjYzYjE0MmU3NjM0MDBhZTJmOTE4M2I0Yzc5NDAzOTRjM2E5OWI2OTZiZDk0ODM0ODgwM2IyMTdmZDU1Mjg5YWI1NjIyYWQ4YzZjNWQwNSJ9XX1d FVPROV1-END

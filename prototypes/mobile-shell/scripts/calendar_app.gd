@@ -67,6 +67,12 @@ func reset_today() -> void:
     dates=[today,today]
     _show_interval()
 
+func show_day(year:int,number:int,day:int) -> void:
+    if year<1900 or year>2100 or number<1 or number>12 or day<1 or day>Month.Face.month_length(year,number):return
+    var stamp:=epoch(year,number,day)
+    dates=[stamp,stamp]
+    _edit(0)
+
 func configure(unit:float,prefs:Dictionary) -> void:
     _quiet=prefs.reduce_motion
     _dark=prefs.dark
@@ -140,3 +146,5 @@ func _reveal(item:Control) -> void:
     _change=create_tween().set_parallel()
     _change.tween_property(item,"scale",Vector2.ONE,.31).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     _change.tween_property(item,"modulate:a",1.,.18)
+
+# FVPROV1 5952 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIxN2RiNjAyMjQ1ZjBlYjBhZjFkZDM4MTA5OGM0MzM5Yjk0N2Q1N2U4MzA4NGRiYjA3Y2M3ZTIwM2QxM2IzZjM4IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2NhbGVuZGFyX2FwcC5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjNlOWFlMWFhOWQ1ZGRmNjJkZmE0MzkzYWI3MGE4OTc1MzQwODc1YmY5YjA1NmJjZmQ0Nzc5YWQ2YjNkNzg3ZTAyYjEzM2ZkN2Y2Mjg1OTc0YmZmYzVhYWZkZjJjZGE2ZTQzMWUzZjFhNmZkNTVhNWQ3YTQ5NmEyNTZhMThkNjA2In1dfV0= FVPROV1-END

@@ -9,7 +9,7 @@ const VERSION := 1
 const LOCALE_VERSION := 2 # Only an explicit language update upgrades the document.
 const MAX_BYTES := 49152 # 80 bounded identities with sizes, positions and pin state.
 const MAX_DEPTH := 8
-const MAX_NODES := 512 # Full bounded Home maps include 80 optional unpinned identities.
+const MAX_NODES := 896 # Full Home maps plus up to 40 bounded groups with anchor, title and members.
 const MAX_KEY_CHARS := 160 # external:<48-byte backend>:<96-byte app_ref>
 const MAX_STRING_CHARS := 1024
 const MAX_SAFE_NUMBER := 9007199254740991 # Integer spelling avoids float-literal rounding.
@@ -70,6 +70,7 @@ static func _known(key: String, value: Variant) -> bool:
     if key=="home_unpinned": return _unpinned(value)
     if key=="home_tile_sizes": return _home_sizes(value)
     if key=="home_tile_positions": return home_positions(value)
+    if key=="home_folders":return _folders(value)
     if key in ["glass_transparency","glass_blur"]: return _glass_percentage(value)
     if key=="glass_tint": return _glass_tint(value)
     return key in ["reduce_motion","reduce_transparency","dark","tap_sound"] and value is bool
@@ -104,6 +105,18 @@ static func _unpinned(value: Variant) -> bool:
         if not canonical_application_key(identity) or seen.has(identity): return false
         seen[identity]=true
     return true
+
+static func _folders(value:Variant) -> bool:
+    if not value is Dictionary or value.size()!=2 or not value.get("groups") is Array or not value.get("separate") is Array:return false
+    if value.groups.size()>MAX_HOME_TILE_POSITIONS/2:return false
+    var members:Array=value.separate.duplicate()
+    for group in value.groups:
+        if not group is Dictionary or group.size()!=(3 if group.has("anchor") else 2) or not group.get("title") is String or not group.get("members") is Array:return false
+        if group.has("anchor") and (not group.anchor is String or not group.members.has(group.anchor)):return false
+        if not _string(group.title,36) or group.title.strip_edges().is_empty() or group.title!=group.title.strip_escapes():return false
+        if group.members.is_empty() or group.members.size()+members.size()>MAX_HOME_TILE_POSITIONS:return false
+        members.append_array(group.members)
+    return _unpinned(members)
 
 static func _home_sizes(value: Variant) -> bool:
     if not value is Dictionary or value.size()>MAX_HOME_TILE_SIZES: return false
@@ -197,6 +210,7 @@ static func _known_values(data: Dictionary) -> Dictionary:
     var field:=_field_name(data.preferences.get(FIELD_KEY))
     if known.wallpaper=="silk" and not field.is_empty():known["wallpaper"]=field
     if QuickPanel.valid(data.preferences.get("quick_panel")): known["quick_panel"]=data.preferences.quick_panel.duplicate(true)
+    if _folders(data.preferences.get("home_folders")):known["home_folders"]=data.preferences.home_folders.duplicate(true)
     if data.preferences.has("home_unpinned"): known["home_unpinned"]=data.preferences.home_unpinned.duplicate()
     if data.preferences.has("home_tile_sizes"): known["home_tile_sizes"]=data.preferences.home_tile_sizes.duplicate(true)
     if data.preferences.has("home_tile_positions"): known["home_tile_positions"]=data.preferences.home_tile_positions.duplicate(true)
@@ -394,3 +408,5 @@ static func _raw_valid(raw: String) -> bool:
     if not _scan_value(raw,state,0): return false
     _space(raw,state)
     return state.at==raw.length()
+
+# FVPROV1 23442 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJlNzIxMzUxOGE2Zjc3MzFiZmE1MTZmNzVmOTZhMzdiMzkyMDc2NGIxNjljYjg3ZTAxNTRlNDMxMzNjMWUzOTc4IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3N0b3JhZ2UvcHJlZmVyZW5jZXNfY29kZWMuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiJjMjc0ZDI4ZjljZTRhMWIwN2I1YjJkZmMwODVjMjQ3NmNkM2M1ZjRiZmJiZmVmYzk2YjVjYTc3NjYzOTgzMTkzYWNlNTlhNDI1N2Q5MzRiMWJhMzA1Y2M5MmY3NTMzMjU2NzU5ZTYzZmQ3MmU2YzkwYzJkZmIzMmViNzE3YTIwNCJ9XX1d FVPROV1-END

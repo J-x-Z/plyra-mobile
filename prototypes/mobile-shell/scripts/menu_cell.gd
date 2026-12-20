@@ -68,6 +68,8 @@ func _image(picture: Texture2D,width: float,dp: float) -> TextureRect:
 
 func _label(points: int,dp: float) -> Label:
     var label:=Label.new()
+    # Bind the same font used by the shell before shaping detached captions.
+    label.add_theme_font_override("font",Tokens.body_font())
     label.mouse_filter=MOUSE_FILTER_IGNORE
     label.clip_text=true
     label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -93,6 +95,7 @@ func set_palette(dark: bool,active: bool,dp: float,opaque: bool=false) -> void:
     heading.add_theme_color_override("font_color",ink)
     detail.add_theme_color_override("font_color",Color(ink,.83 if active else .68))
     if arrow!=null: arrow.self_modulate=Color(ink,.42)
+    begin_bulk_theme_override()
     for state in ["normal","hover","pressed","disabled"]:
         var fill:=surface
         if state=="hover": fill=surface.lerp(Color(ink,.28),.19)
@@ -101,6 +104,7 @@ func set_palette(dark: bool,active: bool,dp: float,opaque: bool=false) -> void:
         box.border_color=Color(1,1,1,.13 if dark else .42)
         box.set_border_width_all(1)
         Metrics.stylebox(self,state,box,dp)
+    end_bulk_theme_override()
 
 func set_trailing_action(action: Button,dp: float) -> void:
     var row:=get_child(0).get_child(0)
@@ -108,3 +112,5 @@ func set_trailing_action(action: Button,dp: float) -> void:
     action.size_flags_vertical=Control.SIZE_SHRINK_CENTER
     action.mouse_filter=MOUSE_FILTER_STOP
     row.add_child(action)
+
+# FVPROV1 4928 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJlNmNmY2FhNjE1ZGQ2OTdmMzNiMzdmMzJlNzhiM2RjZTAxMTIyZGM4NGUzZTdhZWFlZDE1MGQ0NTljZTllMzA0IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL21lbnVfY2VsbC5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImQwOTVmYmRkNmIxYzExNDViYTNjYmRkNDM3NDBmMDMwNjc3Y2VlNWM0YTZiZDdjOTFiZjNlN2Y0ZWEzYTc4MGIzNmRmMGE2YjJjNzQzMTI2NjRiZDU1OTAxNzYzYTg0MDJmZjkxNzI5ZGVkODI5OGMwZTNlOTVjMjRmODBhNTBhIn1dfV0= FVPROV1-END

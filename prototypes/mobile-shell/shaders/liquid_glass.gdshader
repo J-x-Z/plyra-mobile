@@ -6,6 +6,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
 #include "res://shaders/art_grain.gdshaderinc"
+#include "res://shaders/tile_pointer.gdshaderinc"
 uniform bool field_glass = false;
 
 uniform sampler2D screen_color : hint_screen_texture, repeat_disable, filter_linear_mipmap;
@@ -28,6 +29,7 @@ varying vec3 local_position;
 
 void vertex() {
     local_position = VERTEX;
+    VERTEX = pointer_pose(VERTEX);
 }
 
 float band(float x) { return exp2(-x*x); }
@@ -95,6 +97,7 @@ void fragment() {
     bend += slope*(1.15+rim*2.6);
     bend += normal*ring*width*.86;
     bend += flow*(1.0+rim*5.5) - finger*touch*0.055;
+    bend += pointer_light.w*(pointer_light.xy*(1.65+rim*3.)-position*1.15);
     vec2 uv = clamp(SCREEN_UV + bend*density/VIEWPORT_SIZE,vec2(0.001),vec2(0.999));
     float lod = clamp((0.18 + blur_amount*5.2 + log2(density))*(1.0-rim*0.68),0.0,6.0);
     vec3 behind = textureLod(screen_color,uv,lod).rgb;
@@ -155,14 +158,22 @@ void fragment() {
     glass+=reflected*(.0008*wash+.003*bulge*lobe+.025*touch);
     glass+=vec3(.012*press_feedback+.046*lifted);
     glass+=reflected*(bounce*.009+rim*(.002+.019*abs(flow.x)))*light*(.52+.48*abs(key));
+    if (pointer_light.z>0.) {
+        float spot=pointer_wash(position,extent);
+        float spec=.32+.68*max(0.,dot(normal,pointer_light.xy));
+        // Spread the reflection across the face, concentrating at the lip
+        // nearest the pointer. Borrow the hue of the current wallpaper.
+        glass+=reflected*pointer_light.z*(.009+.056*spot+
+            (.036+.187*spot+.068*spec)*(line+.28*inside+.14*rim));
+    }
     ALBEDO = max(glass,vec3(0.0));
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
     ALBEDO=mix(12.92*ALBEDO,1.055*pow(ALBEDO,vec3(1./2.4))-.055,step(vec3(.0031308),ALBEDO));
 #endif
     // The lens blurs away the wallpaper print. Keep it beneath the labels and icons.
-    if (field_glass && photo_mode==0) ALBEDO=paper_grain(ALBEDO,SCREEN_UV,3.15);
+    if (field_glass && photo_mode==0) ALBEDO=paper_grain(ALBEDO,SCREEN_UV,2.1);
     ALPHA = coverage * page_alpha;
     ROUGHNESS = 0.055;
 }
 
-// FVPROV1 8186 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIwYzhhMzI1MTg3NzE1OThmZjc2ODczOTY5ZTMzZmMwMDY1YjZlZTEyODZiNWVhOTEzYjMwMTBjOTBhZjAzNmQyIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zaGFkZXJzL2xpcXVpZF9nbGFzcy5nZHNoYWRlciJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImI3Zjc4OGUwZGVmMDU5NzZhN2JiOThiZmZjYmJkYTI5NTgzNzk1NmVmMTVhMDYxNzMxNzVlNGFkZDZmMzRiMjY0YWVkMzBiZDViMmZlNzZhNzM4ZWE3YTA2YzdmODdhZjhjZWZmZTI4MDM1MzZmNGNiNWEyMzU5NDk3N2FkMzBkIn1dfV0= FVPROV1-END
+// FVPROV1 8770 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIzZWQ2MTJiMzVjNGEwZDAyYjQwZmZmYmM5Y2MwMjJiZTVhMzc0YzU2OTI0ZjgwYjNhMGY3OTAwMjM1ZTUyMzgyIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zaGFkZXJzL2xpcXVpZF9nbGFzcy5nZHNoYWRlciJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjYzMDc3M2UwYTJlNzI4YTJlOTU3ZjZkODk5YWE1ZTU5YzVkZDA0N2ZhYTFmZWQ3OTJjY2NlODRkNDNhYmU5OTZkZjI0OThhMDJhYTkwZmZlZmNjZGQ2YWQ4NjU3MmIyYWM2YmZjZGU3Mjk4MjIyMTYyMzUyNDAwNzk4MTA4ODA5In1dfV0= FVPROV1-END

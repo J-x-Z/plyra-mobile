@@ -167,6 +167,13 @@ func _audit(label: String) -> void:
 func _resolver_controls() -> void:
     await _create(Vector2i(320,568),4.0,[1,1,1,1,1,1,1,1])
     _cache_meshes()
+    await _audit("dense full grid/320x568/4.0")
+    viewport.queue_free()
+    await process_frame
+    # The full 4 x 2 grid above can cover every pixel of the clip. Leave
+    # space beside a real face for the independent 48dp halo-only control.
+    await _create(Vector2i(320,568),4.0,[1,1,1])
+    _cache_meshes()
     var resolver:=Resolver.new();var rectangles: Array=[]
     for tile in shell.tiles:rectangles.append(shell._tile_hit_rect(tile))
     var physical_point:=Vector2.ZERO;var fallback_point:=Vector2.ZERO;var expected:=-1;var fallback_found:=false
@@ -268,3 +275,5 @@ func _extreme() -> void:
         report.extreme.append(row)
         check(not accepted or (is_finite(ratio) and is_finite(grid.world_height) and is_finite(grid.total_world_width)),"extreme finite input never overflows Grid intermediate/"+str(report.extreme.size()),row)
         if not accepted:check(grid.snapshot()==previous,"rejected extreme geometry preserves previous grid atomically/"+str(report.extreme.size()))
+
+# FVPROV1 20671 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiMTgzNGQyNGU2M2JhZTkyMjFhNTMxMDk5MGI4MzY0MjJjZDI1ODNjOTk0NTdlOTVkYjE3MDc0YzA1ZDJjZTEyIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC90ZXN0cy9tb2JpbGVfaG9tZV9oaXRfZGVwdGguZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiIwNmEzZjYzNjVkMWJkOTkxZGUzMjJhMmY5NzY5ZTI1Yjg1OGM0MGQzNDA0OTMxMTQ2Mzk3NDFmOGVhNjgzNGY0YTcyYzkzNTQ2NGE1MGQ0ZjVmYmRhMWYyOWM0ZWU4NzJlY2RjNGVhNmMwZDdhMzUzZDc3NTNkMWQ4N2IwYmEwNyJ9XX1d FVPROV1-END

@@ -1,11 +1,11 @@
 # Plyra Mobile
 
 > [!IMPORTANT]
-> **Phones require GNU/Linux with glibc.** Android/Linux (Bionic) is still in development. Plyra Mobile is a desktop shell. You cannot install it on Android as a theme, launcher or APK.
+> **The phone and PC targets require GNU/Linux with glibc.** Android/Linux (Bionic) is still in development. Plyra Mobile is a desktop shell. You cannot install it on Android as a theme, launcher or APK.
 
-[简体中文](README.zh-CN.md)　·　[Run the preview](#run-a-development-preview)　·　[Quantum wallpapers](#enable-the-simulated-wallpapers)
+[简体中文](README.zh-CN.md)　·　[Run the preview](#run-a-development-preview)　·　[Desktop canvas](#desktop-canvas)　·　[Quantum wallpapers](#enable-the-simulated-wallpapers)
 
-Plyra Mobile is a touch-first Linux desktop built around a horizontal wall of glass tiles. The grid fills from top to bottom and grows to the right. Swipe left to explore it, or turn a tile to use a small control without opening the app.
+Plyra Mobile is a touch-first Linux desktop built around a horizontal wall of glass tiles. The grid fills from top to bottom and grows to the right. Swipe left to explore it, or turn a tile to use a small control without opening the app. On a PC, the same Start grid opens over a two-dimensional tiling workspace.
 
 <p align="center">
   <img src="docs/screens/en-lock.jpg" width="23%" alt="The animated thread lock screen">
@@ -29,7 +29,7 @@ For local development use GNU/Linux with glibc on ARM64 or x86-64, or a Mac with
 ```sh
 git clone https://github.com/J-x-Z/plyra-mobile.git
 cd plyra-mobile
-python3 tools/mobile/preview.py
+python3 tools/mobile/preview.py --handheld
 ```
 
 - If Godot is outside your `PATH`, set `GODOT` to the executable's absolute path. Use `--no-terminal` for a plain UI preview without a C compiler.
@@ -37,12 +37,33 @@ python3 tools/mobile/preview.py
 - Terminal opens a real shell with your account's permissions. Install `fastfetch` separately to see the same system summary. The preview starts with English text input. The [Rime integration and dictionaries](prototypes/mobile-shell/assets/ime-rime/) require a separate native build for Chinese candidate conversion.
 - To keep a build, add `--output build/preview` and run `./build/preview/start-mobile`. Choose a new directory each time. Godot must remain available at launch.
 
+### Desktop canvas
+
+Run `python3 tools/mobile/preview.py --desktop` to start on an empty workspace. Click **Start** at the top left or press and release **Super**. Open a few apps, then click **Overview** or press **Super+Tab**. Drag a window next to another to join its row. Drop it further away to start a group. Select empty space and open a new app to place it there.
+
+| Action | Control |
+| --- | --- |
+| Scroll through Start or move across the workspace | Shift + wheel |
+| Turn a supported tile | Hover over it and scroll |
+| Switch between tiling and Overview | Super+Tab or Super+O |
+| Pan and zoom in Overview | Drag empty space and scroll over the point of interest |
+| Fit all groups, select a window, return | Home, arrow keys, Enter |
+| Cancel a drag or leave Overview | Esc |
+| Focus a nearby window or move it | Super + arrow, Super+Shift + arrow |
+| Open Terminal or search | Super+T, Super+Space |
+
+If the host reserves Super, run `PLYRA_DESKTOP_F12=1 python3 tools/mobile/preview.py --desktop` and use F12 in its place. The canvas saves the layout. Restoring it does not restart shell processes. Each workspace supports up to 32 Plyra windows.
+
+- **Choose a layout.** On GNU/Linux, the default `--auto` uses screen dimensions, orientation and scaling. Use `--handheld` for the phone layout. Desktop and auto builds use `PlyraMobileDesktopPreview` and the `start-desktop` launcher. Both layouts support `--quantum`.
+- **Try Linux applications.** Add `--linux-apps` on GNU/Linux with Cargo and the Wayland, Pixman and xkbcommon development libraries. The bridge allows up to eight connections. Apps opened directly by your host desktop stay in its own overview.
+- **Try multiple displays.** On Niri under Wayland, add `--outputs` to request one canvas per connected display. Start follows the pointer. The preview leaves login and power management to the host. Lock, suspend and shutdown require a managed desktop session.
+
 ### Enable the simulated wallpapers
 
 Install the [AetherLang 0.3.2](https://github.com/J-x-Z/AetherLang) SDK with its standard library and LLVM backend. Put `aethc` on `PATH`. The preview builds the two native extensions from source on GNU/Linux (glibc, ARM64 or x86-64) and Apple Silicon.
 
 ```sh
-python3 tools/mobile/preview.py --quantum
+python3 tools/mobile/preview.py --handheld --quantum
 ```
 
 In **Settings → Wallpaper → Aether Veil**, tap a cover to switch immediately. To try a scene first, open **Preview**, swipe horizontally, then tap **Set wallpaper**. With the full build you can choose from **26 wallpapers**.
@@ -73,9 +94,9 @@ A plain build offers the four standard backgrounds. AetherLang 0.3.0 with `--qua
 | Swipe across Recents, then tap a card | Switch tasks and move the selected app to the front |
 | Pull down from the status bar | Inspect status, edit shortcuts or open Settings |
 
-[Godot and GDScript](prototypes/mobile-shell/) own the interface, touch routing and animation. The phone renderer uses Vulkan. A [C PTY adapter and libvterm](tools/mobile/terminal/) power the terminal. The [Rust and Smithay helper](tools/mobile/wayland-view/) hosts individual Wayland applications inside an existing session. That helper and device services are separate integrations. The quick preview runs the built-in apps and does not provision cellular service, cameras or power management.
+[Godot and GDScript](prototypes/mobile-shell/) own the interface, touch routing and animation. The phone renderer uses Vulkan. A [C PTY adapter and libvterm](tools/mobile/terminal/) power the terminal. The [Rust and Smithay helper](tools/mobile/wayland-view/) hosts individual Wayland applications inside an existing session. Build the optional bridge with `--linux-apps`. The quick preview runs the built-in apps and does not provision cellular service, cameras or power management.
 
-**Lock screen work is ongoing.** Swipe unlock and the optional local PIN protect the shell UI only. Your operating system still needs its own session lock. On ARM64, `--pin` builds the local helper and requires the AetherLang SDK plus the OpenSSL development library on Linux. **Bioelectric unlock is unimplemented.** The public preview leaves the experimental waveform disabled and performs no biometric identification. The research reference is [*Touchscreens Can Reveal User Identity: Capacitive Plethysmogram-Based Biometrics*](https://doi.org/10.1109/TMC.2022.3214846), IEEE Transactions on Mobile Computing, January 2024.
+**Phone lock screen work is ongoing.** Swipe unlock and the optional local PIN protect the shell UI only. Your operating system still needs its own session lock. On ARM64, `--pin` builds the local helper and requires the AetherLang SDK plus the OpenSSL development library on Linux. **Bioelectric unlock is unimplemented.** The public preview leaves the experimental waveform disabled and performs no biometric identification. The research reference is [*Touchscreens Can Reveal User Identity: Capacitive Plethysmogram-Based Biometrics*](https://doi.org/10.1109/TMC.2022.3214846), IEEE Transactions on Mobile Computing, January 2024.
 
 ## Verifying the artwork and source
 

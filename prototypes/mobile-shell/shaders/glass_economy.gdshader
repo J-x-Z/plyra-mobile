@@ -3,6 +3,7 @@
 // In opaque mode every interior pixel has coverage one.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
+#include "res://shaders/tile_pointer.gdshaderinc"
 uniform vec2 tile_size = vec2(190.0);
 uniform float density = 1.0;
 uniform float corner_radius = 8.0;
@@ -18,6 +19,7 @@ uniform float turn_side=0.0;
 varying vec3 position_local;
 void vertex() {
     position_local = VERTEX;
+    VERTEX=pointer_pose(VERTEX);
 }
 void fragment() {
     vec3 face = position_local;
@@ -51,10 +53,14 @@ void fragment() {
     float sheen=1.-smoothstep(0.,.46,abs(SCREEN_UV.x+.53*SCREEN_UV.y-.635));
     float reflectance=solid ? light*.092 : .006+.034*facing*facing+.021*sheen;
     ALBEDO = core + vec3(rim*reflectance+energy*.024);
+    if (pointer_light.z>0.) {
+        float spot=pointer_wash(location*2.,dims);
+        ALBEDO+=vec3(pointer_light.z*(.012+.071*spot+.136*rim));
+    }
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
     ALBEDO=mix(12.92*ALBEDO,1.055*pow(ALBEDO,vec3(1./2.4))-.055,step(vec3(.0031308),ALBEDO));
 #endif
     ALPHA = smoothstep(-aa,aa,dist)*smoothstep(.40,.445,face.z)*(1.0-t+rim*t*.62)*page_alpha;
 }
 
-// FVPROV1 2613 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI2YmNiZWM5Zjg2ZGQ5MTBjOGVmODJlZmU3YzQ5OTAyYWNiNmM1MTBjNzYzMTg0YzAxZWU2YjYzN2MyOWU5ZmFiIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zaGFkZXJzL2dsYXNzX2Vjb25vbXkuZ2RzaGFkZXIifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiIzYTVmZjNiMjVkMWVjMTM2OGM3MGM1OGZmNTRkMTcyZGFjMjk4NzZhYTRjMzY2ZTAxODM1ZjcwMTBlOTRhYjIyYmE2MGJlMTRlNmM4MWU0OWYwMDM3YWFhZTNjNTNjMWY2ZTViODU3MTVkZDY3Mzc2NjFkZmM5ZTk4ZDQ4MTAwYiJ9XX1d FVPROV1-END
+// FVPROV1 2848 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiZGI4NDViMzE3YjA4ZTVlOTc5NzMzZWU5YTZlNDY3ZTNhNzE3M2E4NTk5YzU3N2YzNmU0NWE0MWJjZjQ4YmFmIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zaGFkZXJzL2dsYXNzX2Vjb25vbXkuZ2RzaGFkZXIifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiJiYTEwM2RjZTVkOWYyZGViZDQ5ODNlNWYwN2ExODFmYjM5MWE4NDM3ZjAyOGZjYjM1NTgxNzQxMWNiNmY2NDhjNDg5M2I5YTNjMDgyZWU2MDdjYWRhMzJkMTA1OTRkZjdlNDIyNWE2YTAxZTAyYjFlNjZlNGNlMWUxYWQ4NzYwNyJ9XX1d FVPROV1-END

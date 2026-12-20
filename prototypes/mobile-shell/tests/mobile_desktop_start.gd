@@ -82,6 +82,13 @@ func run() -> void:
         finish()
         return
     var settings:Control=shell.views[id]
+    # Handset settings builds the size pickers only when their page opens.
+    if settings.phone_settings:
+        settings.settings_nav.navigate("tiles")
+        await pause(.32)
+    if not expect("size controls visible",settings.setting_size_controls.has("builtin:notes")):
+        finish()
+        return
     var stable:Button=settings.setting_size_controls["builtin:notes"]
     shell.session.return_home()
     var labels: Array=[]
@@ -139,3 +146,5 @@ func run() -> void:
 func finish() -> void:
     print("MOBILE_DESKTOP_START ",JSON.stringify({"checks":checks.size(),"failures":failures,"passed":failures.is_empty()}))
     quit(0 if failures.is_empty() else 1)
+
+# FVPROV1 6945 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJlNmJiMDcyOTkyNWQyM2U2YThiZWY0NjM5M2M1ZmZiZTRiZTJhNjNhMDU1Y2I3Y2NmNGZiOTE4NjEzZjg3MDAyIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC90ZXN0cy9tb2JpbGVfZGVza3RvcF9zdGFydC5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjkwZmQwYjZhN2Y0MzlmNmYyMDhiNmMyZDg4MTZlMTJhZjQ1YmJmNjE3ZGYxZDE4NGM5YTI0NGE0MDcwZTI1N2Y4MzQ2MGQ2MWY5YjE1YjBlYzlmZjZmNjBmYTE5YTNhN2E0ODQ4M2ZiNmU0ZGM5NzllNzRhNmFkMmQwNzJkMDBhIn1dfV0= FVPROV1-END

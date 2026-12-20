@@ -3,6 +3,25 @@ extends RefCounted
 ## Native Control text uses Godot's translation service. Translators supply
 ## bounded text only; catalogues do not interpret paths, markup or commands.
 const EN:={
+    "文件夹":"Folder",
+    "其他应用":"Other apps",
+    "文件夹名称":"Folder name",
+    "移出文件夹":"Move out",
+    "解散文件夹":"Ungroup",
+    "向前移动":"Move earlier",
+    "向后移动":"Move later",
+    "拖到另一个磁贴中央稍停即可创建文件夹。":"Hold over the center of another tile to make a folder.",
+    "未能保存文件夹，已保留原布局。":"Folder not saved. The existing layout was kept.",
+    "关于 Plyra Mobile":"About Plyra Mobile",
+    "版本、署名与许可":"Version, credits and licensing",
+    "设计与开发":"Design and development",
+    "运行环境":"Runtime",
+    "开发协助":"Development assistance",
+    "项目源码":"Source code",
+    "开源许可":"Open-source license",
+    "开发预览":"Development preview",
+    "随附组件保留各自的许可。":"Bundled components retain their own licenses.",
+    "单击打开，上下滚轮翻面，Shift 加滚轮横向滚动。":"Click to open, scroll to flip, Shift + scroll to pan.",
     "中文": "Chinese",
     "中文输入法加载中…": "Loading Pinyin…",
     "中文引擎未就绪": "Pinyin is unavailable",
@@ -810,3 +829,5 @@ static func date_text(value: Dictionary) -> String:
     var date:="%d年%d月%d日" % [value.year,value.month,value.day]
     if not value.has("weekday"): return date
     return date+" · "+["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][clampi(int(value.weekday),0,6)]
+
+# FVPROV1 45651 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJmZTdiYjJiY2QxZGZhN2VlMjEyZGE3NzY1NDJiNDJiMjU5MjY5MjQ0MGYyMTQzM2RkOTI3MzUzOTIzZDBjOWI1IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2xvY2FsaXphdGlvbi5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImJlNmYzYzQyZWMyNzc4OGRkNTQ5ZTE3YmExMTUwYTk2MTY1NDI3Y2I4NDA0NDJhZmIyMTY4Y2Y0ZjQ5NjA2MTg0MTEwMWY2NDJiMDU4MmNjNjQ4MWQwNDQ0ZmJiNmJmNmQ3NmI1MzE3NGM0ZmQ2YTVjYzExNjI4YWM0MTM4NTA4In1dfV0= FVPROV1-END

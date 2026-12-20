@@ -1,11 +1,11 @@
 # Plyra Mobile
 
 > [!IMPORTANT]
-> **手机端仅支持 GNU/Linux（glibc）。Android/Linux（Bionic）版仍在开发中。** Plyra Mobile 是独立的桌面环境，无法作为 Android 主题、启动器或 APK 安装。
+> **手机和电脑端仅支持 GNU/Linux（glibc）。Android/Linux（Bionic）版仍在开发中。** Plyra Mobile 是独立的桌面环境，无法作为 Android 主题、启动器或 APK 安装。
 
-[English](README.md)　·　[在开发机上预览](#在开发机上预览)　·　[量子模拟壁纸](#启用量子模拟壁纸)
+[English](README.md)　·　[在开发机上预览](#在开发机上预览)　·　[电脑端无边画布](#电脑端无边画布)　·　[量子模拟壁纸](#启用量子模拟壁纸)
 
-Plyra Mobile 是为触摸操作设计的 Linux 桌面。玻璃磁贴从上往下排满一列，再向右延伸。手指向左滑，就能看到右侧的应用。部分磁贴可以直接翻面，查看信息或使用小工具。
+Plyra Mobile 是为触摸操作设计的 Linux 桌面。玻璃磁贴从上往下排满一列，再向右延伸。手指向左滑，就能看到右侧的应用。部分磁贴可以直接翻面，查看信息或使用小工具。电脑端可以从二维平铺画布上随时调出同一套磁贴。
 
 <p align="center">
   <img src="docs/screens/zh-CN-lock.jpg" width="23%" alt="动态丝束锁屏">
@@ -29,7 +29,7 @@ Plyra Mobile 是为触摸操作设计的 Linux 桌面。玻璃磁贴从上往下
 ```sh
 git clone https://github.com/J-x-Z/plyra-mobile.git
 cd plyra-mobile
-python3 tools/mobile/preview.py
+python3 tools/mobile/preview.py --handheld
 ```
 
 - 如果 `godot` 不在 `PATH` 中，将环境变量 `GODOT` 设为可执行文件的绝对路径。只预览界面时可加 `--no-terminal`，无需 C 编译器。
@@ -37,12 +37,33 @@ python3 tools/mobile/preview.py
 - 终端会以当前用户的权限运行本机 Shell。要执行截图中的命令，请另行安装 `fastfetch`。快速预览默认使用英文键盘，中文候选词转换需要单独构建 [Rime 原生组件及词库](prototypes/mobile-shell/assets/ime-rime/)。
 - 如需保留构建结果，加上 `--output build/preview`，再运行 `./build/preview/start-mobile`。每次构建请指定新目录。启动时仍需要 Godot。
 
+### 电脑端无边画布
+
+运行 `python3 tools/mobile/preview.py --desktop`，进入空白平铺桌面。点左上角「开始」，或单独按下再松开 **Win**。打开几个应用，点顶栏「概览」或按 **Win+Tab**。把窗口拖到另一个窗口旁边就能排成一行，拖到远处就会单独成组。也可以先在概览里点空地，再打开新应用，窗口就从那里开始排布。
+
+| 操作 | 控件 |
+| --- | --- |
+| 横向浏览磁贴或平移桌面 | Shift + 滚轮 |
+| 翻转支持交互的磁贴 | 指向磁贴并滚动滚轮 |
+| 切换平铺与概览 | Win+Tab 或 Win+O |
+| 在概览里平移、缩放 | 拖动空地，滚轮围绕指针缩放 |
+| 查看全部、选择窗口、进入窗口 | Home、方向键、回车 |
+| 取消拖动或离开概览 | Esc |
+| 切换到相邻窗口、移动窗口 | Win + 方向键、Win+Shift + 方向键 |
+| 打开终端、搜索 | Win+T、Win+空格 |
+
+如果宿主桌面占用了 Win 键，运行 `PLYRA_DESKTOP_F12=1 python3 tools/mobile/preview.py --desktop`，用 F12 代替 Win。画布会保存窗口布局，恢复布局时不会重启终端进程。每个工作区最多容纳 32 个 Plyra 窗口。
+
+- **选择布局。** GNU/Linux 默认使用 `--auto`，按屏幕尺寸、方向和缩放选择布局。手机布局可用 `--handheld`。电脑和自动布局共用 `PlyraMobileDesktopPreview` 配置目录，启动脚本为 `start-desktop`。两种布局都可加 `--quantum`。
+- **运行 Linux 应用。** 在 GNU/Linux 上加 `--linux-apps`，需要 Cargo 及 Wayland、Pixman 和 xkbcommon 开发库。桥接服务最多容纳 8 个连接。从宿主桌面直接启动的窗口仍在宿主概览中管理。
+- **使用多屏。** 在 Niri 的 Wayland 会话下加 `--outputs`，为每块已连接的屏幕请求一张画布。开始菜单跟随指针所在的屏幕。普通预览由宿主管理登录和电源，锁屏、待机和关机需要专用桌面会话。
+
 ### 启用量子模拟壁纸
 
 安装带标准库与 LLVM 后端的 [AetherLang 0.3.2](https://github.com/J-x-Z/AetherLang) SDK，确认可以从 `PATH` 调用 `aethc`。预览工具支持在 ARM64 和 x86-64 GNU/Linux（glibc）以及 Apple 芯片 Mac 上从源码构建两个原生扩展。
 
 ```sh
-python3 tools/mobile/preview.py --quantum
+python3 tools/mobile/preview.py --handheld --quantum
 ```
 
 打开 **设置 → 壁纸 → Aether Veil**，点封面即可切换。想先看看动态效果，可以进入「预览」，左右滑动挑选，再点「应用壁纸」。完整构建共可选择 **26 张壁纸**。
@@ -73,9 +94,9 @@ python3 tools/mobile/preview.py --quantum
 | 在概览中横滑，再点选卡片 | 切换任务，将选中的应用移到最前面 |
 | 从顶部状态栏下拉 | 查看状态、编辑快捷控件或进入设置 |
 
-[Godot 与 GDScript](prototypes/mobile-shell/)负责界面、触摸输入和动效，手机端通过 Vulkan 渲染。终端由 [C 编写的 PTY 适配器和 libvterm](tools/mobile/terminal/)驱动。[Rust 与 Smithay 编写的辅助程序](tools/mobile/wayland-view/)让独立 Wayland 应用在现有会话中运行。这个组件和设备服务需要单独接入。快速预览可运行内置应用，不会配置蜂窝网络、摄像头或电源管理。
+[Godot 与 GDScript](prototypes/mobile-shell/)负责界面、触摸输入和动效，手机端通过 Vulkan 渲染。终端由 [C 编写的 PTY 适配器和 libvterm](tools/mobile/terminal/)驱动。[Rust 与 Smithay 编写的辅助程序](tools/mobile/wayland-view/)让独立 Wayland 应用在现有会话中运行。使用 `--linux-apps` 可以构建这个可选组件。快速预览可运行内置应用，不会配置蜂窝网络、摄像头或电源管理。
 
-**系统级锁屏仍在开发。** 滑动解锁和可选的本地 PIN 仅保护 Plyra 界面，系统会话仍需由操作系统锁定。ARM64 上加 `--pin` 可构建本地 PIN 组件，需要 AetherLang SDK，Linux 上还需要 OpenSSL 开发库。**生物电解锁尚未实装。** 公开版默认关闭实验性波形预览，不进行生物身份识别。研究参考为 IEEE《移动计算汇刊》2024 年 1 月刊论文 [*Touchscreens Can Reveal User Identity: Capacitive Plethysmogram-Based Biometrics*](https://doi.org/10.1109/TMC.2022.3214846)。
+**手机端系统级锁屏仍在开发。** 滑动解锁和可选的本地 PIN 仅保护 Plyra 界面，系统会话仍需由操作系统锁定。ARM64 上加 `--pin` 可构建本地 PIN 组件，需要 AetherLang SDK，Linux 上还需要 OpenSSL 开发库。**生物电解锁尚未实装。** 公开版默认关闭实验性波形预览，不进行生物身份识别。研究参考为 IEEE《移动计算汇刊》2024 年 1 月刊论文 [*Touchscreens Can Reveal User Identity: Capacitive Plethysmogram-Based Biometrics*](https://doi.org/10.1109/TMC.2022.3214846)。
 
 ## 作品与源码核验
 

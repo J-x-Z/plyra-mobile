@@ -12,6 +12,8 @@ var changed_desktop:=false
 const Keys=preload("res://scripts/platform/linux_keymap.gd")
 const FrameTexture=preload("res://scripts/platform/wayland_texture.gd")
 signal icon_ready(key:String,texture:Texture2D)
+signal artwork_ready
+var artwork_complete:=false
 const BACKEND:="linux-desktop"
 const FILES:=["plyra-wayland","catalogue.py","linux_desktop_catalog.py","linux_catalog_selection.py"]
 const SYSTEM_FILE:="system_controls.py"
@@ -21,6 +23,8 @@ var _notification_hash:=""
 const MAX_PIXELS:=8388608
 const MAX_CONNECTIONS:=8
 const MAX_LINE:=65536
+const ICON_EDGE:=192
+const ICON_ENCODED:=ICON_EDGE*ICON_EDGE*16/3
 const MAX_WRITE:=2048 # Atomic nonblocking writes, smaller than Linux PIPE_BUF.
 var density:=1.0
 var _executable:=""
@@ -123,6 +127,7 @@ func scan(pins:Array) -> bool:
         if not _enabled:launch_status="not_installed"
         return false
     _discovery.index=Index.new()
+    artwork_complete=false
     _discovery.preferred=preferred
     _discovery.published=false
     if not _enabled:launch_status="scanning"
@@ -202,15 +207,18 @@ func _accept_catalogue(data:Dictionary) -> bool:
     return true
 
 func _accept_icon(data:Dictionary) -> void:
-    if not _hashes.has(data.get("app_ref")) or not Contract.integer(data.get("width"),1,96) or not Contract.integer(data.get("height"),1,96):return
+    if not _hashes.has(data.get("app_ref")) or not Contract.integer(data.get("width"),1,ICON_EDGE) or not Contract.integer(data.get("height"),1,ICON_EDGE):return
     var key:String="external:"+BACKEND+":"+data.app_ref
-    if icons.has(key) or not data.get("rgba") is String or data.rgba.length()>49152:return
+    if icons.has(key) or icons.size()>=Contract.MAX_CATALOG or not data.get("rgba") is String or data.rgba.length()>ICON_ENCODED:return
     var bytes:=Marshalls.base64_to_raw(data.rgba)
     if bytes.size()!=int(data.width)*int(data.height)*4:return
     var bitmap:=Image.create_from_data(int(data.width),int(data.height),false,Image.FORMAT_RGBA8,bytes)
     if bitmap==null:return
     bitmap.generate_mipmaps()
     var texture:=ImageTexture.create_from_image(bitmap)
+    # Shared artwork needs a caption on Start. Compare decoded bytes once,
+    # without reading any textures back from the GPU at layout time.
+    texture.set_meta("artwork_id",hash(bytes))
     icons[key]=texture
     icon_ready.emit(key,texture)
 
@@ -486,7 +494,7 @@ func _read(state:Dictionary,scan:=false) -> void:
     while not state.eof:
         var end:int=state.bytes.find(10,start)
         if end<0:break
-        if end-start>MAX_LINE:
+        if end-start>(ICON_ENCODED+512 if scan and state.published else MAX_LINE):
             _close(state)
             return
         var raw:PackedByteArray=state.bytes.slice(start,end)
@@ -502,6 +510,11 @@ func _read(state:Dictionary,scan:=false) -> void:
                     return
             elif packet.get("event")=="icon":
                 _accept_icon(packet)
+            elif packet.get("event")=="done":
+                artwork_complete=true
+                _close(state)
+                artwork_ready.emit()
+                return
             else:
                 _close(state)
                 return
@@ -509,7 +522,7 @@ func _read(state:Dictionary,scan:=false) -> void:
             _message(state,packet)
         start=end+1
     if start>0:state.bytes=state.bytes.slice(start)
-    if state.bytes.size()>MAX_LINE:_close(state)
+    if state.bytes.size()>(ICON_ENCODED+512 if scan and state.published else MAX_LINE):_close(state)
 
 func cancel_request(id:int,epoch:String) -> void:
     for state in _views.values():
@@ -600,7 +613,13 @@ func poll(_delta:float) -> void:
 func poll_discovery(reap:bool=false) -> void:
     if _discovery.is_empty():return
     var request:=_discovery
-    _read(request,true)
+    # Pipe capacities vary. Drain short reads until we finish one icon or
+    # hit the small per-frame budget; never spin on a pending child.
+    var deadline:=Time.get_ticks_usec()+1600
+    var count:=icons.size()
+    for part in 32:
+        _read(request,true)
+        if request.eof or count!=icons.size() or request.io.get_length()<=0 or Time.get_ticks_usec()>=deadline:break
     if not request.eof and (Time.get_ticks_msec()>=request.deadline or (reap and not OS.is_process_running(request.pid) and request.io.get_length()==0)):_close(request)
 
 func shutdown() -> void:
@@ -609,3 +628,5 @@ func shutdown() -> void:
         state.epoch=""
         _close(state)
     _enabled=false
+
+# FVPROV1 29131 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiOGU3ZmM3NWI3ZjBkNDY5ZWNmMTM0ZGZhNmQzMDkwZTVhYzYyYWIwODA3ODNjNjllZGI5ZWQxNWI2MzAyNzkwIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3BsYXRmb3JtL2xpbnV4X3ZpZXdfYmFja2VuZC5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjQ3ZjgyZDBjMDVlOWU5Mzc0MmJjNjkzZTM3ZmUyNDgxYWEyNDEzNDY5NmU1NDk4ZmJiZDQyYTA4NzAxNDhmODc1YTkyNThhZTM3ZDI5ZTU2MzZhNzVlMmJkYWExNzU3ZmY3NmU4Njg4OTA1Y2QxYWY4YWJjYWEwZTQ4NjYzODA5In1dfV0= FVPROV1-END

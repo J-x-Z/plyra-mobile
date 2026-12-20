@@ -139,9 +139,16 @@ def icon_paths(raw):
                 for ext in ('png', 'svg', 'xpm'):
                     yield root / (stem + '.' + ext)
             else:
-                for dim in ('96x96', '128x128', 'scalable', '64x64', '256x256', '48x48', '512x512', '32x32'):
-                    ext = '.svg' if dim == 'scalable' else '.png'
-                    yield root / 'hicolor' / dim / 'apps' / (stem + ext)
+                # Some XDG packages ship a PNG under "scalable". Pick a real
+                # vector from the installed themes ahead of a tiny bitmap.
+                yield root / 'hicolor/scalable/apps' / (stem + '.svg')
+                for dim in ('192x192', '256x256', '128x128', '512x512', 'scalable', '96x96'):
+                    yield root / 'hicolor' / dim / 'apps' / (stem + '.png')
+                for theme in ('Adwaita/scalable/apps', 'breeze/apps/48', 'Papirus/64x64/apps',
+                              'breeze/apps/32', 'Papirus/48x48/apps'):
+                    yield root / theme / (stem + '.svg')
+                for dim in ('64x64', '48x48', '32x32'):
+                    yield root / 'hicolor' / dim / 'apps' / (stem + '.png')
 
 
 class Icons:
@@ -171,7 +178,7 @@ class Icons:
                 continue
             if not stat.S_ISREG(st.st_mode) or not 0 < st.st_size <= 1048576:
                 continue
-            image = self.load(os.fsencode(path), 96, 96, 1, None)
+            image = self.load(os.fsencode(path), 192, 192, 1, None)
             if not image:
                 continue
             rgba = self.alpha(image, 0, 0, 0, 0)
@@ -180,7 +187,7 @@ class Icons:
                 continue
             try:
                 w, h = self.w(rgba), self.h(rgba)
-                if not (1 <= w <= 96 and 1 <= h <= 96):
+                if not (1 <= w <= 192 and 1 <= h <= 192):
                     continue
                 pixels, stride = self.pixels(rgba), self.stride(rgba)
                 raw = b''.join(c.string_at(pixels + row * stride, w * 4) for row in range(h))

@@ -31,7 +31,7 @@ const LANDSCAPE={
 # inferred from a particular scan or manufacture positions for missing apps.
 const INITIAL_DESKTOP_APPS:=6
 
-static func hidden(entries: Array,preferences: Dictionary) -> Array:
+static func hidden(entries: Array,preferences: Dictionary,initial_limit:int=INITIAL_DESKTOP_APPS) -> Array:
     var excluded: Array=preferences.get("home_unpinned",[]).duplicate()
     var saved: Dictionary=preferences.get("home_tile_positions",{})
     var sizes: Dictionary=preferences.get("home_tile_sizes",{})
@@ -40,11 +40,21 @@ static func hidden(entries: Array,preferences: Dictionary) -> Array:
     if preferences.has("home_tile_positions"):
         for key in NEW_UTILITIES:
             if not saved.has(key) and not excluded.has(key):excluded.append(key)
-    var remaining:=0 if preferences.has("home_tile_positions") else INITIAL_DESKTOP_APPS
+    var grouped:Dictionary={}
+    for group in preferences.get("home_folders",{}).get("groups",[]):
+        for member in group.members:grouped[member]=true
+    for member in preferences.get("home_folders",{}).get("separate",[]):grouped[member]=true
+    for member in grouped:
+        if not preferences.get("home_unpinned",[]).has(member):excluded.erase(member)
+    var remaining:=0 if preferences.has("home_tile_positions") else clampi(initial_limit,0,64)
+    if initial_limit>INITIAL_DESKTOP_APPS and remaining>0:
+        for entry in entries:
+            if entry.get("backend_id","")!="linux-desktop" or excluded.has(entry.key):continue
+            if grouped.has(entry.key) or sizes.has(entry.key):remaining=maxi(0,remaining-1)
     for entry in entries:
         if entry.get("backend_id","")!="linux-desktop": continue
         var key: String=entry.key
-        if saved.has(key) or sizes.has(key) or excluded.has(key): continue
+        if saved.has(key) or sizes.has(key) or excluded.has(key) or grouped.has(key):continue
         if remaining>0: remaining-=1
         else: excluded.append(key)
     return excluded
@@ -80,4 +90,11 @@ static func sizes_for_layout_save(preferences: Dictionary,current_spans: Diction
     var result: Dictionary=preferences.get("home_tile_sizes",{}).duplicate(true)
     for identity in SPANS:
         result[identity]=int(current_spans.get(identity,SPANS[identity]))
+    # On the first explicit move, freeze automatic compact and wide footprints
+    # alongside their anchors. Otherwise a restored 2x2 would cover its peers.
+    for key in current_spans:
+        if key.begins_with("external:") and current_spans[key]!=2:
+            result[key]=int(current_spans[key])
     return result
+
+# FVPROV1 5861 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiMjA3YzFjZmFhYzVkOGI4ODA3YWU0ZDQ0NmVmMDUzNTBmOGZkODJiMjJkZjg4MzM2YWJlYWJkMDgzZTBlYTU2IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2hvbWVfdGlsZV9kZWZhdWx0cy5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImM2ODRjNGZlZTEwYmFhOTI2MTgyYjliNTY5NmRlNDgxNTc1YjNmMGMzMTU4NTNhYWRmM2FhMWFjODZhYmRjNmI5MzMxZjk0NDMyNTQ0MTkzNWNjMzA4NjM4NzJiMmUyMjgzMGM5MWM4MDQyNTkwZGJmN2RhMmMyNGY5ODUzYzAxIn1dfV0= FVPROV1-END

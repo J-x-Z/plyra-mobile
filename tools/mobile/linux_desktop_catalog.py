@@ -259,11 +259,18 @@ def _normalize(entry, identity, root_kind, locale, current_desktops, path_dirs):
     kind = 'flatpak' if flatpak else 'snap' if snap else root_kind
     evidence = ('X-Flatpak' if flatpak else 'X-SnapInstanceName' if snap else 'standard_directory')
     app_ref = 'desktop.' + hashlib.sha256(identity.encode('utf-8')).hexdigest()[:32]
+    # Terminal is per-application metadata. A malformed value rejects this
+    # identity, still masking any lower-priority duplicate. Never guess false.
+    # Filesystem failures and incomplete scans continue to fail closed.
+    try:
+        terminal = _boolean(entry, 'Terminal')
+    except CatalogError:
+        return None, 'invalid_boolean_Terminal'
     return {'desktop_id': identity, 'app_ref': app_ref, 'name': name, 'name_locale': chosen_locale,
             'localized_names': names, 'unsupported_name_locales': unsupported_name_locales,
             'registry_title': title, 'title_truncated': title != name,
             'icon': _text(decode_value(entry.get('Icon', '')), 4096), 'exec_raw': exec_raw,
-            'try_exec': try_exec, 'dbus_activatable': dbus, 'terminal': _boolean(entry, 'Terminal'),
+            'try_exec': try_exec, 'dbus_activatable': dbus, 'terminal': terminal,
             'categories': _list_value(entry.get('Categories', '')),
             'source_kind': kind, 'source_evidence': evidence, 'package_id_hint': flatpak or snap,
             'package_manager_verified': False, 'available': False, 'launchable': False,
@@ -305,6 +312,13 @@ def scan_catalog(application_dirs, *, locale='', current_desktops=(), path_dirs=
         report['complete'] = False
         observe('problem', [str(path), reason])
         if len(report['diagnostics']) < 128: report['diagnostics'].append({'path': str(path), 'reason': reason})
+
+    def reject(identity, path, reason):
+        # A known desktop ID is already reserved in seen. Excluding this
+        # entry must neither expose its shadow nor invalidate other IDs.
+        observe('filtered', [identity, reason])
+        if len(report['rejected']) < 512:
+            report['rejected'].append({'desktop_id': identity, 'path': str(path), 'reason': reason})
 
     def walk(path, depth):
         if depth > limits.depth: raise CatalogError('directory_depth_budget')
@@ -358,11 +372,19 @@ def scan_catalog(application_dirs, *, locale='', current_desktops=(), path_dirs=
                 report['stats']['desktop_files'] += 1
                 if report['stats']['desktop_files'] > limits.desktop_files: raise CatalogError('desktop_file_budget')
                 try:
+                    linked = path.is_symlink()
+                    if linked and kind != 'flatpak':
+                        # Do not even resolve native launcher links, including
+                        # broken links and cycles in a user's applications dir.
+                        reject(identity, path, 'unapproved_desktop_symlink')
+                        continue
                     target = path.resolve(strict=True)
-                    if path.is_symlink():
-                        installation = root.parents[2] if kind == 'flatpak' else None
-                        if installation is None or not target.is_relative_to(installation): raise CatalogError('unapproved_desktop_symlink')
-                    elif not target.is_relative_to(root): raise CatalogError('desktop_path_escape')
+                    if linked:
+                        if len(root.parents) < 3 or not target.is_relative_to(root.parents[2]):
+                            reject(identity, path, 'unapproved_desktop_symlink')
+                            continue
+                    elif target != path or not target.is_relative_to(root):
+                        raise CatalogError('desktop_path_escape')
                     info = target.stat()
                     if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= limits.file_bytes: raise CatalogError('desktop_regular_byte_bound')
                     report['stats']['bytes_read'] += info.st_size
@@ -376,11 +398,16 @@ def scan_catalog(application_dirs, *, locale='', current_desktops=(), path_dirs=
                     if len(raw) != info.st_size or opened.st_mtime_ns != after.st_mtime_ns or opened.st_size != after.st_size: raise CatalogError('desktop_changed')
                     source_sha = hashlib.sha256(raw).hexdigest()
                     observe('desktop', [priority, identity, str(path), str(target), len(raw), source_sha])
-                    entry = parse_desktop(raw)
-                    record, reason = _normalize(entry, identity, kind, locale, current_desktops, path_dirs)
+                    try:
+                        entry = parse_desktop(raw)
+                        record, reason = _normalize(entry, identity, kind, locale, current_desktops, path_dirs)
+                    except CatalogError as error:
+                        # We read this file completely. A malformed launcher
+                        # does not make traversal or the other files incomplete.
+                        reject(identity, path, str(error))
+                        continue
                     if record is None:
-                        observe('filtered', [identity, reason])
-                        if len(report['rejected']) < 512: report['rejected'].append({'desktop_id': identity, 'path': str(path), 'reason': reason})
+                        reject(identity, path, reason)
                         continue
                     if len(report['records']) >= limits.records: raise CatalogError('recognized_record_budget')
                     record.update({'source_path': str(path), 'resolved_source_path': str(target),

@@ -9,6 +9,10 @@ const MenuCell=preload("res://scripts/menu_cell.gd")
 const SystemLevel=preload("res://scripts/system_level.gd")
 const Icons=preload("res://scripts/desktop_icons.gd")
 const Tokens=preload("res://scripts/start_visual_tokens.gd")
+signal desktop_time_requested()
+signal desktop_standby_requested()
+var desktop_mode:=false
+var time_target:Button
 signal quick_preference(key: String,value: Variant)
 signal quick_launch(key: String)
 signal close_task(id: int)
@@ -46,6 +50,8 @@ var signature:=0
 var _tasks_stamp:Array=[]
 var _notices_stamp:Array=[]
 var _controls_stamp:Array=[]
+var _shortcut_stamp:Array=[]
+var _shortcuts:VBoxContainer
 var layout_rect:=Rect2()
 var presented_progress:=1.0
 var refit_queued:=false
@@ -76,6 +82,17 @@ func _ready() -> void:
     var timestamp:=HBoxContainer.new();_constant(timestamp,"separation",12);content.add_child(timestamp)
     clock=_label("",24);clock.autowrap_mode=TextServer.AUTOWRAP_OFF;timestamp.add_child(clock)
     date=_label("",14);date.size_flags_horizontal=Control.SIZE_EXPAND_FILL;date.self_modulate.a=.75;timestamp.add_child(date)
+    time_target=Button.new()
+    time_target.name="DesktopCalendar"
+    time_target.focus_mode=Control.FOCUS_ALL
+    time_target.tooltip_text="打开日历"
+    time_target.accessibility_name=time_target.tooltip_text
+    time_target.flat=true
+    time_target.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    time_target.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+    time_target.hide()
+    timestamp.add_child(time_target)
+    time_target.pressed.connect(func():desktop_time_requested.emit())
     var capsule:=PanelContainer.new()
     GuiMetrics.stylebox(capsule,"panel",ThemeTools.flat(Color(.3,.33,.4,.17),Tokens.BAR_RADIUS,4),dp)
     content.add_child(capsule)
@@ -97,12 +114,14 @@ func _ready() -> void:
     visible=false
 
 func _label(text: String,font_size: int=16) -> Label:
-    var item:=Label.new();item.text=text;item.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    var item:=Label.new();item.add_theme_font_override("font",Tokens.body_font())
+    item.text=text;item.mouse_filter=Control.MOUSE_FILTER_IGNORE
     GuiMetrics.font_size(item,"font_size",font_size,dp);item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     return item
 
 func _button(text: String,height: float=48,description: String="") -> Button:
-    var item:=Button.new();item.text=text;item.focus_mode=Control.FOCUS_ALL;GuiMetrics.minimum(item,Vector2(0,height),dp)
+    var item:=Button.new();item.add_theme_font_override("font",Tokens.body_font())
+    item.text=text;item.focus_mode=Control.FOCUS_ALL;GuiMetrics.minimum(item,Vector2(0,height),dp)
     item.accessibility_name=description if text in ["+","−"] and not description.is_empty() else text
     item.accessibility_description=description if not description.is_empty() else text
     item.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -192,7 +211,10 @@ static func _notice_metadata(item: Dictionary) -> String:
     return " · ".join(PackedStringArray(parts))
 
 func _clear(node: Node) -> void:
-    for child in node.get_children(): node.remove_child(child);child.queue_free()
+    for child in node.get_children():
+        if child==_shortcuts:continue
+        node.remove_child(child)
+        child.queue_free()
 
 func _card(parent: Node) -> VBoxContainer:
     var card:=PanelContainer.new()
@@ -215,6 +237,22 @@ func set_layout(area: Rect2,scale_value: float) -> void:
     shade.position=Vector2.ZERO;shade.size=size
     var width:=maxf(1,minf(safe.size.x-16*dp,640*dp))
     var bounds:=Rect2(Vector2(safe.get_center().x-width*.5,safe.position.y+4*dp),Vector2(width,maxf(1,safe.size.y-12*dp)))
+    if desktop_mode:
+        var pad:=roundf(10*dp)
+        bounds.size.x=minf(width,roundf(452*dp))
+        bounds.position.x=roundf(safe.end.x-pad-bounds.size.x)
+        bounds.position.y=roundf(safe.position.y+50*dp)
+        bounds.size.y=maxf(1.,minf(roundf(716*dp),safe.end.y-bounds.position.y-pad))
+        drag_handle.hide()
+        time_target.visible=safe.size.y>=360*dp
+        time_target.icon=Icons.symbol("calendar",roundi(19*dp))
+        time_target.custom_minimum_size=Vector2(40,34)*dp
+        for l in [clock,date]:
+            l.mouse_filter=Control.MOUSE_FILTER_STOP
+            l.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+            if not l.gui_input.is_connected(_clock_input):l.gui_input.connect(_clock_input)
+        GuiMetrics.font_size(heading,"font_size",22,dp)
+        GuiMetrics.font_size(clock,"font_size",21,dp)
     layout_rect=bounds
     # Keep short landscape scrollable instead of shrinking all targets.
     clock.visible=safe.size.y>=500*dp;date.visible=safe.size.y>=360*dp
@@ -227,6 +265,12 @@ func set_layout(area: Rect2,scale_value: float) -> void:
     settings_button.custom_minimum_size.y=48*dp
     notification_button.custom_minimum_size.y=44*dp;control_button.custom_minimum_size.y=44*dp
     _refit()
+
+func _clock_input(event:InputEvent) -> void:
+    if not interactive_now or not desktop_mode:return
+    if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+        accept_event()
+        if not event.pressed:desktop_time_requested.emit()
 
 func _queue_refit() -> void:
     if refit_queued: return
@@ -242,12 +286,16 @@ func _refit() -> void:
     panel.position=layout_rect.position-Vector2(0,(1-presented_progress)*minf(160*dp,safe.size.y*.25))
 
 func drag_rect() -> Rect2:
+    if desktop_mode:return Rect2()
     return Rect2(Vector2(layout_rect.position.x+16*dp,layout_rect.end.y-32*dp),Vector2(maxf(1,layout_rect.size.x-32*dp),24*dp)) if is_node_ready() and visible else Rect2()
 
 func protected_rects() -> Array:
     var result: Array=[]
     if not is_node_ready() or not visible: return result
     for item in [close_button,settings_button,notification_button,control_button]: result.append(item.get_global_rect())
+    if desktop_mode:
+        for item in [clock,date,time_target]:
+            if item.visible:result.append(item.get_global_rect())
     return result
 
 func present(which: String,progress: float=1.0,interactive: bool=true) -> void:
@@ -263,7 +311,7 @@ func present(which: String,progress: float=1.0,interactive: bool=true) -> void:
     _refit()
     heading.text="通知与任务" if which=="notifications" else "控制中心"
     task_list.visible=which=="notifications";notification_list.visible=which=="notifications";control_list.visible=which=="controls"
-    for button in [close_button,settings_button,notification_button,control_button]: button.disabled=not interactive
+    for button in [close_button,settings_button,notification_button,control_button,time_target]: button.disabled=not interactive
     if _interaction_key!=[interactive,signature]:
         for group in [task_list,notification_list,control_list]: _body_interaction(group)
         _interaction_key=[interactive,signature]
@@ -282,6 +330,7 @@ func _style_tabs() -> void:
         var ink:=Color.WHITE if material_dark else Color("151621")
         var fill:=Color("464854") if material_dark else Color.WHITE
         if not material_reduced: fill.a=.86
+        item.begin_bulk_theme_override()
         for state: String in ["normal","pressed","hover","disabled"]:
             var background: Color=fill if selected else Color.TRANSPARENT
             if state=="hover" and not selected: background=Color(1,1,1,.12)
@@ -293,6 +342,7 @@ func _style_tabs() -> void:
             GuiMetrics.stylebox(item,state,style,dp)
         item.add_theme_font_override("font",Tokens.emphasis_font() if selected else Tokens.body_font())
         GuiMetrics.font_size(item,"font_size",15,dp)
+        item.end_bulk_theme_override()
         item.accessibility_description="当前页面" if selected else ""
     for state in ["normal","hover","pressed","disabled"]:
         var alpha: float=.18 if material_dark else .64
@@ -301,13 +351,13 @@ func _style_tabs() -> void:
 
 func _grid_columns() -> int:
     var minimum:=426 if TranslationServer.get_locale().begins_with("en") else 334
-    return 1 if safe.size.x<minimum*dp else 2
+    return 1 if (layout_rect.size.x if desktop_mode else safe.size.x)<minimum*dp else 2
 
 func _shortcut_grid(options: Array,preferences: Dictionary,launches: bool) -> void:
     var grid:=GridContainer.new()
     grid.columns=_grid_columns()
     _constant(grid,"h_separation",10);_constant(grid,"v_separation",10)
-    control_list.add_child(grid)
+    _shortcuts.add_child(grid)
     var wallpaper_cycle:=Wallpapers.choices()
     var choice:=Wallpapers.displayed(preferences.get("wallpaper","silk"))
     for entry in options:
@@ -316,12 +366,15 @@ func _shortcut_grid(options: Array,preferences: Dictionary,launches: bool) -> vo
         var on: bool=not launches and key!="wallpaper" and bool(preferences.get(key,false))
         var copy: String="" if launches else ("已开启" if on else "已关闭")
         if key=="wallpaper": copy=Wallpapers.WALLS.get(choice,"照片")
+        if key=="standby":copy=""
         cell.name=("QuickApp_" if launches else "QuickToggle_")+key
+        grid.add_child(cell)
         cell.setup(entry[1],entry[2],Color(entry[3]),dp,launches,false,copy)
         cell.set_palette(material_dark,on,dp,material_reduced)
-        grid.add_child(cell)
         if launches:
             cell.pressed.connect(func(): quick_launch.emit("builtin:"+key))
+        elif key=="standby":
+            cell.pressed.connect(func():desktop_standby_requested.emit())
         elif key=="wallpaper":
             var next: String=wallpaper_cycle[(wallpaper_cycle.find(choice)+1)%wallpaper_cycle.size()]
             cell.pressed.connect(func(): quick_preference.emit(key,next))
@@ -345,10 +398,12 @@ func _build_device_controls(status:Dictionary) -> void:
     var grid:=GridContainer.new()
     grid.columns=_grid_columns()
     _constant(grid,"h_separation",10);_constant(grid,"v_separation",8)
+    control_list.add_child(grid)
     for key in ["network","battery"]:
         if not values.has(key) or not caps.has(key):continue
         var value:Dictionary=values[key]
         var cell:=MenuCell.new()
+        grid.add_child(cell)
         if key=="network":
             var text:=str(value.label) if value.connected else ("未连接" if value.enabled else "已关闭")
             if text.is_empty():text="已连接"
@@ -365,9 +420,7 @@ func _build_device_controls(status:Dictionary) -> void:
             cell.setup("%d%%"%int(value.percent),"battery",Color("18ac61"),dp,false,false,"正在充电" if value.charging else "电池")
             cell.set_palette(material_dark,false,dp,material_reduced)
             cell.disabled=true
-        grid.add_child(cell)
-    if grid.get_child_count()>0:control_list.add_child(grid)
-    else:grid.free()
+    if grid.get_child_count()==0:grid.free()
     _control_state(status,"network")
     for key in ["brightness","volume"]:
         if not values.has(key) or not caps.has(key):continue
@@ -429,12 +482,13 @@ func _build_output_choices(status:Dictionary) -> void:
         _control_state(status,key)
 
 func _build_shortcuts(preferences: Dictionary) -> void:
-    control_list.add_child(_section("外观"))
+    _shortcuts.add_child(_section("外观"))
+    var secondary:=["standby","Standby settings" if TranslationServer.get_locale().begins_with("en") else "待机设置","monitor","50837f"] if desktop_mode else ["wallpaper","切换壁纸","photo","0c90bf"]
     _shortcut_grid([
-        ["dark","深色模式","moon","6053d8"],["wallpaper","切换壁纸","photo","0c90bf"],
+        ["dark","深色模式","moon","6053d8"],secondary,
         ["reduce_motion","减少动效","motion","ed734a"],["reduce_transparency","减少透明","contrast","44838a"],
     ],preferences,false)
-    control_list.add_child(_section("快捷打开"))
+    _shortcuts.add_child(_section("快捷打开"))
     _shortcut_grid([
         ["clock","时钟","clock","ffffff"],["calculator","计算器","calculator","ffffff"],
         ["notes","笔记","notes","ffffff"],["photos","照片","photos","ffffff"],
@@ -478,14 +532,32 @@ func _build_tasks(tasks: Array) -> void:
         action.accessibility_name="关闭 "+str(task.title)
         action.icon=Icons.symbol("close",roundi(18*dp))
         action.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-        action.add_theme_color_override("icon_normal_color",Color("ff525e") if material_dark else Color("d32c3e"))
+        action.add_theme_color_override("icon_normal_color",Color(1,1,1,.87) if material_dark else Color("222936"))
         action.pressed.connect(func(): close_task.emit(id))
         cell.set_trailing_action(action,dp)
 
 func _build_controls(status:Dictionary,preferences:Dictionary) -> void:
     _build_device_controls(status)
-    _build_shortcuts(preferences)
+    prepare_shortcuts(preferences)
     _build_output_choices(status)
+
+func prepare_shortcuts(preferences:Dictionary) -> void:
+    material_dark=bool(preferences.get("dark",false))
+    material_reduced=bool(preferences.get("reduce_transparency",false))
+    # Quick launches and appearance toggles do not own a device sequence.
+    # Keep them (and a pointer press) alive when the provider polls again.
+    if _shortcuts==null:
+        _shortcuts=VBoxContainer.new()
+        _shortcuts.name="QuickActions"
+        control_list.add_child(_shortcuts)
+    else:control_list.move_child(_shortcuts,-1)
+    var stamp:=[dp,material_dark,material_reduced,TranslationServer.get_locale(),_grid_columns(),
+        preferences.get("reduce_motion",false),preferences.get("wallpaper","silk")]
+    if stamp!=_shortcut_stamp:
+        _shortcut_stamp=stamp
+        _clear(_shortcuts)
+        _constant(_shortcuts,"separation",10)
+        _build_shortcuts(preferences)
 
 func _time_labels(time:Dictionary) -> void:
     clock.text="%02d:%02d" % [time.hour,time.minute]
@@ -591,3 +663,5 @@ func _notice_actions(card:Control,item:Dictionary,remote:bool) -> void:
             action_button.clip_text=true
             action_button.name="NoticeAction%d_%d_%s_%s" % [id,revision,owner_epoch.substr(0,8),action_id.sha256_text().substr(0,16)];card.add_child(action_button)
             action_button.pressed.connect(func():notification_action_requested.emit(id,revision,action_id,owner_epoch))
+
+# FVPROV1 37855 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJmYzgzMzQxODFkMWM1MDc1MTgyMTA2MzdjM2Q0NzgyNmQ2ZGQ5ZmE3ZmJiMzBjZWIyOGQzNTc0YzhkNWY2OGE3IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3N5c3RlbV9jaHJvbWVfdmlldy5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjFiNzVlNDA1MzlkYzJhYjMwNmY2MTYzNmYzMzNjYzYwZjBjNzA5YjczOWFhNTdiMjg0NzIwYmU3Y2ZkZjUyZDRhNmI5ZjY1ZDcyYWNjYzQxMTc4ZWQwMmFiNTgwOTlhZWFlN2RjYTZjYWU2NDM1YmM3NTU5NDBmZjNlYTNlNzA1In1dfV0= FVPROV1-END

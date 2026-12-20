@@ -18,6 +18,8 @@ var selected:=false
 var muted:=false
 var ink:=Color.WHITE
 var texture: Texture2D
+var folder_preview:Array=[]
+var folder_target:=false
 var _body:=Tokens.body_font()
 var _label:=Tokens.emphasis_font()
 var _clock:=Tokens.heading_font()
@@ -88,7 +90,7 @@ func animate_touch(pressed: bool,reduce_motion: bool) -> void:
     _animation.tween_property(self,"scale",Vector2.ONE*(.957 if pressed else 1.0),.095 if pressed else .29).set_trans(Tween.TRANS_CUBIC if pressed else Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func update_time(now: Dictionary) -> void:
-    if app not in ["clock","calendar"]: return
+    if app not in ["clock","calendar","folder"]: return
     if app=="calendar" and current.get("day")==now.day and current.get("month")==now.month and current.get("year")==now.year:return
     current=now;queue_redraw()
 
@@ -100,6 +102,33 @@ static func month_length(year: int,month: int) -> int:
 static func first_weekday(year: int,month: int) -> int:
     var stamp:=Time.get_unix_time_from_datetime_dict({"year":year,"month":month,"day":1})
     return (int(Time.get_date_dict_from_unix_time(stamp).weekday)+6)%7
+
+# Cache by visible title, font size and actual available pixels. Long Linux
+# names should not reshape the entire string once per character, per reveal.
+var _fit_source:=""
+var _fit_extent:=Vector2i.ZERO
+var _fit_result:=""
+func _fit_caption(value:String,px:int,available:float) -> String:
+    var extent:=Vector2i(px,floori(available))
+    if value==_fit_source and extent==_fit_extent:return _fit_result
+    _fit_source=value
+    _fit_extent=extent
+    _fit_result=value
+    if _label.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>extent.y:
+        var lo:=0
+        var hi:=value.length()
+        while lo+1<hi:
+            var middle:=floori((lo+hi)*.5)
+            if _label.get_string_size(value.left(middle)+"…",HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>extent.y:hi=middle
+            else:lo=middle
+        _fit_result=value.left(lo)+"…"
+    return _fit_result
+
+func prepare_caption() -> void:
+    if size.x<3 or size.y<3 or span<=1 or app in ["clock","calendar","folder"] or not info.is_empty():return
+    var unit:=minf(dp,size.y/162.)
+    var pixels:=maxi(roundi(12*dp),roundi(16*unit))
+    _fit_caption(caption if app=="external" else Locale.text(caption),pixels,size.x-42*unit)
 
 func _text(s: String,font: Font,pt: float,at: Vector2,w: float,align: HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT,opacity:=1.0) -> void:
     var px:=maxi(7,roundi(pt))
@@ -196,7 +225,9 @@ func _draw() -> void:
     if size.x<3 or size.y<3: return
     var unit:=minf(dp,size.y/(90 if span==1 else 162))
     var center:=size*.5
-    if not edit and span>1 and not info.get("title","").is_empty():
+    if not folder_preview.is_empty():
+        _folder_grid(unit)
+    elif not edit and span>1 and not info.get("title","").is_empty():
         var margin:=16*unit
         var glyph:=26*unit
         if texture:draw_texture_rect(texture,Rect2(margin,margin,glyph,glyph),false,ink)
@@ -210,7 +241,7 @@ func _draw() -> void:
     elif app=="clock" and span==4 and not current.is_empty():
         _calendar()
     else:
-        var width:=size.y*(.54 if span==1 else .38)
+        var width:=size.y*(.54 if span==1 else (.50 if app=="external" and span==4 else .38))
         var rect:=Rect2((center-Vector2.ONE*.5*width-Vector2(0,unit*5 if span!=1 else 0)).round(),Vector2.ONE*roundf(width))
         if texture:
             if texture.get_width()!=texture.get_height():
@@ -229,9 +260,7 @@ func _draw() -> void:
             var name_text:=caption if app=="external" else Locale.text(caption)
             var budget:=size.x-42*unit
             var pixels:=maxi(roundi(12*dp),roundi(16*unit))
-            if _label.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>budget:
-                while not name_text.is_empty() and _label.get_string_size(name_text+"…",HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>budget: name_text=name_text.left(-1)
-                name_text+="…"
+            name_text=_fit_caption(name_text,pixels,budget)
             _text(name_text,_label,pixels,Vector2(19*unit,size.y-24*unit),budget)
     if countdown.x>0 and span!=4 and not edit:
         _progress_arc(center-Vector2(0,unit*5 if span!=1 else 0),size.y*(.35 if span==1 else .29),unit*3)
@@ -247,6 +276,16 @@ func _draw() -> void:
         var end:=Vector2(size.x-4.*unit,size.y-11.*unit)
         var active_light:=Color("77d3c0") if not _light else Color("195650")
         draw_line(end-Vector2(0,15.*unit),end,Color(active_light,.80),1.75*unit,true)
+    if folder_target:
+        var ring:=StyleBoxFlat.new()
+        ring.set_corner_radius_all(roundi(6*unit))
+        ring.set_border_width_all(maxi(2,roundi(2*unit)))
+        ring.bg_color=Color(.67,.9,1.,.18)
+        ring.border_color=Color(.86,.95,1.,.96)
+        draw_style_box(ring,Rect2(Vector2.ZERO,size).grow(-5*unit))
+        var plus:=Icons.symbol("add",roundi(36*unit))
+        draw_circle(center,22*unit,Color(.05,.08,.13,.86),true,-1,true)
+        draw_texture_rect(plus,Rect2(center-Vector2.ONE*18*unit,Vector2.ONE*36*unit),false)
     if edit:
         var edge:=StyleBoxFlat.new()
         edge.bg_color=Color(1,1,1,.08 if selected else 0)
@@ -258,6 +297,39 @@ func _draw() -> void:
             var badge:=Vector2(size.x-20*unit,20*unit)
             draw_circle(badge,12*unit,Color("087eff"),true,-1,true)
             draw_texture_rect(Icons.symbol("check"),Rect2(badge-Vector2.ONE*8*unit,Vector2.ONE*16*unit),false)
+
+func _folder_grid(unit:float) -> void:
+    var n:=folder_preview.size()
+    var cols:=2 if span==1 or n<=4 else (4 if span==4 else 3)
+    var rows:=2 if cols!=3 else 3
+    var pitch:=minf(size.x*.72/cols,size.y*.66/rows)
+    var origin:=(size-Vector2(cols,rows)*pitch)*.5-Vector2(0,unit*(1 if span==1 else 9))
+    for i in mini(cols*rows,n):
+        var glyph:Dictionary=folder_preview[i]
+        var at:=origin+Vector2(i%cols+.5,floori(float(i)/cols)+.5)*pitch
+        var frame:=Rect2(at-Vector2.ONE*pitch*.45,Vector2.ONE*pitch*.90)
+        var block:=StyleBoxFlat.new()
+        block.bg_color=Color(ink,.16 if glyph.get("live",false) else .075)
+        block.set_corner_radius_all(maxi(2,roundi(pitch*.063)))
+        draw_style_box(block,frame)
+        if glyph.get("clock",false) or glyph.get("calendar",false):
+            var value:Dictionary=current
+            var stamp:="%02d:%02d"%[value.hour,value.minute] if glyph.get("clock",false) else str(value.day)
+            _text(stamp,_label,pitch*(.26 if glyph.get("clock",false) else .40),at-Vector2(.45*pitch,0),pitch*.9,HORIZONTAL_ALIGNMENT_CENTER)
+        else:
+            var tex:Texture2D=glyph.icon
+            if tex!=null:
+                var extent:=tex.get_size()*(pitch*.60/maxf(tex.get_width(),tex.get_height()))
+                draw_texture_rect(tex,Rect2((at-extent*.5).round(),extent.round()),false,Color.WHITE if glyph.get("external",false) else ink)
+        if glyph.get("live",false):draw_line(frame.position+Vector2(0,frame.size.y),frame.end,Color(ink,.82),maxf(1.,unit))
+    if span>1:
+        var name_text:=caption
+        var margin:=13.*unit
+        var available:=size.x-2.*margin-30*unit
+        var pt:=maxi(9,roundi(16*unit))
+        name_text=_fit_caption(name_text,pt,available)
+        _text(name_text,_label,pt,Vector2(margin,size.y-21*unit),available)
+        _text(str(n),_body,14*unit,Vector2(size.x-margin-30*unit,size.y-21*unit),30*unit,HORIZONTAL_ALIGNMENT_RIGHT,.76)
 
 func _progress_line(left:float,y:float,length_px:float,unit:float) -> void:
     var end:=left+length_px*float(info.progress)*.01
@@ -272,4 +344,4 @@ func _progress_line(left:float,y:float,length_px:float,unit:float) -> void:
         var spot:=a.lerp(b,_spark)
         draw_line(Vector2(maxf(a.x,spot.x-12*unit),y),spot,Color(ink,sin(PI*_spark)),3*unit,true)
 
-# FVPROV1 14067 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI3ZDA0MGU2NDU4MWNmZmNlZWJmYTNlZmVlNWMxZTVhODM3OTJkNmMzNTY2YmQzZWE3ZTBiN2QyY2Q1YjIzNDBkIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2hvbWVfZmFjZS5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjRlM2U0NzY3MDA1NTJlYTg3ZWUyYWEwMzhlMmQ2YjA2ODFkZDQ3MWYzYWUyMmFjMDY2ZmNiYjgwMzY2ZGFjMWZlYTcwMzZmYWE1NzE0MWJjMmU3OWNmYTNmNjEyY2VmNDBjMDk1MzA2MTFjMGVmNzBjNmI3ZGMwZGI0ZTU2ZDA2In1dfV0= FVPROV1-END
+# FVPROV1 17714 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIxMjU2OGFkY2UyMmFlMDFmYWVlZGMxODlkZjJlYjk3MzkzMWZjNjVjNDI5MWIyZWM0MzYwOTMyNTNkMWU4NWExIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2hvbWVfZmFjZS5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjcyMjRiYTMzYmRmMjhhNjU0MWNlYmIzY2Y1YTFkOWRlNGI3M2JmNDA1OGExYmY1N2Y1YzExZWI2ZTdmMmUyNmJhYjk5OGM3NGI3MzI3ZTkxNDQ5NmY2MWM3ZmRlZDhmNzhmY2ZlY2UyZmFkOTcxMTM5NzUwZDFhNmE4MTVjYjBlIn1dfV0= FVPROV1-END

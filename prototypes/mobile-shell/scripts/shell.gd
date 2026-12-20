@@ -118,6 +118,12 @@ var home_semantics: Control
 var launch_card: LaunchCard
 var home_semantic_buttons: Array[Button]=[]
 var home_turns:Array[TileTurn]=[]
+const LiveFolders=preload("res://scripts/live_folders.gd")
+var live_folders:=LiveFolders.new()
+var folder_sheet:=preload("res://scripts/folder_sheet.gd").new()
+var folder_target:=-1
+var folder_since:=0
+const FOLDER_WAIT:=270
 var turn_owner:TileTurn
 var tile_calculation:=Calculation.new()
 var tile_calculator_id:=-1
@@ -288,6 +294,12 @@ var _pull_return:Tween
 const PerformanceFeed=preload("res://scripts/performance_feed.gd")
 var performance_feed:PerformanceFeed
 var handheld_ui:=OS.get_name() in ["Android","iOS"]
+var desktop_tiles:=false
+var output_profile:=""
+var sibling_owner:Callable
+
+func _live_tiles() -> bool:
+    return handheld_ui or desktop_tiles
 @onready var overview:=preload("res://scripts/phone_overview.gd").new()
 func _ready() -> void:
     if screen_power==null:screen_power=ScreenPowerController.new()
@@ -304,6 +316,10 @@ func _ready() -> void:
     if isolation:
         session.storage_path="user://verification-layout-%d.json" % OS.get_process_id()
         pref_path="user://verification-settings-%d.json" % OS.get_process_id()
+    if not output_profile.is_empty():
+        var suffix:="-"+output_profile.sha256_text().left(16)+".json"
+        session.storage_path=session.storage_path.get_basename()+suffix
+        pref_path=pref_path.get_basename()+suffix
     system_status.changed.connect(_queue_system_chrome_refresh)
     platform_session.changed.connect(_platform_session_changed)
     notifications.changed.connect(_notification_cache_changed)
@@ -351,8 +367,9 @@ func _ready() -> void:
     application_cleanup.changed.connect(_queue_application_cleanup_refresh)
     registry.changed.connect(_queue_catalogue_refresh)
     registry.sync_host(application_host)
-    if linux_views.start(preferences.get("home_tile_positions",{})):
+    if linux_views.start(LiveFolders.preferred_apps(preferences)):
         linux_views.icon_ready.connect(_linux_icon_ready)
+        linux_views.artwork_ready.connect(_queue_catalogue_refresh)
         linux_views.scan_finished.connect(_linux_scan_done)
         application_host.request_timeout_ms=14000
         linux_views.density=maxf(applied_gui_scale,1.0)
@@ -439,7 +456,7 @@ func _ui_live() -> bool:
 func _performance_visible() -> bool:
     if not _foreground_available() or quitting:return false
     if handheld_ui and not chrome_panel.is_empty():return true
-    if handheld_ui and session.mode==Model.HOME:return not library_open and not home_editing and not scene_owned and computer_scene.role!="client"
+    if _live_tiles() and session.mode==Model.HOME:return _node_live(home_semantics) and home_semantics.visible and not library_open and not home_editing and not scene_owned and computer_scene.role!="client"
     return session.mode in [Model.FULLSCREEN,Model.TILING] and session.windows.has(session.focused) and session.windows[session.focused].app=="performance"
 
 func _foreground_available() -> bool:
@@ -869,10 +886,14 @@ func _view_exiting(id: int,owner: WeakRef) -> void:
     if is_instance_valid(target): _cancel_retired_application(id,target)
     if not deployment.is_empty() and deployment.id==id: _cancel_deployment()
     window_retirement_depth-=1
+func _field_shaders() -> Dictionary:
+    return {}
+
 func _build_stage() -> void:
     environment=Environment.new()
     environment.background_mode=Environment.BG_SKY
     wallpaper=DynamicWallpaper.new(self)
+    wallpaper.native_fields=_field_shaders()
     var sky:=Sky.new()
     sky.radiance_size=Sky.RADIANCE_SIZE_32
     sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
@@ -900,7 +921,7 @@ func _build_home_tiles(entries: Array) -> void:
     var index:=0
     for metadata in entries:
         var tile: Node3D=tile_script.new();home_contents.add_child(tile)
-        var icon_id: String=metadata.app_id if metadata.kind=="builtin" else "external"
+        var icon_id: String=metadata.app_id if metadata.kind in ["builtin","folder"] else "external"
         tile.setup(icon_id,metadata.title,index,true)
         tile.rotation.y=base_tile_yaw
         tile.set_meta("app",metadata.key);tile.set_meta("application_key",metadata.key);tile.set_meta("index",index);tile.set_meta("available",metadata.available)
@@ -910,14 +931,15 @@ func _queue_catalogue_refresh() -> void:
     if catalogue_queued or not _ui_live(): return
     catalogue_queued=true;_refresh_catalogue.call_deferred()
 func _keep_home_contact() -> bool:
-    if not handheld_ui or session.mode!=Model.HOME or library_open or router==null or router.active_count()==0:return false
+    if desktop_tiles and session.mode==Model.HOME and router!=null and router.active_count()>0:return true
+    if not _live_tiles() or session.mode!=Model.HOME or library_open or router==null or router.active_count()==0:return false
     # An old .desktop press must never carry across a replacement digest.
     if home_press_index>=0 and home_press_index<tiles.size():
         return str(tiles[home_press_index].get_meta("app")).begins_with("builtin:")
     return not _library_active() and not _search_covering_home()
 
 func _hold_catalogue_layout() -> bool:
-    return handheld_ui and (_keep_home_contact() or home_editing or expanding_id>=0 or departure_tween!=null or not deployment.is_empty() or not page_motion.is_empty())
+    return _live_tiles() and (_keep_home_contact() or home_editing or folder_sheet.visible or expanding_id>=0 or departure_tween!=null or not deployment.is_empty() or not page_motion.is_empty())
 
 func _refresh_catalogue() -> void:
     catalogue_queued=false
@@ -926,8 +948,9 @@ func _refresh_catalogue() -> void:
     # defer rebuilding controls, so an admitted Down keeps its own Up.
     catalogue_waiting=_hold_catalogue_layout()
     if catalogue_waiting:return
+    var before:=live_folders.visible.duplicate(true)
     var entries:=_pinned_entries()
-    var different:=entries.size()!=tiles.size()
+    var different:=entries.size()!=tiles.size() or before!=live_folders.visible
     for index in range(mini(entries.size(),tiles.size())):
         if str(tiles[index].get_meta("app"))!=entries[index].key or tiles[index].title!=entries[index].title: different=true
         tiles[index].set_meta("available",entries[index].available)
@@ -964,6 +987,11 @@ func _build_interface() -> void:
     home_navigation.command.connect(_home_command)
     home_navigation.requested.connect(_library_launch)
     home_navigation.pin_requested.connect(_change_home_item)
+    ui.add_child(folder_sheet)
+    folder_sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    folder_sheet.opened.connect(_open_folder_member)
+    folder_sheet.edited.connect(_edit_folder)
+    folder_sheet.dismissed.connect(_folder_dismissed)
     launch_card=LaunchCard.new()
     ui.add_child(launch_card)
     launch_card.cancelled.connect(_cancel_opening)
@@ -1186,6 +1214,7 @@ func _sample_display_geometry(size: Vector2) -> bool:
     var effective:=GuiMetrics.ui_density(size,float(observation.get("dp_scale",density)),int(preferences.get("display_size",100)),handheld_ui and not observation.has("dp_scale"))
     var result:=display_insets.update(size,transform,safe,keyboard,{"mobile_safe_area":observation.get("mobile_safe_area",mobile),"keyboard_visible":visible,"dp_scale":effective,"edge_navigation":handheld_ui})
     if not result.valid: return false # Retain the last valid geometry.
+    _adapt_display_geometry(result)
     platform_display_geometry=result.duplicate(true)
     display_geometry=result
     _apply_gui_metrics(float(result.dp_scale))
@@ -1194,6 +1223,9 @@ func _sample_display_geometry(size: Vector2) -> bool:
     text_session.set_keyboard(result.keyboard_visible,result.keyboard_rect)
     _refresh_touch_keyboard()
     return true
+func _adapt_display_geometry(_geometry:Dictionary) -> void:
+    pass
+
 func set_platform_geometry(observation: Dictionary) -> bool:
     # Trusted local adapter/test boundary, never writable through chat or config.
     for key in observation:
@@ -1285,7 +1317,7 @@ func _session_changed() -> void:
                 view.settings_nav.preview.motion_allowed=allowed
                 if handheld_ui:view.settings_nav.glass_sample.motion_allowed=allowed
             if view.app_id=="performance":view.utility.bind(performance_feed)
-            if handheld_ui:
+            if _live_tiles():
                 view.tile_activity.changed.connect(_queue_system_chrome_refresh)
                 if view.app_id in ["converter","calendar"]:
                     for turn in home_turns:
@@ -1755,8 +1787,14 @@ func _discover_popups(node:Node) -> void:
     for child in node.get_children(true):
         if child is Popup:_index_popup(child)
         _discover_popups(child)
+static func _passive_tooltip(popup:Popup) -> bool:
+    # Godot creates a PopupPanel for native tooltips. It has no focus or
+    # pointer grab. It must not turn a pending click into a modal dismissal.
+    return popup is PopupPanel and popup.theme_type_variation==&"TooltipPanel" and popup.unfocusable and popup.mouse_passthrough and not popup.popup_window
+
 func _index_popup(child:Node) -> void:
     if not child is Popup or popup_bridges.has(child.get_instance_id()) or not is_instance_valid(popup_visuals):return
+    if _passive_tooltip(child):return
     popup_bridges[child.get_instance_id()]=weakref(child)
     child.window_input.connect(_popup_input.bind(child))
     child.tree_exiting.connect(_popup_bridge_removed.bind(child),CONNECT_ONE_SHOT)
@@ -1782,7 +1820,7 @@ func _has_visible_popup(node: Node) -> bool:
             if is_instance_valid(popup) and popup.visible and node.is_ancestor_of(popup):return true
         return false
     for child in node.get_children(true):
-        if child is Popup and child.visible: return true
+        if child is Popup and child.visible and not _passive_tooltip(child): return true
         if _has_visible_popup(child): return true
     return false
 func _hide_owned_popups(node: Node) -> void:
@@ -1843,7 +1881,7 @@ func _configure_router(pointer: Vector2 = Vector2(INF,INF)) -> void:
         "settings_results":results_id,"phone_navigation":phone,"up_threshold":54*dp if phone else 64.0,
         "phone_edges":handheld_ui,"phone_safe":display_geometry.get("system_safe_rect",Rect2()),
         "bottom_rect":bottom,"home_roi":home_roi,"home_editing":home_editing,"home_search":allow_search,
-        "home_turn":handheld_ui,"home_dp_scale":dp,"back_enabled":can_leave or session.mode!=Model.HOME,
+        "home_turn":_live_tiles(),"home_dp_scale":dp,"back_enabled":can_leave or session.mode!=Model.HOME,
         "back_home":can_leave,"back_rect":session.display_area(),"back_edge":edge,"back_threshold":back_distance,
         "back_axis_ratio":direction,"back_exclusions":exclusions,"back_mouse_preview":mouse_preview,
         "phone_shade":handheld_ui,"chrome_enabled":deployment.is_empty(),"chrome_open":not chrome_panel.is_empty(),
@@ -1954,6 +1992,7 @@ func _sync_text_input() -> void:
     var focused_view: Variant=views.get(session.focused)
     var owned: bool=_window_ui_live() and session.mode!=Model.HOME and _node_live(focused_view) and focused_view.visible and is_instance_valid(owner) and focused_view.is_ancestor_of(owner)
     if _library_active() and owner==home_navigation.search: owned=true
+    if folder_sheet.visible and owner==folder_sheet.title:owned=true
     if _side_open():owned=side_sheet.assistant.visible and owner==side_sheet.assistant.field
     if (owner is LineEdit or owner is TextEdit) and not InputMethod.NativeEdit.has_live_ancestry(owner): owned=false
     if (owner is LineEdit or owner is TextEdit) and owner.is_visible_in_tree() and owned:
@@ -2101,6 +2140,7 @@ func _merge_keyboard_geometry() -> void:
         var surface:Control=views[session.focused].external_surface
         if _node_live(surface) and surface.has_press_in_flight():return
     display_geometry=next
+    if folder_sheet.visible:folder_sheet.fit(next.available_rect,_folder_origin(folder_sheet.anchor))
     text_session.set_keyboard(next.get("keyboard_visible",false),next.get("keyboard_rect",Rect2()))
     if signature!=local_keyboard_signature:
         local_keyboard_signature=signature;keyboard_bases.clear();keyboard_focus_epoch=-1
@@ -2328,6 +2368,12 @@ func _route_input(event:InputEvent) -> void:
         # First native Down can renew the lease before the next frame.
         if not screen_power.is_screen_off():lock_screen.pause(false)
         lock_screen.handle(event)
+        return
+    if folder_sheet.visible:
+        frame_policy.note_activity(Time.get_ticks_msec())
+        if event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_BACK]:
+            _navigate_back()
+            get_viewport().set_input_as_handled()
         return
     if handheld_ui and _node_live(system_chrome) and system_chrome.exiting and (event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey) and event.pressed:
         # A new deliberate Down finishes the departing sheet immediately.
@@ -2626,6 +2672,9 @@ func _navigate_back(cancel_only_composition: bool=false) -> bool:
     if _locked():
         lock_screen.back()
         return true
+    if folder_sheet.visible:
+        folder_sheet.dismiss()
+        return true
     _hide_back_hint()
     if not deployment.is_empty():
         _cancel_input("back_launch");_cancel_deployment();return true
@@ -2701,7 +2750,11 @@ func _refresh_system_chrome() -> void:
     if handheld_ui:
         for view in _live_views():
             if view.app_id=="settings" and _node_live(view.settings_nav):view.settings_nav.sync_device(device_state)
-    system_chrome.refresh(tasks,local_notices,device_state,preferences,Time.get_datetime_dict_from_system())
+    # The desktop status strip owns the collapsed projection. A new device
+    # sequence may rebuild the entire controls tree. Do that only while the
+    # shade is open or being revealed. Both entry paths queue this refresh.
+    if not desktop_tiles or not chrome_panel.is_empty() or not chrome_preview.is_empty():
+        system_chrome.refresh(tasks,local_notices,device_state,preferences,Time.get_datetime_dict_from_system())
     var summary:=SystemChromeView.status_summary(device_state)
     var dp:=float(display_geometry.get("dp_scale",1.0))
     var compact:=session.viewport_size.x/dp<350.0 or home_editing or scene_owned
@@ -2781,6 +2834,7 @@ func _chrome_workspace() -> void:
     _show_running_windows()
 
 func _leave_home_navigation() -> void:
+    if folder_sheet.visible:folder_sheet.dismiss()
     if home_editing:_set_home_editing(false)
     if library_open or library_lift>=0 or not page_motion.is_empty():
         _show_library(false,false,0.0,true)
@@ -3042,14 +3096,15 @@ func _pin_keys() -> Array:
     var pins:Array=[]
     for tile in tiles:
         if _node_live(tile):pins.append(str(tile.get_meta("app")))
+    for identity in live_folders.records:
+        if not pins.has(identity):pins.append(identity)
+    for identity in LiveFolders.preferred_apps(preferences):
+        if not pins.has(identity):pins.append(identity)
     return pins
 
 func _scan_pins() -> Array:
-    var pins:=_pin_keys()
-    # Retain a deliberately placed entry across an uninstall / reinstall.
-    for key in preferences.get("home_tile_positions",{}):
-        if not pins.has(key):pins.append(key)
-    return pins
+    # Include dormant folder members as reinstall preferences.
+    return _pin_keys()
 
 func _linux_scan_done(ok:bool) -> void:
     if not _ui_live() or quitting:return
@@ -3078,7 +3133,7 @@ func _linux_icon_ready(key:String,texture:Texture2D) -> void:
     if not session.windows.is_empty():_queue_system_chrome_refresh()
     for n in mini(tiles.size(),home_semantic_buttons.size()):
         var tile:Node3D=tiles[n]
-        if tile.get_meta("app")==key:
+        if tile.get_meta("app")==key and tile.app_id!="folder":
             var face:Control=home_semantic_buttons[n].get_node_or_null("Face")
             if _node_live(face):face.bind(tile.app_id,tile.title,key,texture)
             return
@@ -3089,8 +3144,145 @@ func _tile_choices() -> Array:
     var result:Array=[]
     for tile in tiles:
         var key:String=tile.get_meta("app")
-        result.append({"key":key,"app_id":tile.app_id,"title":tile.title,"icon":linux_views.icons.get(key)})
+        result.append({"key":key,"app_id":tile.app_id,"title":tile.title,"icon":linux_views.icons.get(key),"span":home_tile_spans.get(key,2)})
     return result
+
+func _folder_items(anchor:String) -> Array:
+    var result:Array=[]
+    if not live_folders.visible.has(anchor):return result
+    var active:Dictionary={}
+    for item in session.windows.values():active[item.application_key]=true
+    for key in live_folders.visible[anchor].members:
+        var record:Dictionary=live_folders.records[key]
+        var ext:bool=record.kind=="external"
+        var icon:Texture2D=linux_views.icons.get(key) if ext else Icons.app(record.app_id,true)
+        var title:String=record.title if ext else Localization.text(record.title)
+        if icon==null:icon=Icons.symbol("workspace",64)
+        result.append({"title":title,"key":key,"icon":icon,"external":ext,"live":active.has(key),
+            "clock":key=="builtin:clock","calendar":key=="builtin:calendar"})
+    return result
+
+func _folder_label(anchor:String) -> String:
+    var name_text:String=live_folders.visible[anchor].title
+    if name_text in [live_folders.OTHER,live_folders.DEFAULT_NAME]:return Localization.text(name_text)
+    return name_text
+
+func _folder_at(point:Vector2) -> int:
+    if not _live_tiles() or not home_display_rect.has_point(point):return -1
+    for i in mini(tiles.size(),home_semantic_buttons.size()):
+        if i==home_drag.index:continue
+        var b:=home_semantic_buttons[i]
+        if not b.visible:continue
+        var rect:=b.get_global_rect()
+        # A short drop or a drop on the rim still uses the original grid move.
+        if rect.grow(-minf(rect.size.x,rect.size.y)*.18).has_point(point):return i
+    return -1
+
+func _folder_hover(index:int) -> void:
+    if folder_target!=index:
+        if folder_target>=0 and folder_target<home_semantic_buttons.size():
+            var old:Control=home_semantic_buttons[folder_target].get_node("Face")
+            old.folder_target=false
+            old.queue_redraw()
+        folder_target=index
+        folder_since=Time.get_ticks_msec()
+    if index<0 or index>=home_semantic_buttons.size() or Time.get_ticks_msec()-folder_since<FOLDER_WAIT:return
+    var hover:Control=home_semantic_buttons[index].get_node("Face")
+    if not hover.folder_target:
+        hover.folder_target=true
+        hover.queue_redraw()
+
+func _try_folder_drop() -> bool:
+    if folder_target<0 or folder_target>=tiles.size() or Time.get_ticks_msec()-folder_since<FOLDER_WAIT:
+        _folder_hover(-1)
+        return false
+    var to:String=tiles[folder_target].get_meta("app")
+    var next:=live_folders.join(home_drag.key,to)
+    _cancel_home_drag()
+    if next.is_empty():return true
+    if _write_folders(next):
+        _set_home_editing(false)
+        _present_folder(to)
+    return true
+
+func _write_folders(config:Dictionary) -> bool:
+    if config.is_empty() or not _foreground_available() or pref_restore_failed or quitting or _locked():return false
+    # PreferencesCodec validates all members and preserves unrelated fields.
+    # Nothing becomes visible before the same CAS as drag/resize succeeds.
+    var encoded:=PreferencesCodec.update_known(preference_document,{"home_folders":config})
+    if not encoded.ok:
+        _message("未能保存文件夹，已保留原布局。")
+        return false
+    var result:=_store_preferences(encoded.text)
+    pref_save_error=result.error
+    if result.error!=OK:
+        _message("未能保存文件夹，已保留原布局。")
+        return false
+    pref_dirty=false
+    pref_fingerprint=result.fingerprint
+    preference_document=encoded.document
+    preferences.merge(encoded.preferences,true)
+    _build_home_tiles(_pinned_entries())
+    _apply_preferences()
+    _repack_home(session.display_area())
+    _layout_home_edit_chrome()
+    _configure_router()
+    for view in _live_views():
+        if view.app_id=="settings":view.sync_settings(preferences)
+    return true
+
+func _folder_origin(anchor:String) -> Rect2:
+    for tile in tiles:
+        if tile.get_meta("app")==anchor:return _tile_hit_rect(tile)
+    return Rect2()
+
+func _present_folder(anchor:String,selected:="") -> void:
+    if not live_folders.visible.has(anchor) or session.mode!=Model.HOME or not _foreground_available() or home_editing or library_open or _locked():return
+    var origin:=_folder_origin(anchor)
+    if not origin.has_area():
+        for i in tiles.size():
+            if tiles[i].get_meta("app")==anchor:
+                home_offset=_reveal_offset(i)
+                _position_tiles()
+                origin=_folder_origin(anchor)
+                break
+    if not origin.has_area():return
+    _cancel_home_motion("folder_open")
+    _clear_home_press()
+    folder_sheet.present(anchor,_folder_label(anchor),_folder_items(anchor),origin,session.display_area(),
+        float(display_geometry.get("dp_scale",1.0)),preferences,selected)
+
+func _folder_dismissed() -> void:
+    if not _window_ui_live():return
+    _sync_text_input()
+    _configure_router()
+
+func _edit_folder(operation:String,value:String) -> void:
+    if not folder_sheet.visible or not _foreground_available() or session.mode!=Model.HOME or _locked():return
+    var anchor:=folder_sheet.anchor
+    if not live_folders.visible.has(anchor):return
+    var old:Array=live_folders.visible[anchor].members
+    var next:=live_folders.change(anchor,operation,value)
+    if not _write_folders(next):return
+    for candidate in live_folders.visible:
+        if not old.has(candidate):continue
+        var focus:=value if operation in ["earlier","later"] else ""
+        _present_folder(candidate,focus)
+        return
+    folder_sheet.dismiss(false)
+
+func _open_folder_member(key:String,origin:Rect2) -> void:
+    if not folder_sheet.visible or not _foreground_available() or session.mode!=Model.HOME or _locked():return
+    var group:Dictionary=live_folders.visible.get(folder_sheet.anchor,{})
+    if not group.get("members",[]).has(key) or not _library_select(key):return
+    folder_sheet.dismiss(false)
+    _launch(-1,false,key,origin)
+
+func _home_app_limit() -> int:
+    return HomeTileDefaults.INITIAL_DESKTOP_APPS
+
+func _home_rows(_usable:Rect2,_dp:float,preferred:int) -> int:
+    return preferred
 
 func _pinned_entries() -> Array:
     var entries:=registry.entries()
@@ -3099,7 +3291,7 @@ func _pinned_entries() -> Array:
         entries=entries.filter(func(entry):return entry.backend_id!=linux_views.BACKEND)
     var listing:=entries.duplicate()
     if live and linux_views.index.complete:listing.append_array(linux_views.index.library())
-    var hidden:=HomeTileDefaults.hidden(listing,preferences)
+    var hidden:=HomeTileDefaults.hidden(listing,preferences,_home_app_limit())
     if _node_live(home_navigation):
         home_navigation.set_reload(live,live and linux_views.scanning())
         home_navigation.set_entries(listing,hidden)
@@ -3109,7 +3301,8 @@ func _pinned_entries() -> Array:
             if item.kind=="external" and item.backend_id==linux_views.BACKEND and not hidden.has(item.key):
                 var entry:=registry.resolve(item.key)
                 if not entry.is_empty():entries.append(entry)
-    return entries.filter(func(entry): return not hidden.has(entry.key))
+    var pinned:=entries.filter(func(entry): return not hidden.has(entry.key))
+    return live_folders.project(pinned,preferences,linux_views.icons,linux_views.artwork_complete,live and desktop_tiles)
 
 func _layout_home_navigation() -> void:
     if not _node_live(home_navigation) or display_geometry.is_empty(): return
@@ -3279,6 +3472,9 @@ func _change_home_item(identity: String,resize: bool=false) -> void:
     if identity.is_empty() or not _foreground_available() or session.mode!=Model.HOME or not deployment.is_empty() or not chrome_panel.is_empty() or not home_drag.is_empty(): return
     if not home_editing and not _library_active(): return
     if resize and not home_editing: return
+    if home_editing and not resize and live_folders.visible.has(identity):
+        _write_folders(live_folders.change(identity,"dissolve"))
+        return
     if _library_active() and not _library_select(identity):return
     var proposed: int={1:2,2:4,4:1}.get(int(home_tile_spans.get(identity,2)),2) if resize else 0
     _apply_home_change(identity,proposed)
@@ -3292,7 +3488,7 @@ func _apply_home_change(identity: String,proposed: int) -> void:
     var catalog:=registry.entries()
     if application_host.backend==linux_views and linux_views.index.complete:
         catalog=catalog.filter(func(entry):return entry.backend_id!=linux_views.BACKEND or linux_views.index.hashes.has(entry.app_ref))
-    var hidden:=HomeTileDefaults.hidden(catalog,preferences)
+    var hidden:=HomeTileDefaults.hidden(catalog,preferences,_home_app_limit())
     var explicitly_hidden: Array=preferences.get("home_unpinned",[]).duplicate()
     var anchors: Dictionary=preferences.get("home_tile_positions",{}).duplicate(true)
     var sizes:=HomeTileDefaults.sizes_for_layout_save(preferences,home_tile_spans)
@@ -3317,15 +3513,19 @@ func _apply_home_change(identity: String,proposed: int) -> void:
         hidden.append(identity);explicitly_hidden.append(identity);anchors.erase(identity)
     # Compute reflow before writing. The previous stored layout remains intact
     # on conflict, failure or an invalid placement, including unknown identities.
+    var change:=live_folders.include_in_layout({"home_unpinned":explicitly_hidden,"home_tile_sizes":sizes,"home_tile_positions":anchors})
+    var pending:=preferences.duplicate()
+    pending.merge(change,true)
     var entries: Array=[]
-    for entry in catalog:
-        if entry.key not in hidden: entries.append({"key":entry.key,"span":sizes.get(entry.key,2)})
+    var next_entries:=catalog.filter(func(entry):return not hidden.has(entry.key))
+    for entry in LiveFolders.new().project(next_entries,pending,{},false,false):
+        entries.append({"key":entry.key,"span":sizes.get(entry.key,2)})
     var check:=HomeGrid.new()
     var scale_dp:=float(display_geometry.get("dp_scale",1.0))
     if not check.configure(entries,session.display_area(),scale_dp,anchors,false,home_grid.rows):
         _message("这里没有足够的格子。");return
     for item in check.slots: anchors[item.key]={"column":item.column,"row":item.row}
-    var encoded:=PreferencesCodec.update_known(preference_document,{"home_unpinned":explicitly_hidden,"home_tile_sizes":sizes,"home_tile_positions":anchors})
+    var encoded:=PreferencesCodec.update_known(preference_document,change)
     if not encoded.ok: _message("布局资料超出限制。");return
     var result:=_store_preferences(encoded.text)
     pref_save_error=result.error
@@ -3344,6 +3544,9 @@ func _apply_home_change(identity: String,proposed: int) -> void:
         if view.app_id=="settings": view.sync_settings(preferences)
     if tiles.is_empty() and home_editing: _set_home_editing(false);_show_library(true)
 
+func _configure_home_grid(entries:Array, usable:Rect2, dp:float, anchors:Dictionary, preferred:int) -> bool:
+    return home_grid.configure(entries,usable,dp,anchors,true,preferred)
+
 func _repack_home(area: Rect2) -> void:
     _cancel_home_motion("home_repack")
     var dp:=float(display_geometry.get("dp_scale",1.0))
@@ -3359,11 +3562,11 @@ func _repack_home(area: Rect2) -> void:
     # Allow only the existing side padding as tolerance for a near fit.
     var pitch_for_rows:=maxf(HomeGrid.MIN_CELL_DP*dp,(usable.size.x-2*pad.x)*.25)
     var fit:=2*floori(usable.size.y/(2*pitch_for_rows))
-    var preferred:=2 if folded else clampi(fit,6,HomeGrid.MAX_ROWS)
+    var preferred:=_home_rows(usable,dp,2 if folded else clampi(fit,6,HomeGrid.MAX_ROWS))
     var anchors:=HomeTileDefaults.positions(preferences,folded,preferred)
     for entry in entries:
         if anchors.has(entry.key): preferred=maxi(preferred,int(anchors[entry.key].row)+mini(entry.span,2))
-    if not home_grid.configure(entries,usable,dp,anchors,true,preferred): return
+    if not _configure_home_grid(entries,usable,dp,anchors,preferred): return
     # Square pitch is bounded by both axes. Wide tiles share two rows and the
     # same elevation, so a 4×2 lens never stretches a square's lettering.
     var landscape:=usable.size.x>usable.size.y
@@ -3593,12 +3796,17 @@ func _rebuild_home_semantics() -> void:
         button.add_child(face)
         var key:String=tile.get_meta("app")
         face.bind(tile.app_id,tile.title,key,linux_views.icons.get(key))
-        if handheld_ui:
+        if tile.app_id=="folder":
+            face.caption=_folder_label(key)
+            face.folder_preview=_folder_items(key)
+            button.accessibility_name=face.caption
+        if _live_tiles():
             var flip:=TileTurn.new()
             button.add_child(flip)
             flip.bind(tile,face,performance_feed)
             home_turns.append(flip)
             button.accessibility_description=Localization.text("轻触打开，上下划翻面，长按编辑。从底部中央两侧上划搜索。")
+            if desktop_tiles:button.accessibility_description=Localization.text("单击打开，上下滚轮翻面，Shift 加滚轮横向滚动。")
         button.focus_entered.connect(_home_keyboard_focus.bind(index))
         button.pressed.connect(func():
             if _foreground_available() and session.mode==Model.HOME and deployment.is_empty() and not home_editing: _launch(index))
@@ -3607,7 +3815,7 @@ func _rebuild_home_semantics() -> void:
     _tile_programs()
 
 func _tile_programs() -> void:
-    if not handheld_ui or home_turns.is_empty() or not _node_live(home_semantics):return
+    if not _live_tiles() or home_turns.is_empty() or not _node_live(home_semantics):return
     var owners:Dictionary={}
     for id in session.windows:
         if _view_live(id):
@@ -3622,6 +3830,12 @@ func _tile_programs() -> void:
         var panel:TileTurn=home_turns[index]
         if not _node_live(panel) or not _node_live(panel.solid):continue
         var key:String=panel.solid.get_meta("app")
+        if panel.solid.app_id=="folder":
+            var items:=_folder_items(key)
+            if panel.front.folder_preview!=items:
+                panel.front.folder_preview=items
+                panel.front.queue_redraw()
+            continue
         var source:Control=owners.get(key)
         var fields:Dictionary={}
         var clock:Control
@@ -3642,11 +3856,14 @@ func _end_tile_turn() -> void:
 
 func _tile_gesture(action:Dictionary,ticket:Dictionary) -> void:
     var index:int=action.get("id",-1)
-    if not handheld_ui or home_manipulation.snapshot().ticket!=ticket:return
+    if not _live_tiles() or home_manipulation.snapshot().ticket!=ticket:return
     if index<0 or index>=home_turns.size() or not _node_live(home_turns[index]) or home_editing or library_open or not page_motion.is_empty() or not chrome_panel.is_empty():
         _cancel_home_motion("tile_unavailable")
         return
     _clear_home_press(ticket)
+    if tiles[index].app_id=="folder":
+        home_manipulation.cancel("folder")
+        return
     turn_owner=home_turns[index]
     if action.kind=="home_turn_pull":
         turn_owner.drag(action.travel)
@@ -3655,8 +3872,11 @@ func _tile_gesture(action:Dictionary,ticket:Dictionary) -> void:
     turn_owner=null
     home_manipulation.cancel("tile_turn")
     home_velocity=0.0
-    target.complete(action.travel,action.commit)
-    if action.commit and target.back:
+    _turn_tile(index,target,action.travel,action.commit)
+
+func _turn_tile(index:int,target:TileTurn,travel:float,commit:bool) -> void:
+    target.complete(travel,commit)
+    if commit and target.back:
         # On a clipped 4×2 tile the live controls can be outside the display.
         # Reveal just the missing columns using the existing page spring.
         var destination:=_reveal_offset(index)
@@ -3668,7 +3888,7 @@ func _tile_gesture(action:Dictionary,ticket:Dictionary) -> void:
 
 func _program_tap(action:Dictionary) -> bool:
     var index:int=action.get("id",-1)
-    if not handheld_ui or index<0 or index>=home_turns.size() or not action.has("position"):return false
+    if not _live_tiles() or index<0 or index>=home_turns.size() or not action.has("position"):return false
     if not _foreground_available() or session.mode!=Model.HOME or home_editing or not chrome_panel.is_empty() or not deployment.is_empty() or scene_owned or computer_scene.role=="client" or _has_visible_popup(get_tree().root):return true
     var panel:=home_turns[index]
     if index>=tiles.size() or not _node_live(panel) or not _node_live(panel.solid) or panel.solid!=tiles[index] or not panel.get_parent().is_visible_in_tree():return true
@@ -3682,18 +3902,33 @@ func _layout_home_semantics(update_motion:bool=false) -> void:
     var dp:=float(display_geometry.get("dp_scale",1.0))
     var clock_visible:=false
     var motion:=Vector2.ZERO if preferences.reduce_motion else Vector2(-home_velocity,0)
+    # On a desktop, crossing each column used to hide and re-create several
+    # canvas draw lists in a single frame. Keep full-size faces under one
+    # scissor, retaining the clipped hit test and the separate edit projection.
+    var strip:=desktop_tiles and not home_editing and home_drag.is_empty()
+    if desktop_tiles:
+        home_semantics.position=home_display_rect.position if strip else Vector2.ZERO
+        home_semantics.size=home_display_rect.size if strip else session.viewport_size
+        home_semantics.clip_contents=strip
     for index in range(mini(tiles.size(),home_semantic_buttons.size())):
         var button:=home_semantic_buttons[index]
-        var rect:=_tile_hit_rect(tiles[index]).intersection(home_display_rect)
-        button.position=rect.position;button.size=rect.size.max(Vector2.ONE)
-        button.visible=rect.has_area() and tiles[index].visible
-        if update_motion:tiles[index].set_motion(motion,button.visible and home_semantics.visible)
-        if not button.visible: continue
         var tile: Node3D=tiles[index]
+        var rect:=Rect2() if strip else _tile_hit_rect(tile)
+        button.visible=tile.visible and (strip or rect.has_area())
+        if not button.visible:
+            if update_motion:tile.set_motion(motion,false)
+            continue
         var face: Control=button.get_node("Face")
         var top_left:=camera.unproject_position(tile.to_global(Vector3(-.775,.775,.775)))
-        var bottom_right:=camera.unproject_position(tile.to_global(Vector3(.775,-.775,.775)))
-        face.position=top_left-button.position;face.size=bottom_right-top_left
+        var extent:=camera.unproject_position(tile.to_global(Vector3(.775,-.775,.775)))-top_left
+        if strip:
+            extent=extent.snapped(Vector2.ONE*.01)
+            rect=Rect2(top_left,extent)
+        button.position=rect.position-home_semantics.position
+        button.size=rect.size.max(Vector2.ONE)
+        face.position=top_left-rect.position
+        face.size=extent
+        if update_motion:tile.set_motion(motion,home_semantics.visible and rect.intersects(home_display_rect))
         var key:=str(tile.get_meta("app"))
         face.sync(int(tile.get_meta("home_span",2)),dp,running.has(key),home_editing,key==home_selection,bool(tile.get_meta("available",false)),tile.wants_dark_ink(preferences.dark))
         button.z_index=1 if index==home_drag.get("index",-1) else 0
@@ -3703,6 +3938,9 @@ func _layout_home_semantics(update_motion:bool=false) -> void:
             # The numerals live on the left half. Keep time readable in the
             # status bar as soon as that part scrolls out of view.
             clock_visible=home_display_rect.encloses(Rect2(top_left+face.size*.045,face.size*Vector2(.46,.85)))
+    if folder_sheet.visible:
+        if session.mode!=Model.HOME or library_open or scene_owned:folder_sheet.dismiss(false)
+        else:folder_sheet.fit(display_geometry.get("available_rect",session.display_area()),_folder_origin(folder_sheet.anchor))
     if live_clock_on_screen!=clock_visible:
         live_clock_on_screen=clock_visible
         _refresh_status_title()
@@ -3790,7 +4028,7 @@ func _save_home_positions(proposed: Dictionary) -> bool:
     if not _foreground_available() or pref_restore_failed: _message("布局未保存，请先检查资料状态。");return false
     var positions: Dictionary=preferences.get("home_tile_positions",{}).duplicate(true);positions.merge(proposed,true)
     var sizes:=HomeTileDefaults.sizes_for_layout_save(preferences,home_tile_spans)
-    var encoded:=PreferencesCodec.update_known(preference_document,{"home_tile_positions":positions,"home_tile_sizes":sizes})
+    var encoded:=PreferencesCodec.update_known(preference_document,live_folders.include_in_layout({"home_tile_positions":positions,"home_tile_sizes":sizes}))
     if not encoded.ok: _message("布局资料超出限制。");return false
     var saved:=_store_preferences(encoded.text);pref_save_error=saved.error
     if saved.error!=OK: _message("布局未保存：资料已改变或存储暂不可用。");return false
@@ -3838,6 +4076,7 @@ func _move_home_drag(action: Dictionary) -> void:
     var point: Variant=action.get("position")
     if tile==null or not point is Vector2 or not point.is_finite(): _cancel_home_drag();return
     home_drag.last=point
+    _folder_hover(_folder_at(point))
     var world:=_home_point(point,float(home_drag.front))
     if not world.is_finite(): _cancel_home_drag();return
     var center: Vector3=world-home_drag.grab
@@ -3855,6 +4094,7 @@ func _drop_home_drag(action: Dictionary) -> void:
     if not _home_drag_matches(action): return
     _move_home_drag(action)
     if home_drag.is_empty(): return
+    if _try_folder_drop():return
     var proposal: Dictionary=home_drag.get("proposal",{})
     var cell: Vector2i=home_drag.get("cell",Vector2i(-1,-1))
     if not proposal.get("ok",false):
@@ -3866,7 +4106,7 @@ func _drop_home_drag(action: Dictionary) -> void:
     var positions: Dictionary=preferences.get("home_tile_positions",{}).duplicate(true)
     positions.merge(proposal.positions,true)
     var sizes:=HomeTileDefaults.sizes_for_layout_save(preferences,home_tile_spans)
-    var encoded:=PreferencesCodec.update_known(preference_document,{"home_tile_positions":positions,"home_tile_sizes":sizes})
+    var encoded:=PreferencesCodec.update_known(preference_document,live_folders.include_in_layout({"home_tile_positions":positions,"home_tile_sizes":sizes}))
     if not encoded.ok:
         _cancel_home_drag();_message("布局资料超出限制，本次移动未保存。");return
     var saved:=_store_preferences(encoded.text)
@@ -3878,6 +4118,7 @@ func _drop_home_drag(action: Dictionary) -> void:
     if _home_drag_tile()!=null: _home_drag_tile().set_lifted(false)
     home_drag.clear();_repack_home(session.display_area());_layout_home_edit_chrome()
 func _cancel_home_drag() -> void:
+    _folder_hover(-1)
     if home_drag.is_empty(): return
     if _home_drag_tile()!=null: _home_drag_tile().set_lifted(false)
     home_drag.clear()
@@ -3887,6 +4128,7 @@ func _cancel_home_drag() -> void:
 func _home_drag_edge_pan(delta: float) -> void:
     if home_drag.is_empty(): return
     var point: Vector2=home_drag.last
+    _folder_hover(folder_target)
     var band:=24.0*float(display_geometry.get("dp_scale",1.0))
     var direction:=-1.0 if point.x<home_display_rect.position.x+band else (1.0 if point.x>home_display_rect.end.x-band else 0.0)
     if direction==0: return
@@ -3926,6 +4168,10 @@ func _launch(index: int,new_instance: bool=false,library_key: String="",origin: 
     if not deployment.is_empty() or not _foreground_available(): return
     if library_key.is_empty() and (index<0 or index>=tiles.size()): return
     var application_key:=str(tiles[index].get_meta("app")) if library_key.is_empty() else library_key
+    if library_key.is_empty() and tiles[index].app_id=="folder":
+        _present_folder(application_key)
+        return
+    if sibling_owner.is_valid() and not new_instance and sibling_owner.call(application_key):return
     var metadata: Dictionary=registry.resolve(application_key)
     if metadata.get("kind","")=="external":
         var already_present:=false
@@ -3968,6 +4214,11 @@ func _launch(index: int,new_instance: bool=false,library_key: String="",origin: 
         elif not deployment.is_empty() and not deployment.host_ready and _node_live(launch_card):
             launch_card.present(session.display_area(),maxf(1.0,applied_gui_scale),preferences,application_key,metadata.get("title",""),linux_views.icons.get(application_key))
     _finish_deployment()
+# A separate native desktop output may be visible while its sibling owns
+# input. This hook is used by the wallpaper only, never by clients or IME.
+func _sibling_backdrop() -> bool:
+    return false
+
 func _mapped_kiosk_start(context:Dictionary) -> bool:
     # A touch-only kiosk can be visible before wl_keyboard.enter. The lock
     # cover, wallpaper and side controls may appear in this initial interval.
@@ -4011,7 +4262,8 @@ func _process(delta: float) -> void:
         frame_policy.note_activity(Time.get_ticks_msec())
     var budget:=frame_policy.snapshot()
     var kiosk_start:=_visible_kiosk_start(context)
-    var field_visible:bool=not _locked() and (wallpaper==null or not DynamicWallpaper.simulated(wallpaper.kind) or
+    var exposed_desk:=desktop_tiles and session.mode==Model.TILING and chrome_panel.is_empty() and not screen_power.is_screen_off()
+    var field_visible:bool=not _locked() and (wallpaper==null or not DynamicWallpaper.simulated(wallpaper.kind) or exposed_desk or
         (session.mode==Model.HOME and chrome_panel.is_empty() and (not library_open or not page_motion.is_empty())
         and not screen_power.is_screen_off()))
     # At 60 Hz an extra idle timer alternated 14 and 21 ms illumination
@@ -4022,21 +4274,29 @@ func _process(delta: float) -> void:
         and not context.get("attached",false) and context.get("display_on",true)
         and (kiosk_start or _foreground_available()) and _native_wayland_touch_activation_available()
         and get_viewport()==get_tree().root)
-    idle_render_scheduler.update({"state":"foreground_active"} if live_home else budget)
+    # The desktop has no handset-only input lease. Its visible wallpaper
+    # follows presents as well, including the gaps between live windows.
+    # A suspended, covered, reduced-motion or host-budgeted surface opts out.
+    var sibling_sky:bool=desktop_tiles and field_visible and not _foreground_available() and not context.get("attached",false) and _sibling_backdrop()
+    var live_desktop:bool=(desktop_tiles and field_visible and (session.mode==Model.HOME or exposed_desk)
+        and not library_open and chrome_panel.is_empty() and not quitting and not scene_displayed
+        and not screen_power.is_screen_off() and not preferences.reduce_motion and preferences.quality=="high"
+        and not context.get("attached",false) and context.get("display_on",true) and (_foreground_available() or sibling_sky))
+    idle_render_scheduler.update({"state":"foreground_active"} if live_home or live_desktop else budget)
     if wallpaper!=null:
         # Only the decorative background samples at the idle budget. Real
         # application updates still dirty the renderer and remain unrestricted.
         if kiosk_start and application_host.backend==linux_views:
             linux_views.poll_discovery()
         var sample_interval:=1.0/float(budget.target_fps) if budget.get("state","")=="foreground_idle" else 0.0
-        if live_home:sample_interval=0.0
+        if live_home or live_desktop:sample_interval=0.0
         elif handheld_ui and session.mode==Model.HOME and (sample_interval>0 or kiosk_start) and chrome_panel.is_empty() and not context.get("attached",false):
             # A narrow moving specular band aliases at the generic idle rate.
             # Only animate the visible start surface, never a suspended task.
             sample_interval=1.0/(60.0 if preferences.quality=="high" else 30.0)
         var previous_sample: float=wallpaper.illumination
         # A settings preview owns its own field while Home is covered.
-        var exposed:=field_visible and (_foreground_available() or kiosk_start) and not quitting and not scene_displayed and bool(context.get("display_on",true))
+        var exposed:=field_visible and (_foreground_available() or kiosk_start or sibling_sky) and not quitting and not scene_displayed and bool(context.get("display_on",true))
         wallpaper.advance(delta,exposed,bool(preferences.get("reduce_motion",false)),sample_interval)
         if previous_sample!=wallpaper.illumination and session.mode==Model.HOME: _light_home(wallpaper.illumination)
     if not budget.get("animations_allowed",true):
@@ -5044,4 +5304,4 @@ func _exit_tree() -> void:
     if isolation:
         for path in [session.storage_path,pref_path,"user://verification-notes-%d.txt" % OS.get_process_id(),"user://verification-chat-draft-%d.txt" % OS.get_process_id()]: DirAccess.remove_absolute(path)
 
-# FVPROV1 304791 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIxZGViNTYzMWM0MjA4Y2M1YzAyM2IxZTBjMjc3MWMyNWI0NjBmOTEzMzQ4YzIyZjU3OGEwYzJiMWYxNDU1N2EzIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTY6MDY6MTNaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NoZWxsLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiNmI2YjhlZDE1M2NiMWFlYzUyZDM3NzBmOGM3ZjE1ZjQ0Y2QyYWQyZDdlOThjYjMwYmIwMjllZGM5M2JkYjgwNTU1MDE1NzMyOTMwMDJmMzI4NDRiM2QxMmZjNmQ1ZGM0NGM1Nzg1NmZiNDlmNmIzYzExYTBmN2MxYzA4YjVjMGYifV19XQ== FVPROV1-END
+# FVPROV1 317909 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI3YmQ0YWY5MDA0Mjc1NGFiZTI4MTcwZWVlZjUyNWUzYjdjNzk2NGU1YjdiNmE2MjBiODQ3MzYyMjQ1MGQwOTA2IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NoZWxsLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiMDE5YmI4ODI5YzdjZGY1YzRlNzI5MTMwZmEwNmYyMjdjNzgzNWIyOGYwODg0YzliZmY4NDY1MmZkODhkZjdiNGQwZWMyNzM5MTYyMDQwZDRjMjkwNDlkMjgxZjhmYmE0OTI4YTllZTA4MDFjNjBjNjYyY2Y1NmE1MDFiYWZkMGUifV19XQ== FVPROV1-END

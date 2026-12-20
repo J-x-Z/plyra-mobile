@@ -13,7 +13,7 @@ const Light=preload("res://scripts/phone_feedback.gd")
 const GROUPS:=[
     ["personal",["appearance","wallpaper","tiles","quick_panel"]],
     ["device",["network","sound","input","power"]],
-    ["data",["apps","storage"]]
+    ["data",["apps","storage","about"]]
 ]
 const EXTRA:=[
     ["network","Wi-Fi","wifi"],
@@ -45,6 +45,7 @@ var _switches:Dictionary={}
 var _details_root:Control
 var _shown_percent:=100
 const TERMS:={
+    "about":"关于 署名 作者 开源 许可 版本 软件 系统 开发 artist author credits version license about J-x-Z",
     "quick_panel":"编辑 快捷 面板 下拉 控制中心 通知 快捷键 快捷设置 快捷按钮 quick settings panel controls buttons edit",
     "network":"无线网络 wlan wifi wi-fi wireless saved network",
     "sound":"音频 静音 音量 扬声器 耳机 点按音效 触摸 sound mute speaker volume audio output tap",
@@ -614,6 +615,7 @@ func sync(dp:float,prefs:Dictionary) -> void:
     var language:="English" if str(prefs.get("locale","zh_CN")).begins_with("en") else "简体中文"
     _describe("input",language+"  ·  "+Local.text("中英文键盘" if prefs.get("keyboard_mode","local")=="local" else "系统键盘"))
     _describe("storage",Local.text("保存状态和资料恢复"))
+    _describe("about",Local.text("版本、署名与许可"))
     var wall:=Wallpapers.displayed(prefs.get("wallpaper","silk"))
     var count:int=prefs.get("veil_qubits",Wallpapers.Field.MIN_QUBITS)
     _describe("wallpaper",Local.text(WALLS[wall]+" · %d 量子比特")%count if Wallpapers.is_field(wall) else Local.text(WALLS.get(wall,"照片")))
@@ -836,4 +838,4 @@ func sync_device(status:Dictionary) -> void:
     shortcuts.volume.disabled=not sound
     if rows_changed or not search.text.is_empty():_filter(search.text)
 
-# FVPROV1 39246 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJjYjc4M2M2NTY4NDEzYWQ3YjE2ZDNkODZjMmEyOGMxM2U5ZTRjZWZmNTdiMWNiNGQ5MDg4NTA3YzA0MmZkNjg1IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTY6MDY6MTNaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3Bob25lX3NldHRpbmdzLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiYTExODAxOGM5NjY1NzM3M2UyNzJiM2ZmYjY2MmM4NzFjYjE1NGZiOTRkMGJjODcxNWVhMTMxM2RiNDU1NzQxMTVhYWMwZmVhOTNjY2RmODNkMDJkYzYxZTA2NGU4MTkxZmUwMmZiODgwMjAyYmNhYTVlYWM2NWJmZjI1NGRkMGMifV19XQ== FVPROV1-END
+# FVPROV1 39444 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI0NDMxNmMwYTFmOWViMTIzNjUyMzMwMTBhZDhlNGNiNzFiNzE1NDEyYTc2Y2M2YmNjYjAzOTkxMjdlZmFlMDc4IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3Bob25lX3NldHRpbmdzLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiY2I0ZWFiOTNkZTQ5NTY1NTlhYzZiOWFmZmQ1MzRiNDMxZTYxOWI2MWUxZThhZTUwNjQyM2U5ZWZhY2RkYTRmZTBjNjM1MWY5NWRiOTMxNzBmMGM2N2MwMjMxNDRiZWYwMWIzZjg2NjEzODg0MWU5NGI0Y2NkZTI5NDJlY2Y0MGIifV19XQ== FVPROV1-END
