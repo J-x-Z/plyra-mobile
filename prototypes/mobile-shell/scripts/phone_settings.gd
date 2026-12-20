@@ -160,7 +160,7 @@ func _wallpapers(dp:float) -> void:
     Metrics.constant(grid,"h_separation",12,dp)
     Metrics.constant(grid,"v_separation",12,dp)
     root.add_child(grid)
-    root.move_child(grid,0)
+    if collections==null:root.move_child(grid,0)
     for key in covers:
         var card:Dictionary=covers[key]
         if Wallpapers.is_field(key):
@@ -259,8 +259,8 @@ func _fit_wallpapers() -> void:
     if not is_instance_valid(_dock) or _dock.size.y<=0 or covers.is_empty():return
     # Include the preview and photo actions above the fold on short phones.
     # Keep the tiles usable and the container scrollable in landscape.
-    var rows:=3. if covers.has("veil") else 2.
-    var height:=floorf(clampf((_dock.size.y/_dp-166.)/rows,105.,165.))
+    var rows:=3. if covers.has("veil") or collections!=null else 2.
+    var height:=floorf(clampf((_dock.size.y/_dp-(222. if collections!=null else 166.))/rows,105.,165.))
     for entry in covers.values():
         Metrics.minimum(entry.action,Vector2(0,height),_dp)
 
@@ -492,7 +492,12 @@ func _filter(query:String) -> void:
             var matches:bool=_available[key] or key=="sound"
             if matches and not words.is_empty():
                 var terms:String=(Local.text(row.heading.text)+" "+row.detail.text+" "+TERMS[key]).to_lower()
-                if key=="wallpaper" and covers.has("veil"):terms+=" 岚光 墨潮 量子模拟 veil ink quantum aetherlang"
+                if key=="wallpaper":
+                    if covers.has("veil"):terms+=" 岚光 墨潮 量子模拟 veil ink quantum aetherlang"
+                    if collections!=null:
+                        terms+=" aether veil aetherveil"
+                        for name_key in covers:
+                            terms+=" "+WALLS[name_key]+" "+Local.text(WALLS[name_key]).to_lower()
                 for word in words:
                     if not terms.contains(word):
                         matches=false
@@ -611,7 +616,7 @@ func sync(dp:float,prefs:Dictionary) -> void:
     if _poster.visible and poster_style!=_poster.get_meta("poster_style",[]):
         _poster.set_meta("poster_style",poster_style)
         Metrics.minimum(_poster,Vector2(60,38),dp)
-        _poster.material.set_shader_parameter("panel",float(WALLS.keys().find(wall)))
+        _set_cover(_poster.material,wall)
         _poster.material.set_shader_parameter("extent",Vector2(60,38)*dp)
         _poster.material.set_shader_parameter("rounding",4*dp)
     if Wallpapers.is_field(wall) and _poster.get_meta("qubits",0)!=count:
@@ -825,4 +830,4 @@ func sync_device(status:Dictionary) -> void:
     shortcuts.volume.disabled=not sound
     if rows_changed or not search.text.is_empty():_filter(search.text)
 
-# FVPROV1 38600 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI0ZDllMjVhYmIwZWI2MzE0ODA5NWIwMjc4NWI1ZmJhMzMxZjM4YTkzNTI3ZjI1ZmNkMDZiZmM5OTk2ODIyYWQ0IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3Bob25lX3NldHRpbmdzLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiMTc1MTMxZjFjODhiZjdiNjg0NTYzOTYzYWIxM2NkNjdkNDNlOTljZTg5ODZkZjM4ZjVkY2UwY2MyNGQ2NjQyODFhZTFkODcxM2NjYzQ2NTgyZjdjMDA1OTk3NTk2OTI3NzY2OTc3ODdhMjVlZTRkMjRiOGM1ZjEzMjVhMzE0MGQifV19XQ== FVPROV1-END
+# FVPROV1 38896 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI1YWYxZTAwYjA1YjEyNGFjM2Y2OWZiM2Y4MTQzZGFjMzdjY2NhOTZiNWQwOWE3NzQ0YWNkOTM3N2U0ODY3Mzc0IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE1OjQ1OjAwWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMCIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvcGhvbmVfc2V0dGluZ3MuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI5MzcyZDcxM2M0NjJkMjUwMWFkZWNiN2FmNDNjOGMzNjBmOTc4NTdiMGUxNmFjOWI5OTkzNWI5MzE2YmIwOTBiZTQ1MDhiZTgyZGQ0YmUyYTE0NmM0YTMzN2Q4NDVmZDQwOTliMTA5YThmN2JhODM2ZTY3OTIxMzhjYjY4YTgwZSJ9XX1d FVPROV1-END

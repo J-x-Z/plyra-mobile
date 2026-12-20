@@ -39,15 +39,26 @@ python3 tools/mobile/preview.py
 
 ### 启用量子模拟壁纸
 
-在 ARM64 开发机上安装带标准库与 LLVM 后端的 [AetherLang 0.3.0](https://github.com/J-x-Z/AetherLang) SDK，确认可以从 `PATH` 调用 `aethc`。
+安装带标准库与 LLVM 后端的 [AetherLang 0.3.2](https://github.com/J-x-Z/AetherLang) SDK，确认可以从 `PATH` 调用 `aethc`。预览工具支持在 ARM64 和 x86-64 GNU/Linux（glibc）以及 Apple 芯片 Mac 上从源码构建两个原生扩展。
 
 ```sh
 python3 tools/mobile/preview.py --quantum
 ```
 
-在**设置 → 壁纸**中选择「岚光」或「墨潮」，用滑块调节 **4 至 14 个模拟量子比特**，再点「应用壁纸」。未加载原生模块时，图库只提供常规壁纸。
+打开 **设置 → 壁纸 → Aether Veil**，点封面即可切换。想先看看动态效果，可以进入「预览」，左右滑动挑选，再点「应用壁纸」。完整构建共可选择 **26 张壁纸**。
 
-[AetherLang 量子线路](prototypes/mobile-shell/native/field/veil.aeth)在本机普通处理器上模拟量子态，计算局部期望值和关联量。[采样器](prototypes/mobile-shell/scripts/veil_field.gd)在间隔 125 毫秒的采样点之间插值，GPU 再逐帧绘制[岚光的光带](prototypes/mobile-shell/shaders/veil.gdshader)或[墨潮的暗色等高线](prototypes/mobile-shell/shaders/ink.gdshader)。无需量子硬件。
+<p>
+  <img src="prototypes/mobile-shell/assets/backgrounds/aether/roses.jpg" width="23%" alt="花信">
+  <img src="prototypes/mobile-shell/assets/backgrounds/aether/pelagia.jpg" width="23%" alt="浮灯">
+  <img src="prototypes/mobile-shell/assets/backgrounds/aether/taiji.jpg" width="23%" alt="两仪">
+  <img src="prototypes/mobile-shell/assets/backgrounds/aether/strata.jpg" width="23%" alt="千岫">
+</p>
+
+[Aether Veil 0.6.0](https://github.com/J-x-Z/AetherVeil/tree/v0.6.0/plyra) 新增 20 张动态壁纸。[本地量子模拟](third_party/aether-veil/field/)负责驱动场，[Godot 着色器](prototypes/mobile-shell/shaders/aether/)实时绘制画面。粒子与线条场景使用 8 个模拟量子比特，另 6 张光影壁纸使用 14 个。上图截取自实际渲染帧。
+
+**Plyra** 分组保留 4 张常规壁纸以及两个项目共有的「岚光」「墨潮」。后两张可以在预览中调节 **4 至 14 个模拟量子比特**。[采样器](prototypes/mobile-shell/scripts/veil_field.gd)在间隔 125 毫秒的采样点之间插值。所有量子模拟都在本机普通处理器上运行。
+
+普通构建提供 4 张常规壁纸。使用 AetherLang 0.3.0 加 `--quantum` 可额外启用「岚光」「墨潮」。如果所选壁纸的扩展缺失或校验失败，桌面暂时显示「流光」，下次启动兼容版本时恢复原来的选择。
 
 ## 手势与实现
 
@@ -68,7 +79,7 @@ python3 tools/mobile/preview.py --quantum
 
 ## 作品与源码核验
 
-预览图、「岚光」「墨潮」两款原创壁纸及其高画质玻璃磁贴都带有固定的 [FileVeil](https://github.com/J-x-Z/fileveil) 作品标识，不包含用户或设备信息，也不会写入个人照片。本版源码由[签名清单](provenance/source-catalog.toml)覆盖，可用[发布公钥](provenance/release-key.json)核验[签名凭证](provenance/source-catalog.evidence.json)。许可条款保持不变。
+预览图、Aether Veil 封面、量子模拟壁纸及其高画质玻璃磁贴都带有固定的 [FileVeil](https://github.com/J-x-Z/fileveil) 作品标识，不包含用户或设备信息，也不会写入个人照片。本版源码由[签名清单](provenance/source-catalog.toml)覆盖，可用[发布公钥](provenance/release-key.json)核验[签名凭证](provenance/source-catalog.evidence.json)。许可条款保持不变。
 
 ## 设计参考与许可
 
@@ -76,4 +87,4 @@ python3 tools/mobile/preview.py --quantum
 - 玻璃材质参考 [Apple 公开设计资源](https://developer.apple.com/design/resources/)。解锁时丝束散开的动效灵感来自 [Bungie《命运 2》的缚丝](https://www.bungie.net/7/en/News/Article/inside-strand)，由 Plyra 自己的着色器实时绘制。
 - 辅助开发使用了 GPT-6 Astra、GPT-6.2 Astra、Gemini 和 GPT-6.3 Astra。
 
-Plyra Mobile 采用 [GPL-3.0-only](LICENSE) 许可。随附组件各自保留原有许可，详见 [Smithay](third_party/smithay/LICENSE.txt)、[libvterm](tools/mobile/terminal/vendor/libvterm/LICENSE)、[DejaVu Sans Mono](prototypes/mobile-shell/assets/terminal-fonts/LICENSE.txt)、[Rime 与雾凇拼音](prototypes/mobile-shell/assets/ime-rime/licenses/)和 [AetherLang](prototypes/mobile-shell/native/field/AetherLang-LICENSE)。
+Plyra Mobile 采用 [GPL-3.0-only](LICENSE) 许可。随附组件各自保留原有许可，详见 [Aether Veil](third_party/aether-veil/LICENSE)、[Smithay](third_party/smithay/LICENSE.txt)、[libvterm](tools/mobile/terminal/vendor/libvterm/LICENSE)、[DejaVu Sans Mono](prototypes/mobile-shell/assets/terminal-fonts/LICENSE.txt)、[Rime 与雾凇拼音](prototypes/mobile-shell/assets/ime-rime/licenses/)和 [AetherLang](prototypes/mobile-shell/native/field/AetherLang-LICENSE)。

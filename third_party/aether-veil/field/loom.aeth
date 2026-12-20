@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: MIT
+// Lumen · The 120-second orbit is encoded only in the quantum register.
+// Layout: normed transverse coherences, (Z, contrast), 32 QFT probabilities,
+// and the first 8 complex coefficients of the ordinary Fourier series.
+use result::Result;
+use quantum::{Complex64, QuantumState, QuantumGate, quantum_apply, quantum_apply_if,
+              quantum_expect, Q_H, Q_RY, Q_RZ, Q_SWAP};
+extern "C" { fn sin(x:f64)->f64; fn cos(x:f64)->f64; fn sqrt(x:f64)->f64; }
+const TAU:f64=6.2831853071795864769;
+fn gate(s:*QuantumState,k:i32,i:u32,j:u32,a:f64)->Result<(),i32> {
+    let n:i32=quantum_apply(s,QuantumGate{kind:k,target:i,control:j,angle:a});
+    if n!=0 {return Result::Err(n);}
+    Result::Ok(())
+}
+// CP(a) up to global phase exp(-ia/4). Bit 0 is least significant.
+fn coupling(s:*QuantumState,c:u32,t:u32,a:f64)->Result<(),i32> {
+    gate(s,Q_RZ,c,0,a*0.5)?;
+    let b:u64=(1 as u64)<<(c as u64);
+    let n:i32=quantum_apply_if(s,QuantumGate{kind:Q_RZ,target:t,control:0,angle:a},b,b);
+    if n!=0 {return Result::Err(n);}
+    Result::Ok(())
+}
+fn fourier(s:*QuantumState)->Result<(),i32> {
+    let mut i:u32=8;
+    while i>0 {
+        i-=1;
+        gate(s,Q_H,i,0,0.0)?;
+        let mut a:f64=TAU*0.25;
+        let mut k:u32=i;
+        while k>0 {
+            k-=1; coupling(s,k,i,a)?; a*=0.5;
+        }
+    }
+    while i<4 {gate(s,Q_SWAP,i,7-i,0.0)?;i+=1;}
+    Result::Ok(())
+}
+fn field(seconds:f64,out:*f32,seal:bool)->Result<(),i32> {
+    let mut basis:[Complex64;256]=[Complex64{re:0.0,im:0.0};256];
+    basis[0].re=1.0;
+    let mut register:QuantumState=QuantumState{qubits:8,length:256,amplitudes:&mut basis[0] as *Complex64};
+    let s:*QuantumState=&mut register as *QuantumState;
+    let speed:[f64;8]=[1.0,2.0,3.0,5.0,7.0,11.0,17.0,23.0];
+    let t:f64=seconds*TAU/120.0;
+    let mut i:u32=0;
+    while i<8 {
+        let n:f64=i as f64;
+        let polar:f64=1.51+0.68*sin(n*2.37+t*(2.0+n))+0.12*cos(3.0*t-n);
+        let az:f64=speed[i]*t+n*1.712-0.49;
+        gate(s,Q_RY,i,0,polar)?;
+        gate(s,Q_RZ,i,0,az)?;
+        i+=1;
+    }
+    // Sample the transverse axis before entanglement for a monotonic drum.
+    // Retain the entangled amplitudes for every QFT probability and field.
+    let mut wheel_x:f64=0.0;
+    let mut wheel_y:f64=0.0;
+    if seal {
+        let x0:f64=quantum_expect(s,0,1)?;
+        let y0:f64=quantum_expect(s,0,2)?;
+        let r0:f64=sqrt(x0*x0+y0*y0);
+        wheel_x=x0/r0; wheel_y=y0/r0;
+    }
+    i=0;
+    while i<8 {
+        coupling(s,i,(i+1)%8,0.55+0.18*cos(t*3.0+1.57*(i as f64)))?;
+        i+=1;
+    }
+    i=0;
+    while i<8 {
+        let x:f64=quantum_expect(s,i,1)?;
+        let y:f64=quantum_expect(s,i,2)?;
+        let z:f64=quantum_expect(s,i,0)?;
+        let r:f64=sqrt(x*x+y*y);
+        if !(r>0.1 && x*x+y*y+z*z<=1.000000001) {return Result::Err(2);}
+        out[i*2]=(x/r) as f32;
+        out[i*2+1]=(y/r) as f32;
+        out[16+2*i]=z as f32;
+        out[17+2*i]=r as f32;
+        i+=1;
+    }
+    if seal {out[0]=wheel_x as f32;out[1]=wheel_y as f32;}
+    // Compute the classical DFT of the eight longitudinal expectations.
+    i=0;
+    while i<8 {
+        let mut j:u32=0;
+        let mut x:f64=0.0;
+        let mut y:f64=0.0;
+        while j<8 {
+            let a:f64= -TAU*((i*j) as f64)/8.0;
+            x+=cos(a)*(out[16+2*j] as f64);
+            y+=sin(a)*(out[16+2*j] as f64);
+            j+=1;
+        }
+        out[64+2*i]=(x/8.0) as f32;
+        out[65+2*i]=(y/8.0) as f32;
+        i+=1;
+    }
+    fourier(s)?;
+    i=0;
+    let mut mass:f64=0.0;
+    while i<32 {
+        let mut sum:f64=0.0;
+        let mut j:u32=0;
+        while j<8 {
+            let a:Complex64=basis[8*i+j];
+            sum+=a.re*a.re+a.im*a.im;
+            j+=1;
+        }
+        out[32+i]=sum as f32;
+        mass+=sum;
+        i+=1;
+    }
+    if !(mass>=0.999999999 && mass<=1.000000001) {return Result::Err(3);}
+    Result::Ok(())
+}
+#[no_mangle]
+pub fn loom_field(seconds:f64,out:*f32)->i32 {
+    if out==0 as *f32 || !(seconds>=0.0 && seconds<=120.0) {return 1;}
+    match field(seconds,out,false) { Result::Ok(_)=>0,Result::Err(n)=>n }
+}
+
+extern "C" {fn fmod(x:f64,y:f64)->f64;}
+#[no_mangle]
+pub fn loom_seal(seconds:f64,out:*f32)->i32 {
+    if out==0 as *f32 || !(seconds>=0.0 && seconds<=120.0) {return 1;}
+    match field(fmod(seconds,40.0)*3.0,out,true) { Result::Ok(_)=>0,Result::Err(n)=>n }
+}

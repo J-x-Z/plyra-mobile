@@ -4,6 +4,7 @@ shader_type canvas_item;
 render_mode unshaded;
 #include "res://shaders/veil.gdshaderinc"
 #include "res://shaders/ink.gdshaderinc"
+uniform sampler2D av_poster : source_color, hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform float panel = 0.0;
 uniform vec4 uField=vec4(.5796,.3722,-.7232,.1100);
 uniform vec4 uDetailA=vec4(0.);
@@ -24,7 +25,13 @@ void fragment() {
     color=fold(color,p.y+0.01+p.x*0.52-0.85*p.x*p.x,vec3(1,0.72,0.98),vec3(0.22,0.06,0.51));
     color=fold(color,p.y-0.15-p.x*0.26-0.53*p.x*p.x,vec3(0.56,0.62,1.0),vec3(0.045,0.065,0.43));
     color=fold(color,p.y-0.35+p.x*0.92-0.59*p.x*p.x,vec3(0.58,0.82,1.0),vec3(0.05,0.22,0.73));
-    if (panel>4.5) {
+    if (panel>5.5) {
+        vec2 poster_size=vec2(textureSize(av_poster,0));
+        float cover_ratio=extent.x/max(1.,extent.y)*poster_size.y/max(1.,poster_size.x);
+        vec2 crop=min(vec2(cover_ratio,1./cover_ratio),vec2(1.));
+        color=texture(av_poster,p*crop+.5).rgb;
+        color*=1.-.56*smoothstep(.47,.91,UV.y);
+    } else if (panel>4.5) {
         vec3 r=ink_relief(UV,extent,0.,uField,uDetailA,uDetailB,uDetailC.xy);
         color=mix(12.92*r,1.055*pow(r,vec3(1./2.4))-.055,step(vec3(.0031308),r));
     } else if (panel>3.5) {
@@ -54,4 +61,4 @@ void fragment() {
     COLOR=vec4(color*(1.0-0.6*smoothstep(0.60,1.00,UV.y)),1.0-smoothstep(-1.25,0.0,outside))*COLOR;
 }
 
-// FVPROV1 3027 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJlYThiMmQxNDA2Y2Q5NTlmZjUyMDQ5YTUxNzE1MjBhMjI2MDAyMzE1ZGJiMzRmNjA3NjIxZWYyNGNiN2VlMzcwIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zaGFkZXJzL3dhbGxwYXBlcl9zd2F0Y2guZ2RzaGFkZXIifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiIxMjBjNmIyMTQzNjk4MzY0ZDE2NTIwYTk2MWM4NDIyODg0MjM4MWRjMTAwMjQ5OWQyZmIyMjc4ZWQzN2VhNmIyMzcxODY4NmMwMTYzNWFiNTkyNjYwOTM5MzdkMzBiMWQzMDU5ZDljZTRhNmFlNWQ5YzYxMDUxMjU5YWZjZTgwZCJ9XX1d FVPROV1-END
+// FVPROV1 3465 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJkODdiOTRmODZiMTBlODc2NjZiMGIzYWRkNzIzYzQ4MzBjNmIwZmFjYTBhMTFhNDU2Mjc2YjUwNzFlZjk5NjlkIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE1OjQ1OjAwWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMCIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NoYWRlcnMvd2FsbHBhcGVyX3N3YXRjaC5nZHNoYWRlciJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImQ0YzJkYWU5Y2JmZTFlNGMyZjA1NDIxZmVhYjM1NDk4MjExN2VjNzQ4YjMzNjhhM2JiYTcyNjU3MDRjMmE3YjYyODAxN2NmNmQ0NTFmMzRiNmU0ZDA0MGNlYTBjN2FkZmMxY2IzY2NiMzcwN2FhYTFhYmJkMDRmODIyNmQ4YTBjIn1dfV0= FVPROV1-END

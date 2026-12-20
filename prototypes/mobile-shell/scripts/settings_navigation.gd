@@ -26,6 +26,10 @@ var current:=""
 var pages: Dictionary={}
 var shortcuts: Dictionary={}
 var covers: Dictionary={}
+var collections:HBoxContainer
+var _collection_motion:Tween
+var _collection_choice:=""
+var _filling_posters:=false
 var preview:=preload("res://scripts/wallpaper_preview.gd").new()
 var preview_button:=Button.new()
 var top:=HBoxContainer.new()
@@ -98,8 +102,31 @@ func _wallpapers(dp: float) -> void:
     pick.pressed.connect(func(): photos_requested.emit())
     Metrics.minimum(pick,Vector2(0,44),dp)
     row.add_child(pick)
-    var strip:=HBoxContainer.new()
-    Metrics.constant(strip,"separation",9,dp)
+    if Wallpapers.Gallery.available():
+        collections=HBoxContainer.new()
+        collections.name="WallpaperCollections"
+        Metrics.constant(collections,"separation",6,dp)
+        var group:=ButtonGroup.new()
+        for kind in ["Plyra","Aether Veil"]:
+            var tab:=Button.new()
+            tab.name="AetherVeil" if kind=="Aether Veil" else "Plyra"
+            tab.text=kind
+            tab.toggle_mode=true
+            tab.button_group=group
+            tab.focus_mode=FOCUS_NONE
+            tab.size_flags_horizontal=SIZE_EXPAND_FILL
+            tab.pressed.connect(_show_collection.bind(kind=="Aether Veil",true))
+            collections.add_child(tab)
+        root.add_child(collections)
+        collections.visibility_changed.connect(_fill_posters)
+    var strip:Container=HBoxContainer.new()
+    if collections!=null and not pages.has("wallpaper"):
+        strip.free()
+        strip=GridContainer.new()
+        strip.columns=4
+        Metrics.constant(strip,"h_separation",9,dp)
+        Metrics.constant(strip,"v_separation",9,dp)
+    else:Metrics.constant(strip,"separation",9,dp)
     root.add_child(strip)
     for key: String in Wallpapers.choices():
         var action:=Button.new()
@@ -110,7 +137,8 @@ func _wallpapers(dp: float) -> void:
         var fill:=ColorRect.new()
         fill.mouse_filter=Control.MOUSE_FILTER_IGNORE
         var shader:=ShaderMaterial.new();shader.shader=Swatch
-        shader.set_shader_parameter("panel",float(WALLS.keys().find(key)))
+        if Wallpapers.Gallery.has(key):shader.set_shader_parameter("panel",float(WALLS.keys().find(key)))
+        else:_set_cover(shader,key)
         fill.material=shader
         action.add_child(fill);fill.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
         fill.resized.connect(func(): shader.set_shader_parameter("extent",fill.size))
@@ -131,6 +159,56 @@ func _wallpapers(dp: float) -> void:
         action.pressed.connect(func(): wallpaper_requested.emit(key))
         covers[key]={"action":action,"mark":check,"label":label,"paint":shader}
 
+static func _set_cover(shader:ShaderMaterial,key:String)->void:
+    shader.set_shader_parameter("panel",float(WALLS.keys().find(key)))
+    shader.set_shader_parameter("av_poster",Wallpapers.Gallery.cover(key))
+
+func _show_collection(extra:bool,animate:=false)->void:
+    if collections==null:return
+    preview.browse_extra=extra
+    for tab:Button in collections.get_children():
+        tab.set_pressed_no_signal(tab.get_index()==int(extra))
+    for key in covers:covers[key].action.visible=Wallpapers.Gallery.has(key)==extra
+    var grid:Control=covers.values()[0].action.get_parent()
+    if _collection_motion!=null and _collection_motion.is_valid():_collection_motion.kill()
+    grid.modulate.a=1.
+    if extra:_fill_posters()
+    if animate and not _quiet and grid.is_visible_in_tree():
+        _collection_motion=grid.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+        _collection_motion.tween_property(grid,"modulate:a",1.,.2).from(.36)
+
+# Avoid decoding twenty JPEGs on Settings startup. Upload one row at a
+# time, stopping as soon as the gallery leaves the screen.
+func _fill_posters()->void:
+    if _filling_posters or not collections.is_visible_in_tree() or not preview.browse_extra:return
+    _filling_posters=true
+    var count:=0
+    for key:String in covers:
+        if not collections.is_visible_in_tree() or not preview.browse_extra:break
+        if not Wallpapers.Gallery.has(key):continue
+        var shader:ShaderMaterial=covers[key].paint
+        if shader.get_shader_parameter("av_poster")!=null:continue
+        _set_cover(shader,key)
+        count+=1
+        if count%2==0:await get_tree().process_frame
+    _filling_posters=false
+
+func _collection_style(dp:float,dark:bool)->void:
+    if collections==null:return
+    var ink:=Color("e7f0ef") if dark else Color("243537")
+    for tab:Button in collections.get_children():
+        Metrics.minimum(tab,Vector2(0,44),dp)
+        Metrics.font_size(tab,"font_size",15,dp)
+        tab.add_theme_font_override("font",Tokens.emphasis_font())
+        var normal:=Color(ink,.057)
+        var select:=Color("224944") if dark else Color("c3e7de")
+        for state in ["normal","hover","pressed","hover_pressed"]:
+            var fill:=select if "pressed" in state else normal
+            if "hover" in state:fill=fill.lerp(ink,.09)
+            Metrics.stylebox(tab,state,Styles.flat(fill,5,0),dp)
+        for state in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color"]:
+            tab.add_theme_color_override(state,ink if "pressed" in state else Color(ink,.76))
+
 func sync(dp: float,prefs: Dictionary) -> void:
     var dark:=bool(prefs.get("dark",false))
     var opaque:=bool(prefs.get("reduce_transparency",false))
@@ -143,6 +221,9 @@ func sync(dp: float,prefs: Dictionary) -> void:
     var refresh_style:bool=_cache.is_empty() or _cache[0]!=style
     _cache=next;_dp=dp
     preview.sync(dp,_quiet,wallpaper,qubits,dark)
+    if _collection_choice!=wallpaper:
+        _collection_choice=wallpaper
+        _show_collection(Wallpapers.Gallery.has(wallpaper))
     if covers.has("veil") and covers.veil.paint.get_meta("qubits",0)!=qubits:
         var field:=Wallpapers.Field.new()
         field.configure(qubits)
@@ -155,6 +236,7 @@ func sync(dp: float,prefs: Dictionary) -> void:
         covers[key].action.accessibility_description="当前壁纸" if mark else "切换壁纸"
     # Keep the handset-specific styling and icon textures on a poster change.
     if not refresh_style:return
+    _collection_style(dp,dark)
     up.icon=Icons.symbol("back",roundi(22*dp))
     for key: String in shortcuts: shortcuts[key].set_palette(dark,false,dp,opaque)
     for key: String in covers:
@@ -208,3 +290,5 @@ func navigate(key: String) -> void:
 func _restore_position(expected: String) -> void:
     if current!=expected or not is_visible_in_tree(): return
     scroll.scroll_vertical=_scroll_position if expected.is_empty() else 0
+
+# FVPROV1 13810 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIzMDljMjA2NDBhMTZiNTNlODdhODYwNWZiZmNlN2QwMjBiNTI2YTE1ODhhY2NlZDEwZWNiNjdkMmZjZDA4YmZjIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE1OjQ1OjAwWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMCIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvc2V0dGluZ3NfbmF2aWdhdGlvbi5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjQ0YzAwMzFmZDc5YmU2NTZjYmVjODVhMjQ2MGE2MmZlM2RlY2VmNzExMjkwYjliYmU0YjdkM2U4MDA3MmNiOTkzMGYzMjhhMTM5OGZiYWZiMjVkODljOThmMTlkMTI0NWJiODIzMGYyYTQ4NzZkNTQ1OWRhYjBiNzhhYzk2ODBkIn1dfV0= FVPROV1-END

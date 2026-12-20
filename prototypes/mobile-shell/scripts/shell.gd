@@ -872,7 +872,7 @@ func _view_exiting(id: int,owner: WeakRef) -> void:
 func _build_stage() -> void:
     environment=Environment.new()
     environment.background_mode=Environment.BG_SKY
-    wallpaper=DynamicWallpaper.new()
+    wallpaper=DynamicWallpaper.new(self)
     var sky:=Sky.new()
     sky.radiance_size=Sky.RADIANCE_SIZE_32
     sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
@@ -4000,7 +4000,7 @@ func _process(delta: float) -> void:
         frame_policy.note_activity(Time.get_ticks_msec())
     var budget:=frame_policy.snapshot()
     var kiosk_start:=_visible_kiosk_start(context)
-    var field_visible:bool=not _locked() and (wallpaper==null or not DynamicWallpaper.is_field(wallpaper.kind) or
+    var field_visible:bool=not _locked() and (wallpaper==null or not DynamicWallpaper.simulated(wallpaper.kind) or
         (session.mode==Model.HOME and chrome_panel.is_empty() and (not library_open or not page_motion.is_empty())
         and not screen_power.is_screen_off()))
     # At 60 Hz an extra idle timer alternated 14 and 21 ms illumination
@@ -4374,8 +4374,9 @@ func _preference_changed(key: String,value,field_wall:="veil") -> void:
         _apply_glass_style();_sync_glass_controls()
         if key=="glass_tint": _layout_home_semantics()
     elif sky_only:
-        # select() already updated the live sky. Only a change to or from
-        # a photo can affect tile ink, refraction or status bar contrast.
+        # Both the bright Aether Veil skies and field grain affect glass contrast.
+        _apply_glass_style()
+        _layout_home_semantics()
         _light_home(wallpaper.illumination)
         _queue_system_chrome_refresh()
     elif key in ["animation_speed","tap_sound"]:
@@ -4552,10 +4553,10 @@ func repair_storage(key: String) -> Dictionary:
     return result
 func _apply_glass_style() -> void:
     var plate:Texture2D
-    if wallpaper!=null and DynamicWallpaper.is_field(wallpaper.kind):
+    if wallpaper!=null and DynamicWallpaper.simulated(wallpaper.kind):
         plate=DynamicWallpaper.ArtGrain.texture()
     for tile in tiles:
-        tile.set_wallpaper_contrast(wallpaper!=null and wallpaper.kind.begins_with("photo:"),wallpaper!=null and wallpaper.light_photo,plate)
+        tile.set_wallpaper_contrast(wallpaper!=null and (wallpaper.kind.begins_with("photo:") or wallpaper.light_photo),wallpaper!=null and wallpaper.light_photo,plate)
         tile.set_glass_tint(preferences.glass_tint)
         tile.set_glass_preferences(preferences.glass_transparency,preferences.glass_blur)
         tile.set_motion_preference(preferences.reduce_motion)
@@ -5031,4 +5032,4 @@ func _exit_tree() -> void:
     if isolation:
         for path in [session.storage_path,pref_path,"user://verification-notes-%d.txt" % OS.get_process_id(),"user://verification-chat-draft-%d.txt" % OS.get_process_id()]: DirAccess.remove_absolute(path)
 
-# FVPROV1 303975 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIwYTVjNWU3NTUzZTkzZmM5NzAwYjdmMmUxOWM3MmM1OGU4YmQyNDY2ZmQ5MmQxMjAzNDc5MDMzNDNkNjA2ZjVhIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NoZWxsLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiOTM1OTYwNTM2NmU0NWU1NmRlZjUxNmEwYzAwNTlmYTQxYmY1MTUwMjk3OTEzMWM3OGQwN2ExODQ1MWJlZTY1YzYyM2U5MTQ5YjY3MjMyOGNmYmIxMjRlNjZjY2VhMGIxZjM3ZDAwMGJjNmQ0ODM4NGNhYjZmYjVmMTE1NjgzMDQifV19XQ== FVPROV1-END
+# FVPROV1 304005 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJhZWI0ZWVkMjAxY2M5NTBkMTUyOGY4YTBkMTVkZjdkMzFmM2JlN2I2NjQ0YjcxM2MyOWE3ZWUwOWJkZmNkNDMzIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE1OjQ1OjAwWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMCIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvc2hlbGwuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI3NTQ3NGZjYTA0M2VlYjUwM2I5ODQ1ODkwZGRlNDc0ODU4ZGRiMDIyM2Q2YmE2MmFmYWNhMzE5MzliYjE4MjEzM2VlZDU3NTlhODZmOGJkYzdmY2I5OTU0OTc3YzgwNTdkYzY0YTZhNWNhODg5YzAzZmJlMzU5YTg5OTVjZjAwNiJ9XX1d FVPROV1-END

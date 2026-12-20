@@ -14,7 +14,8 @@ const MAX_KEY_CHARS := 160 # external:<48-byte backend>:<96-byte app_ref>
 const MAX_STRING_CHARS := 1024
 const MAX_SAFE_NUMBER := 9007199254740991 # Integer spelling avoids float-literal rounding.
 const DEFAULTS := {"quality":"high","reduce_motion":false,"reduce_transparency":false,"dark":false,"keyboard_mode":"local","glass_transparency":65,"glass_blur":10,"glass_tint":"#ffffff","locale":"zh_CN","screen_idle_seconds":300,"wallpaper":"silk","display_size":100}
-const WALLPAPERS:={"silk":"流光","tide":"潮汐","eclipse":"星环","polar":"极夜","veil":"岚光","ink":"墨潮"}
+const Gallery=preload("res://scripts/aether/gallery.gd")
+const WALLPAPERS:=Gallery.TITLES
 # Older releases reject the entire document on an unknown wallpaper value.
 # Keep their known base and store only a bounded, inert extension identifier.
 const FIELD_KEY:="plyra_wallpaper_field"
@@ -25,6 +26,17 @@ const MAX_HOME_TILE_POSITIONS := MAX_HOME_TILE_SIZES
 const MAX_HOME_COLUMN := 4*MAX_HOME_TILE_POSITIONS-1
 const MAX_HOME_ROW := 9
 const LOCAL_KEYS := ["builtin:notes","builtin:chat","builtin:settings","builtin:files","builtin:terminal","builtin:clock","builtin:calculator","builtin:photos","builtin:calendar","builtin:converter","builtin:performance","builtin:weather","builtin:phone","builtin:messages","builtin:contacts","builtin:camera","legacy:terminal","legacy:browser"]
+
+static func _field_token(key:Variant)->String:
+    if Gallery.has(key):return key+"-v1"
+    return FIELD_IDS.get(key,"") if key is String else ""
+
+static func _field_name(token:Variant)->String:
+    if not token is String:return ""
+    if token in FIELD_IDS.values():return FIELD_IDS.find_key(token)
+    if not token.ends_with("-v1"):return ""
+    var key:String=token.trim_suffix("-v1")
+    return key if Gallery.has(key) else ""
 
 static func defaults() -> Dictionary:
     return DEFAULTS.duplicate(true)
@@ -182,8 +194,8 @@ static func _known_values(data: Dictionary) -> Dictionary:
     # Optional extension. Preserve unknown data without activating a circuit
     # for malformed or out-of-range values. Old profiles default to four.
     if _known("veil_qubits",data.preferences.get("veil_qubits")):known["veil_qubits"]=int(data.preferences.veil_qubits)
-    if known.wallpaper=="silk" and data.preferences.get(FIELD_KEY) is String and data.preferences[FIELD_KEY] in FIELD_IDS.values():
-        known["wallpaper"]=FIELD_IDS.find_key(data.preferences[FIELD_KEY])
+    var field:=_field_name(data.preferences.get(FIELD_KEY))
+    if known.wallpaper=="silk" and not field.is_empty():known["wallpaper"]=field
     if QuickPanel.valid(data.preferences.get("quick_panel")): known["quick_panel"]=data.preferences.quick_panel.duplicate(true)
     if data.preferences.has("home_unpinned"): known["home_unpinned"]=data.preferences.home_unpinned.duplicate()
     if data.preferences.has("home_tile_sizes"): known["home_tile_sizes"]=data.preferences.home_tile_sizes.duplicate(true)
@@ -214,9 +226,10 @@ static func _numeric_roundtrip(source: Variant, parsed: Variant, state: Dictiona
 static func encode(data: Variant) -> Dictionary:
     var reason:=_document_reason(data)
     if not reason.is_empty(): return _failure(reason,ERR_INVALID_PARAMETER)
-    if data.preferences.get("wallpaper") in FIELD_IDS:
+    var token:=_field_token(data.preferences.get("wallpaper"))
+    if not token.is_empty():
         data=data.duplicate(true)
-        data.preferences[FIELD_KEY]=FIELD_IDS[data.preferences.wallpaper]
+        data.preferences[FIELD_KEY]=token
         data.preferences["wallpaper"]="silk"
         if not _document_reason(data).is_empty():return _failure("metadata_limit_or_type",ERR_INVALID_PARAMETER)
     # Full precision alone is insufficient on engines whose number reader can
@@ -239,7 +252,7 @@ static func update_known(data: Variant, changes: Variant) -> Dictionary:
         if not key is String or not _known(key,changes[key]): return _failure("invalid_known_update",ERR_INVALID_PARAMETER)
     var next: Dictionary=data.duplicate(true)
     for key in changes: next.preferences[key]=changes[key]
-    if changes.has("wallpaper") and changes.wallpaper not in FIELD_IDS and next.preferences.get(FIELD_KEY) is String and next.preferences[FIELD_KEY] in FIELD_IDS.values():
+    if changes.has("wallpaper") and _field_token(changes.wallpaper).is_empty() and not _field_name(next.preferences.get(FIELD_KEY)).is_empty():
         next.preferences.erase(FIELD_KEY)
     # Callers must omit locale from an unrelated full-settings save. Supplying
     # it explicitly is user language intent, not permission to reinterpret v1.

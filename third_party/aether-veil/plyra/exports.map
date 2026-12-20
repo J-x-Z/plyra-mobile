@@ -1,0 +1,4 @@
+{
+  global: aether_veil_init; av_sample_band; av_sample_frame; av_time_effect;
+  local: *;
+};

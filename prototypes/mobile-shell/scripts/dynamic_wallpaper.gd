@@ -22,6 +22,15 @@ const ArtGrain=preload("res://scripts/art_grain.gd")
 const INK=preload("res://shaders/ink.gdshader")
 const FIELDS=preload("res://scripts/storage/preferences_codec.gd").FIELD_IDS
 const Field=preload("res://scripts/veil_field.gd")
+const Gallery=preload("res://scripts/aether/gallery.gd")
+const Canvas=preload("res://scripts/aether/particle_canvas.gd")
+const BACKDROP=preload("res://shaders/aether/backdrop.gdshader")
+var _owner:Node
+var _canvas:Canvas
+var _av_time:=0.
+var _classic_tick:=-1
+var _classic_left:=PackedVector4Array()
+var _classic_right:=PackedVector4Array()
 var _field:Field
 var _field_seconds:=0.0
 const ECLIPSE=preload("res://shaders/mobile_backdrop.gdshader")
@@ -44,20 +53,25 @@ static func photo_is_light(image: Image) -> bool:
 var _master: Texture2D
 var _pages:=0.0
 
-func _init() -> void:
+func _init(owner:Node=null) -> void:
+    _owner=owner
     select("silk")
 
 static func is_field(key:String)->bool:
     return key in FIELDS
 
+static func simulated(key:String)->bool:
+    return is_field(key) or Gallery.has(key)
+
 static func choices()->Array:
-    var keys:=WALLS.keys()
+    var keys:=WALLS.keys().filter(func(key):return not Gallery.has(key))
     for key in FIELDS:keys.erase(key)
     if Field.available():keys=FIELDS.keys()+keys
-    return keys
+    return keys+Gallery.keys()
 
 static func displayed(value:String)->String:
     # Report the actual fallback without invalidating a saved native choice.
+    if Gallery.has(value) and not Gallery.available():return "silk"
     return "silk" if is_field(value) and not Field.available() else value
 
 func select(next: String,qubits:=Field.MIN_QUBITS,blend:=false) -> bool:
@@ -84,9 +98,32 @@ func select(next: String,qubits:=Field.MIN_QUBITS,blend:=false) -> bool:
         var bytes:=FileAccess.get_file_as_bytes(MASTER)
         if bytes.is_empty() or image.load_jpg_from_buffer(bytes)!=OK: return false
         _master=ImageTexture.create_from_image(image)
+    var program:Shader
+    var spatial:=Gallery.SPATIAL.has(next)
+    if Gallery.has(next):
+        program=Gallery.shader(next)
+        if program==null or (spatial and not is_instance_valid(_owner)):return false
+    if not spatial and is_instance_valid(_canvas):
+        _canvas.render_target_update_mode=SubViewport.UPDATE_DISABLED
+        material.set_shader_parameter("image",null)
+        _canvas.queue_free()
+        _canvas=null
     kind=next
-    light_photo=custom and photo_is_light(selected)
-    if custom:
+    _sample_elapsed=0.
+    light_photo=(custom and photo_is_light(selected)) or next in Gallery.LIGHT
+    if spatial:
+        if not is_instance_valid(_canvas):
+            _canvas=Canvas.new()
+            _owner.add_child(_canvas)
+        material.shader=BACKDROP
+        material.set_shader_parameter("image",_canvas.get_texture())
+        _canvas.configure(next,program)
+        _canvas.sample(_av_time)
+    elif Gallery.CLASSIC.has(next):
+        material.shader=program
+        _classic_tick=-1
+        _update_classic()
+    elif custom:
         material.shader=PHOTO
         material.set_shader_parameter("light_photo",light_photo)
         material.set_shader_parameter("photo",ImageTexture.create_from_image(selected))
@@ -106,12 +143,27 @@ func select(next: String,qubits:=Field.MIN_QUBITS,blend:=false) -> bool:
     else:
         material.shader=SILK
         material.set_shader_parameter("cool",1.0 if kind=="tide" else 0.0)
-    if not custom and not is_field(kind): material.set_shader_parameter("uTime",time)
+    if Gallery.has(kind):material.set_shader_parameter("art_grain",ArtGrain.texture())
+    if not custom and not simulated(kind): material.set_shader_parameter("uTime",time)
     var previous:=_view
     _view=Vector2.ZERO;_pan=-1.0
     set_view(previous,_pages)
     loaded=true
     return true
+
+# A classic frame contains four signed vectors. Interpolate adjacent
+# circuit samples rather than running two 14-qubit endpoints every frame.
+func _update_classic()->void:
+    var clock:float=(_av_time+Gallery.CLASSIC[kind])/Field.INTERVAL
+    var tick:=floori(clock)
+    if tick!=_classic_tick:
+        var key:=kind.trim_prefix("av_")
+        _classic_left=_classic_right if tick==_classic_tick+1 and _classic_tick>=0 else Gallery.API.sample_frame(key,tick*Field.INTERVAL)
+        _classic_right=Gallery.API.sample_frame(key,(tick+1)*Field.INTERVAL)
+        _classic_tick=tick
+    var frame:=PackedVector4Array()
+    for i in 4:frame.append(_classic_left[i].lerp(_classic_right[i],clock-tick))
+    material.set_shader_parameter("veil_field",frame)
 
 func advance(delta: float, foreground: bool, reduce_motion: bool, sample_interval_seconds: float = 0.0) -> void:
     if not loaded or not foreground or reduce_motion:
@@ -125,6 +177,9 @@ func advance(delta: float, foreground: bool, reduce_motion: bool, sample_interva
     time += step * SPEED
     if is_field(kind):
         _field_seconds=fmod(_field_seconds+step*(.44 if kind=="ink" else 1.),Field.CYCLE*Field.INTERVAL)
+    if Gallery.has(kind):
+        _av_time+=step
+        if _canvas!=null:sample_interval_seconds=maxf(sample_interval_seconds,1./30.)
     if is_finite(sample_interval_seconds) and sample_interval_seconds > 0.0:
         _sample_elapsed += step
         if _sample_elapsed + 0.000000001 < sample_interval_seconds: return
@@ -133,7 +188,11 @@ func advance(delta: float, foreground: bool, reduce_motion: bool, sample_interva
     else:
         _sample_elapsed = 0.0
     illumination=time
-    if is_field(kind):
+    if _canvas!=null:
+        _canvas.sample(_av_time,_canvas.civil_seconds())
+    elif Gallery.CLASSIC.has(kind):
+        _update_classic()
+    elif is_field(kind):
         _field.upload(material,_field_seconds)
     elif not kind.begins_with("photo:"): material.set_shader_parameter("uTime", time)
 
@@ -142,7 +201,7 @@ func set_view(size: Vector2, home_pages: float) -> void:
     _pages=home_pages
     if size != _view:
         _view = size
-        material.set_shader_parameter("uResolution", size)
+        if _canvas==null:material.set_shader_parameter("uResolution", size)
     # A slower layer moves with the Home grid, within the source's cover crop;
     # never stretch the image or expose a repeated/clamped edge strip.
     var crop_width := minf(1.0, (size.x / size.y) / (1376.0 / 768.0))
@@ -150,6 +209,7 @@ func set_view(size: Vector2, home_pages: float) -> void:
     if kind!="eclipse": pan=0.16*tanh(home_pages*.72)
     if pan != _pan:
         _pan = pan
-        material.set_shader_parameter("uPan", pan)
+        if _canvas==null:material.set_shader_parameter("uPan", pan)
+    if _canvas!=null:_canvas.set_view(size,pan)
 
-# FVPROV1 6647 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIzOTE0YWM4NTY4ZTlmZmFlMDU4NDBmNzgzYjcyY2RhMmFiNjIzZjFjMzZkMzQwZGMzMjY3NmZmZmQwMTVjN2M3IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2R5bmFtaWNfd2FsbHBhcGVyLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiZTVhZjliNTg5NzQ1N2JlMjk5NGU3YmY2MjM0ZTkxZmYwNTA3NjU4ZDJiNTEyYmRiNDIxZDkzYWU5YWZmNmM1MjFkNzE2MDM3NTk2MjI2MWQyYjdkNDgzYzNkM2ZlYTJkYmI5ZDAxMWMwNjQyMWU4NTc4ZDkyZThlYTM4ZmQ2MGEifV19XQ== FVPROV1-END
+# FVPROV1 9349 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIwNWI4NjQ2ZWQ5NWE1YzBkMjEyYzg3OTgxMDVmZDRjOTRjMzQzOGRiNTlkMDc1MjgyYzBjZTI4MzY1NWNhNzRiIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE1OjQ1OjAwWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMCIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvZHluYW1pY193YWxscGFwZXIuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiIxMWNjZWJiMzgzNzE4MTYyMzA5NmQyYTI4NjBhNjdiODgzMWVjZTBlZTQxMmVmZDc3MjZkODk1YmMwN2E3MzAzNDBiMGEwMTU4MGU2NzlmN2IwMGQxY2ExYmQwZGU1YjIwNDlmYmU1NTM5Y2VjZWM0NDg1NDAxYTM5ZTgzMGUwMiJ9XX1d FVPROV1-END

@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: MIT
+// J-x-Z, adapted from plyra-mobile/prototypes/mobile-shell/native/field/veil.aeth
+// 岚光 — a 4–14 wire path graph. Only the field is computed here.
+// The compositor adds the optical material, filtering and color.
+use result::Result;
+use quantum::{Complex64, QuantumState, QuantumGate, Q_RX, Q_RY, Q_RZ, Q_CZ,
+              quantum_apply, quantum_expect, quantum_state_valid};
+extern "C" { fn sin(x:f64)->f64; }
+
+pub const PERIOD:f64=2048.0;
+pub const MIN_QUBITS:u32=4;
+pub const MAX_QUBITS:u32=14;
+
+fn gate(state:*QuantumState, kind:i32, target:u32, control:u32, angle:f64)->Result<(),i32> {
+    let error:i32=quantum_apply(state,QuantumGate{kind:kind,target:target,control:control,angle:angle});
+    if error!=0 {return Result::Err(error);}
+    Result::Ok(())
+}
+
+// Prepare a contiguous region of the very same circuit. Angles depend on
+// global wire indices. The first four wires retain the original motion.
+// All harmonics are integral for a smooth clock wrap.
+pub fn prepare(state:*QuantumState, seconds:f64, first:u32, total:u32)->Result<(),i32> {
+    if !(seconds>=0.0 && seconds<=PERIOD) || total<MIN_QUBITS || total>MAX_QUBITS ||
+       !quantum_state_valid(state) || first>=total || state.qubits>total-first {
+        return Result::Err(1);
+    }
+    let w:f64=seconds*(6.283185307179586/PERIOD);
+    let a:f64=39.0*w+0.62*sin(17.0*w)+0.42;
+    let b:f64=53.0*w-0.58*sin(13.0*w)+1.76;
+    let c:f64=31.0*w+0.76*sin(19.0*w)+2.88;
+    let d:f64=67.0*w+0.49*sin(23.0*w)+4.36;
+    let mut j:u32=0;
+    while j<state.qubits {
+        let q:u32=first+j;
+        let mut tilt:f64=a;
+        let mut phase:f64=c-b;
+        if q==1 {tilt=b;phase=d-a;}
+        if q==2 {tilt=c;phase=b-d;}
+        if q==3 {tilt=d;phase=a-c;}
+        if q>=4 {
+            let k:f64=(q-4) as f64;
+            let rate:f64=(23+((q*17)%43)) as f64;
+            tilt=rate*w+0.61*sin((11.0+k)*w)+2.4*k+0.87;
+            phase=(19.0+2.0*k)*w+0.47*sin(13.0*w)+1.19*k-0.36;
+        }
+        gate(state,Q_RY,j,0,tilt)?;
+        gate(state,Q_RZ,j,0,phase)?;
+        j+=1;
+    }
+    // A single commuting layer of controlled phases.
+    j=1;
+    while j<state.qubits {
+        gate(state,Q_CZ,j,j-1,0.0)?;
+        j+=1;
+    }
+    j=0;
+    while j<state.qubits {
+        let q:u32=first+j;
+        let mut kind:i32=Q_RX;
+        let mut angle:f64=0.81;
+        if q==1 {kind=Q_RY;angle=-0.93;}
+        if q==2 {kind=Q_RY;angle=0.71;}
+        if q==3 {angle=-0.88;}
+        if q>=4 {
+            if (q&1)==0 {kind=Q_RY;}
+            angle=0.74+0.07*((q%5) as f64);
+        }
+        gate(state,kind,j,0,angle)?;
+        j+=1;
+    }
+    Result::Ok(())
+}
+
+struct Pair { left:f64, right:f64, connected:f64 }
+
+// Exact local observables. For a pair, CZ gates not touching the pair
+// commute past the other CZs and cancel against their adjoints. Retain
+// the pair and its immediate neighbours (at most 16 amplitudes). This
+// relies on the single diagonal layer above. Tests compare every output
+// with the full state-vector circuit, including all 16,384 amplitudes at 14.
+fn pair(seconds:f64, total:u32, start:u32)->Result<Pair,i32> {
+    let mut first:u32=0;
+    if start>0 {first=start-1;}
+    let mut end:u32=start+3;
+    if end>total {end=total;}
+    let n:u32=end-first;
+    let mut a:[Complex64;16]=[Complex64{re:0.0,im:0.0};16];
+    a[0].re=1.0;
+    let mut state:QuantumState=QuantumState{qubits:n,length:(1 as u64)<<(n as u64),amplitudes:&mut a[0] as *Complex64};
+    let s:*QuantumState=&mut state as *QuantumState;
+    prepare(s,seconds,first,total)?;
+    let q:u32=start-first;
+    let left:f64=quantum_expect(s,q,0)?;
+    let mut right:f64=0.0;
+    if start+1<total {right=quantum_expect(s,q+1,0)?;}
+    let mut connected:f64=0.0;
+    if start<4 {
+        let mut i:u32=0;
+        while i<(state.length as u32) {
+            let p:f64=a[i].re*a[i].re+a[i].im*a[i].im;
+            if (((i^(i>>1))>>q)&1)==0 {connected+=p;} else {connected-=p;}
+            i+=1;
+        }
+        connected-=left*right;
+    }
+    Result::Ok(Pair{left:left,right:right,connected:connected})
+}
+
+fn observe(seconds:f64, total:u32, band:u32, out:*f32)->Result<(),i32> {
+    let base:u32=band*4;
+    let left:Pair=pair(seconds,total,base)?;
+    let mut right:Pair=Pair{left:0.0,right:0.0,connected:0.0};
+    if base+2<total {right=pair(seconds,total,base+2)?;}
+    // The lead values are three Z moments and a contrast of connected
+    // correlations. Independent wires give zero contrast. Each added
+    // wire has its own signed Z field, with inactive lanes padded by zero.
+    let mut fourth:f64=right.right;
+    if band==0 {fourth=0.5*(left.connected-right.connected);}
+    let values:[f64;4]=[left.left,left.right,right.left,fourth];
+    let mut lane:u32=0;
+    while lane<4 {
+        if !(values[lane]>=-1.000000001 && values[lane]<=1.000000001) {return Result::Err(2);}
+        out[lane]=values[lane] as f32;
+        lane+=1;
+    }
+    Result::Ok(())
+}
+
+#[no_mangle]
+pub fn plyra_veil_sample(seconds:f64,qubits:i64,band:i64,out:*f32)->i32 {
+    if out==0 as *f32 || qubits<(MIN_QUBITS as i64) || qubits>(MAX_QUBITS as i64) ||
+       band<0 || band>3 || band*4>=qubits {return 1;}
+    match observe(seconds,qubits as u32,band as u32,out) {
+        Result::Ok(_)=>0,
+        Result::Err(code)=>code
+    }
+}

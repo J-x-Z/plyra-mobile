@@ -1,0 +1,9 @@
+[configuration]
+entry_symbol = "aether_veil_init"
+compatibility_minimum = "4.7"
+reloadable = false
+
+[libraries]
+macos.arm64 = "libaether_veil.dylib"
+linux.arm64 = "libaether_veil.so"
+linux.x86_64 = "libaether_veil.so"

@@ -39,15 +39,26 @@ python3 tools/mobile/preview.py
 
 ### Enable the simulated wallpapers
 
-On ARM64, install the [AetherLang 0.3.0](https://github.com/J-x-Z/AetherLang) SDK with its standard library and LLVM backend. Make sure `aethc` is on `PATH`.
+Install the [AetherLang 0.3.2](https://github.com/J-x-Z/AetherLang) SDK with its standard library and LLVM backend. Put `aethc` on `PATH`. The preview builds the two native extensions from source on GNU/Linux (glibc, ARM64 or x86-64) and Apple Silicon.
 
 ```sh
 python3 tools/mobile/preview.py --quantum
 ```
 
-In **Settings → Wallpaper**, choose Veil or Ink Tide, move the slider between **4 and 14 simulated qubits**, then tap **Set wallpaper**. Without the native module the gallery offers the conventional wallpapers.
+In **Settings → Wallpaper → Aether Veil**, tap a cover to switch immediately. To try a scene first, open **Preview**, swipe horizontally, then tap **Set wallpaper**. With the full build you can choose from **26 wallpapers**.
 
-The [AetherLang circuit](prototypes/mobile-shell/native/field/veil.aeth) computes local expectation values and correlations. The [field sampler](prototypes/mobile-shell/scripts/veil_field.gd) interpolates between samples spaced 125 ms apart. The GPU draws [Veil's folds](prototypes/mobile-shell/shaders/veil.gdshader) or [Ink Tide's dim contours](prototypes/mobile-shell/shaders/ink.gdshader) each frame. All simulation runs locally on a classical processor.
+<p>
+  <img src="prototypes/mobile-shell/assets/backgrounds/aether/roses.jpg" width="23%" alt="Rosarium">
+  <img src="prototypes/mobile-shell/assets/backgrounds/aether/pelagia.jpg" width="23%" alt="Pelagia">
+  <img src="prototypes/mobile-shell/assets/backgrounds/aether/taiji.jpg" width="23%" alt="Taiji">
+  <img src="prototypes/mobile-shell/assets/backgrounds/aether/strata.jpg" width="23%" alt="Strata">
+</p>
+
+[Aether Veil 0.6.0](https://github.com/J-x-Z/AetherVeil/tree/v0.6.0/plyra) adds 20 scenes. Its [local simulation](third_party/aether-veil/field/) drives the [Godot shaders](prototypes/mobile-shell/shaders/aether/) in real time. The particle and line scenes use eight simulated qubits. Six more skies use fourteen. The images above are stills from the renderer.
+
+**Plyra** keeps the four standard backgrounds and the two shared scenes, Veil and Ink Tide. In Preview you can adjust those two from **4 to 14 simulated qubits**. The [sampler](prototypes/mobile-shell/scripts/veil_field.gd) interpolates between values computed every 125 ms. All simulations run locally on a classical processor.
+
+A plain build offers the four standard backgrounds. AetherLang 0.3.0 with `--quantum` also enables Veil and Ink Tide. If the selected extension is missing or fails its integrity check, Home displays Silk and preserves your choice until the next compatible launch.
 
 ## Interaction and implementation
 
@@ -68,7 +79,7 @@ The [AetherLang circuit](prototypes/mobile-shell/native/field/veil.aeth) compute
 
 ## Verifying the artwork and source
 
-The gallery, the original Veil and Ink Tide wallpapers, and their high-quality glass tiles carry fixed [FileVeil](https://github.com/J-x-Z/fileveil) artwork marks. They contain no user or device identifiers. Personal photos are unaffected. The [signed inventory](provenance/source-catalog.toml) covers this source snapshot. You can check the [evidence](provenance/source-catalog.evidence.json) against the [release key](provenance/release-key.json). The license remains unchanged.
+The screenshots, Aether Veil covers, simulated wallpapers and their high-quality glass tiles carry fixed [FileVeil](https://github.com/J-x-Z/fileveil) artwork marks. They contain no user or device identifiers. Personal photos are unaffected. The [signed inventory](provenance/source-catalog.toml) covers this source snapshot. You can check the [evidence](provenance/source-catalog.evidence.json) against the [release key](provenance/release-key.json). The license remains unchanged.
 
 ## Credits and licenses
 
@@ -76,4 +87,4 @@ The gallery, the original Veil and Ink Tide wallpapers, and their high-quality g
 - [Apple Design Resources](https://developer.apple.com/design/resources/) informed the transparent materials. The thread motion during unlock draws on [Bungie's Strand in Destiny 2](https://www.bungie.net/7/en/News/Article/inside-strand). Plyra renders the effect with its own shaders.
 - Development assistance came from GPT-6 Astra, GPT-6.2 Astra, Gemini and GPT-6.3 Astra.
 
-Plyra Mobile is licensed under [GPL-3.0-only](LICENSE). Bundled components retain their own terms, including [Smithay](third_party/smithay/LICENSE.txt), [libvterm](tools/mobile/terminal/vendor/libvterm/LICENSE), [DejaVu Sans Mono](prototypes/mobile-shell/assets/terminal-fonts/LICENSE.txt), [Rime and Rime Ice](prototypes/mobile-shell/assets/ime-rime/licenses/) and [AetherLang](prototypes/mobile-shell/native/field/AetherLang-LICENSE).
+Plyra Mobile is licensed under [GPL-3.0-only](LICENSE). Bundled components retain their own terms, including [Aether Veil](third_party/aether-veil/LICENSE), [Smithay](third_party/smithay/LICENSE.txt), [libvterm](tools/mobile/terminal/vendor/libvterm/LICENSE), [DejaVu Sans Mono](prototypes/mobile-shell/assets/terminal-fonts/LICENSE.txt), [Rime and Rime Ice](prototypes/mobile-shell/assets/ime-rime/licenses/) and [AetherLang](prototypes/mobile-shell/native/field/AetherLang-LICENSE).

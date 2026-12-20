@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: MIT
+use veil::plyra_veil_sample;
+extern "C" { fn floor(x:f64)->f64; }
+
+// Endpoint storage consists of two 16-lane fields (left, right).
+// The caller owns this cache, resets its cursor to -1 on changes to the circuit,
+// and provides separate output. One cache per clock, not one per shader pass.
+fn fill(tick:i32, wires:i32, values:*f32, offset:i32)->i32 {
+    let mut i:i32=0;
+    while i<16 {
+        if i<wires {
+            let rc:i32=plyra_veil_sample((tick as f64)*0.125,wires as i64,(i/4) as i64,&mut values[offset+i] as *f32);
+            if rc!=0 {return rc;}
+        } else {
+            values[offset+i]=0.0;
+            values[offset+i+1]=0.0;
+            values[offset+i+2]=0.0;
+            values[offset+i+3]=0.0;
+        }
+        i+=4;
+    }
+    return 0;
+}
+
+// Returns the number of freshly sampled time points, or -1 on error.
+#[no_mangle]
+pub fn desktop_field(seconds:f64,wires:i32,cursor:*i32,cache:*f32,out:*f32)->i32 {
+    if !(seconds>=0.0 && seconds<2048.0) || wires<4 || wires>14 ||
+       cursor==0 as *i32 || cache==0 as *f32 || out==0 as *f32 {return -1;}
+    let t:f64=seconds*8.0;
+    let base:f64=floor(t);
+    let index:i32=base as i32;
+    let fraction:f64=t-base;
+    let prev:i32=cursor[0];
+    if prev< -1 || prev>=16384 {return -1;}
+    let mut cost:i32=0;
+    if prev!=index {
+        cursor[0]=-1;
+        if prev>=0 && index==(prev+1)%16384 {
+            let mut j:i32=0;
+            while j<16 {cache[j]=cache[16+j];j+=1;}
+        } else {
+            if fill(index,wires,cache,0)!=0 {return -1;}
+            cost+=1;
+        }
+        if fill((index+1)%16384,wires,cache,16)!=0 {return -1;}
+        cost+=1;
+        cursor[0]=index;
+    }
+    let mut k:i32=0;
+    while k<16 {
+        let lo:f64=cache[k] as f64;
+        let hi:f64=cache[16+k] as f64;
+        out[k]=(lo+(hi-lo)*fraction) as f32;
+        k+=1;
+    }
+    cost
+}

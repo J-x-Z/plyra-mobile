@@ -41,16 +41,44 @@ def terminal(tmp, arch, apple):
     return {"assets/terminal/" + entry["path"]: exe, "assets/terminal/manifest.json": manifest}
 
 
-def native(tmp, out, args, godot, apple):
-    """Compile opt-in AetherLang modules for the current ARM64 host."""
+def aether_veil(tmp, dest, compiler, target, apple):
+    """Build the companion extension and bind both platform files to this PCK."""
+    src = ROOT / "third_party/aether-veil"
+    api = src / "plyra"
+    obj = tmp / "aether_veil.o"
+    lib = dest / ("libaether_veil.dylib" if apple else "libaether_veil.so")
+    run([compiler, "-I", src / "field", "-O", "2", "--target", target, "--emit-obj",
+         src / "field/portable.aeth", "-o", obj], tmp)
+    options = (["-dynamiclib", "-install_name", "@rpath/" + lib.name,
+                "-Wl,-exported_symbols_list," + str(api / "exports.macos")] if apple else
+               ["-shared", "-Wl,-z,relro,-z,now,-z,noexecstack,--version-script=" + str(api / "exports.map")])
+    run(["cc", *options, "-fPIC", "-fvisibility=hidden", "-O2", "-std=c11", "-I", tmp,
+         api / "extension.c", api / "av_field.c", obj, "-lm", "-o", lib], tmp)
+    desc = dest / "aether_veil.gdextension"
+    shutil.copyfile(api / (desc.name + ".in"), desc)
+    shutil.copyfile(src / "LICENSE", dest / "AetherVeil-LICENSE")
+    source = (APP / "scripts/aether/veil.gd").read_text()
+    for file in (desc, dest / "libaether_veil.dylib", dest / "libaether_veil.so"):
+        token = "@" + file.name + "@"
+        if source.count(token) != 1:
+            raise SystemExit("Unexpected Aether Veil digest template")
+        source = source.replace(token, sha(file) if file.exists() else "")
+    (tmp / "veil.gd").write_text(source)
+
+
+def native(tmp, out, args, godot, apple, arch):
+    """Compile opt-in AetherLang modules for the current host."""
     exe = shutil.which("aethc")
     if not exe:
-        raise SystemExit("This option requires aethc 0.3.0 on PATH.")
+        raise SystemExit("This option requires aethc 0.3.2 on PATH.")
     compiler = Path(exe).resolve()
     sdk = compiler.parent
-    if subprocess.check_output([compiler, "--version"], text=True).strip() != "aethc 0.3.0":
-        raise SystemExit("Use the AetherLang 0.3.0 SDK with the LLVM backend.")
-    target = "aarch64-apple-macosx11.0.0" if apple else "aarch64-unknown-linux-gnu"
+    version = subprocess.check_output([compiler, "--version"], text=True).strip()
+    if version not in ("aethc 0.3.0", "aethc 0.3.2"):
+        raise SystemExit("Use the AetherLang 0.3.2 SDK with the LLVM backend.")
+    target = "aarch64-apple-macosx11.0.0" if apple else {
+        "arm64": "aarch64-unknown-linux-gnu", "x86_64": "x86_64-unknown-linux-gnu"
+    }[arch]
     dest = out / "native"
     dest.mkdir()
 
@@ -72,6 +100,10 @@ def native(tmp, out, args, godot, apple):
         shutil.copyfile(field / "plyra_veil.gdextension.in", dest / "plyra_veil.gdextension")
         shutil.copyfile(field / "AetherLang-LICENSE", dest / "AetherLang-LICENSE")
         flags.append("--plyra-veil=" + sha(lib))
+        if version == "aethc 0.3.2":
+            aether_veil(tmp, dest, compiler, target, apple)
+        else:
+            print("AetherLang 0.3.0: building the original two wallpapers only. Use 0.3.2 for Aether Veil.")
     if args.pin:
         handset = APP / "native/handset"
         shim = handset / ("pin-macos.aeth" if apple else "pin-linux.aeth")
@@ -87,6 +119,8 @@ def build(out, godot, args, arch, apple):
     with tempfile.TemporaryDirectory(prefix="plyra-build-") as work:
         tmp = Path(work)
         files = {"LICENSE": ROOT / "LICENSE", "main.tscn": APP / "main.tscn"}
+        flags = native(tmp, out, args, godot, apple, arch) if args.quantum or args.pin else []
+        gallery = (tmp / "veil.gd").exists()
         # Explicit resource types. Never package an editor cache, settings file,
         # test profile, developer executable or native IME directory.
         for folder, extensions in {
@@ -96,12 +130,16 @@ def build(out, godot, args, arch, apple):
             "assets/screen-power": {".py"},
         }.items():
             for f in sorted((APP / folder).rglob("*")):
+                if not gallery and f.parent == APP / "assets/backgrounds/aether":
+                    continue
                 if f.suffix in extensions and f.is_file() and not f.is_symlink():
                     files[f.relative_to(APP).as_posix()] = f
         files["assets/terminal/LICENSE.libvterm"] = TOOLS / "terminal/vendor/libvterm/LICENSE"
         if not args.no_terminal:
             files.update(terminal(tmp, arch, apple))
-        flags = native(tmp, out, args, godot, apple) if args.quantum or args.pin else []
+        if gallery:
+            files["scripts/aether/veil.gd"] = tmp / "veil.gd"
+            files["licenses/AetherVeil-LICENSE"] = ROOT / "third_party/aether-veil/LICENSE"
         config = (APP / "project.godot").read_text().replace(
             "[application]\n", '[application]\nplyra/resource_pack=true\n'
             'config/use_custom_user_dir=true\nconfig/custom_user_dir_name="PlyraMobilePreview"\n', 1)
@@ -139,7 +177,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=os.getenv("GODOT", "godot"), help="Godot 4.8 executable")
     parser.add_argument("--output", type=Path, help="Build only, in a new directory")
-    parser.add_argument("--quantum", action="store_true", help="Build the ARM64 wallpaper simulator")
+    parser.add_argument("--quantum", action="store_true", help="Build the simulated wallpaper galleries (AetherLang 0.3.2)")
     parser.add_argument("--pin", action="store_true", help="Build the experimental local PIN helper on ARM64")
     parser.add_argument("--no-terminal", action="store_true", help="Skip compiling the local PTY")
     args = parser.parse_args()
@@ -148,8 +186,8 @@ def main():
     if not ((apple and arch == "arm64") or (linux_glibc() and arch)):
         parser.error("Use GNU/Linux (glibc) ARM64 or x86-64, or Apple Silicon for development. "
                      "Android/Linux (Bionic) is still in development.")
-    if (args.quantum or args.pin) and arch != "arm64":
-        parser.error("The optional AetherLang integrations currently require an ARM64 host.")
+    if args.pin and arch != "arm64":
+        parser.error("The optional PIN helper currently requires an ARM64 host.")
     path = shutil.which(args.godot)
     if not path:
         parser.error("Set GODOT or pass --godot with the path to Godot 4.8.")

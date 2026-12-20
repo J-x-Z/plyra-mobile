@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MIT
+// The host supplies a second within the local hour, separate from animation
+// time. A one-wire Born probability moves the wavefront with zero end velocity.
+// Positive = full hour, negative = half hour, zero = steady field.
+use result::Result;
+use quantum::{Complex64,QuantumState,QuantumGate,quantum_apply,quantum_expect,Q_RY};
+#[no_mangle]
+pub fn loom_chime(seconds:f64)->f32 {
+    if !(seconds>=0.0 && seconds<3600.0) {return 0.0;}
+    let half:bool=seconds>=1800.0;
+    let offset:f64=if half {seconds-1800.0} else {seconds};
+    let span:f64=if half {10.0} else {16.0};
+    if offset<=0.0 || offset>=span {return 0.0;}
+    let mut amp:[Complex64;2]=[Complex64{re:0.0,im:0.0};2];
+    amp[0].re=1.0;
+    let mut state:QuantumState=QuantumState{qubits:1,length:2,amplitudes:&mut amp[0] as *Complex64};
+    let s:*QuantumState=&mut state as *QuantumState;
+    let g:QuantumGate=QuantumGate{kind:Q_RY,target:0,control:0,angle:3.141592653589793*offset/span};
+    if quantum_apply(s,g)!=0 {return 0.0;}
+    let z:f64=match quantum_expect(s,0,0) {Result::Ok(v)=>v,Result::Err(_)=>{return 0.0;}};
+    let probability:f64=0.5*(1.0-z);
+    if half {return (0.0-probability) as f32;}
+    probability as f32
+}

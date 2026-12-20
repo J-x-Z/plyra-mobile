@@ -3,8 +3,8 @@
 # Gallery JPEGs have embedded signatures and are included by their full hashes.
 schema = "fileveil.source-catalog.v1"
 repository = "https://github.com/J-x-Z/plyra-mobile"
-release = "preview-2026.12.16.1"
-created_at = "2026-12-16T10:19:21Z"
+release = "preview-2026.12.20"
+created_at = "2026-12-20T15:45:00Z"
 
 [[files]]
 path = ".gitignore"
@@ -20,14 +20,14 @@ marked = false
 
 [[files]]
 path = "README.md"
-sha256 = "b866c9f6230d913ee13c7b84efd7d1f1897eeaaaf98e8fa755bce2ab2919ee09"
-size_bytes = 7492
+sha256 = "b0eb87d36025539ba697f64215114eb057f59ff23090764bb96b07cc7bdc2511"
+size_bytes = 8561
 marked = false
 
 [[files]]
 path = "README.zh-CN.md"
-sha256 = "6d374d3ce77de2d48975b93243536f028b0435a6f1d5097f8bb7fc6354f492fc"
-size_bytes = 7078
+sha256 = "195cd3be29d91a9b7bcc35347fa52a086ca14ae3f614e3a050c71463593f8767"
+size_bytes = 8172
 marked = false
 
 [[files]]
@@ -100,6 +100,126 @@ marked = false
 path = "prototypes/mobile-shell/assets/assistantproof/program.json"
 sha256 = "95f57d0b51f2ee7ec5f0a4540375a8cc283fe667f8207b1d041b3a3c7c5f59d3"
 size_bytes = 38136
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/aria.jpg"
+sha256 = "45f686baea19d5e4bbd58b1a4023954187deb637138bac36e71ec13c00dc47c7"
+size_bytes = 131393
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/aurora.jpg"
+sha256 = "86e19e327198494f93ebc1420d3ab2df3102241d34c33bf4f7fcc578e4f815cf"
+size_bytes = 122315
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/bloom.jpg"
+sha256 = "01b50694d1f4cd7098c9cfc1a33adabf93b929566280b2c6a4dc23f46edaa16a"
+size_bytes = 212256
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/crown.jpg"
+sha256 = "2220ae7461a1394c0faa320f8a270f5b09e24af50daabcf3cf93d86d7aceb818"
+size_bytes = 206441
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/dunes.jpg"
+sha256 = "c1084204b424257a269b7a1bfd45172cb769eb81e674b3ce3955c21917052a34"
+size_bytes = 318328
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/eclipse.jpg"
+sha256 = "4ae3e84f2fab45bbd5a2544e69482689af0c240f1bdaee04ede7f9e800f1aa8e"
+size_bytes = 194260
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/hopf.jpg"
+sha256 = "2f3364f401a314ae929f29045100f91ce5e76909d964907c85e7405f36c70c0b"
+size_bytes = 212891
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/moth.jpg"
+sha256 = "fbaf846f1cbba6b5415cddfd6ae20d3f9d33bd887ab7b7f59ad71b9e7a117a19"
+size_bytes = 186442
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/pelagia.jpg"
+sha256 = "54794d23c143d732e41b10624da6ad45a02a2331f271b7489aa5d14d7b578576"
+size_bytes = 228889
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/poles.jpg"
+sha256 = "3bc44e558e5d0489d179b18af116e7b9a4a32291f6014f151ce0e338bdb73e73"
+size_bytes = 248784
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/porcelain.jpg"
+sha256 = "b375db54d27bb3dcfc17ec7af0d62432b4bc471c7e8b888a402953212ad25fc4"
+size_bytes = 118545
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/prism.jpg"
+sha256 = "f0c065d4a10daf8c94a7db31ade5a6605d841e6905f6861441fb9cf886996fe3"
+size_bytes = 218838
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/ray.jpg"
+sha256 = "9366843e8444afee5855eea1d0b308e9eeb0bd8d404a10193dc88f1bbfabaacf"
+size_bytes = 175049
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/roses.jpg"
+sha256 = "65236c824dfb5514982e819d979fbaf432fd9419f576405a62430aa6dc76711f"
+size_bytes = 242845
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/selene.jpg"
+sha256 = "a5fbdf9335c5a9198c49da360d97743752c72b6b114380734e34014597ff4665"
+size_bytes = 152398
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/shoal.jpg"
+sha256 = "09486d1a33830b02adfd4bfd093bf71dd1f880f614476e68f0c80e0ec9ade1f9"
+size_bytes = 141466
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/sigil.jpg"
+sha256 = "516de1a754acfb8993fefb91ac4b133f44e3a8cf58005bfae3886d954968d4c5"
+size_bytes = 278056
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/strata.jpg"
+sha256 = "082def662cb618019e061c9cbcf6aa155c67178466d0a59e38fed91f2db87593"
+size_bytes = 134267
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/surge.jpg"
+sha256 = "194db6220bdee05ee161bd81eafeeb91e596be768521cb7f2d429dc5f53e53f2"
+size_bytes = 240909
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/assets/backgrounds/aether/taiji.jpg"
+sha256 = "7744afce02a19b7ea9cfc4903a2dcae4d3309072575ce978a02c48c3f8fdc641"
+size_bytes = 245892
 marked = false
 
 [[files]]
@@ -350,8 +470,8 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/native/field/plyra_veil.gdextension.in"
-sha256 = "9c87e0fa7eeee045cc9d2ff8ed36a6b028dac83633e4ecd2ce1b01f46f5b4582"
-size_bytes = 169
+sha256 = "8eeffad8e4c35c0c8dc78560a89286b46defd02c9bbecf202dc141ddcdc7c96f"
+size_bytes = 201
 marked = false
 
 [[files]]
@@ -406,6 +526,24 @@ marked = true
 path = "prototypes/mobile-shell/project.godot"
 sha256 = "9152cb8acd1d7a30c4fcb5724204ccbf719c6da8cb62be7c0df839e0d9a4a096"
 size_bytes = 1074
+marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/aether/gallery.gd"
+sha256 = "56fc7c219ad4b974641c07a2e926ad8cacf8e61fe1614bd1b36d6d1db7e68fb7"
+size_bytes = 4704
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/aether/particle_canvas.gd"
+sha256 = "4277b8088dfbf896b87f6c2824b6f8bba6b8a2ca8283fc6013d6922a2699c190"
+size_bytes = 5888
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/scripts/aether/veil.gd"
+sha256 = "c427e5338244f20a644f7399494503cd1974bec2813c6395e60593d74425a589"
+size_bytes = 4130
 marked = false
 
 [[files]]
@@ -500,8 +638,8 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/dynamic_wallpaper.gd"
-sha256 = "5b0e0040c717d728e62b47e0f486d70277f862f0415353cbf4dbab86b056f7e2"
-size_bytes = 7964
+sha256 = "eab26dd5e810cb314e1acfc082e2eab1c5385977848549fe0d31e22bd1646961"
+size_bytes = 10658
 marked = true
 
 [[files]]
@@ -806,8 +944,8 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/localization.gd"
-sha256 = "6a0f1eab00f827d9dd955722ee64364629ebc92e8d9289338946183ac70b7cca"
-size_bytes = 43988
+sha256 = "4b4746b08327e954e0920bb3d343baffd71a33af60d3ea055055386ef4a17d29"
+size_bytes = 44619
 marked = false
 
 [[files]]
@@ -902,8 +1040,8 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/phone_material_sample.gd"
-sha256 = "3fd987b09283878b4a47196417436d6c610879f69dd4ed497a36dc88794cb257"
-size_bytes = 5280
+sha256 = "0b75d84a29e87a35b15e7d2b253de06875a0a833a4a56d851a980d7c897b06bb"
+size_bytes = 5296
 marked = true
 
 [[files]]
@@ -926,8 +1064,8 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/phone_settings.gd"
-sha256 = "88129220d6ec477000341bbd4341d736b49fc22ca25b76bb56ed9f710b04977a"
-size_bytes = 39914
+sha256 = "783e860b295c3bdf4438ed6ce0f9fb8928f85601e3b1553cd29982f01d0b11d5"
+size_bytes = 40202
 marked = true
 
 [[files]]
@@ -1166,9 +1304,9 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/settings_navigation.gd"
-sha256 = "4e9089c1ef371fbd9fb2c2420f48325913e027b53dabe10e37703c411b386723"
-size_bytes = 9849
-marked = false
+sha256 = "a9da032585bf2afcaa99587a63e7c6717db3e2dc1243751f5478bd5c72212edf"
+size_bytes = 15124
+marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/shared/chat_contract.gd"
@@ -1220,8 +1358,8 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/shell.gd"
-sha256 = "8dc103aa9040f24cf09efa1f73c9dcdb532f4239f840430dab13d00276177d18"
-size_bytes = 305278
+sha256 = "5e73ff961b3620cfc65870c6073041d25ffcbda88b0d2a40d8688189ace589b8"
+size_bytes = 305300
 marked = true
 
 [[files]]
@@ -1256,8 +1394,8 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/storage/preferences_codec.gd"
-sha256 = "1aba840f6d2afd46639a60e70ffba9d64a35c0c881d24a65c3828a353569652b"
-size_bytes = 22005
+sha256 = "c2cd143bdf9ee265b2a28d6cb75c0427969e2aca2567b22ee991973777746115"
+size_bytes = 22319
 marked = false
 
 [[files]]
@@ -1364,14 +1502,14 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/veil_field.gd"
-sha256 = "6cd413d6b01bdf9b8c8c34248e865d0fb26e08294c97290f09c2f17969f9f324"
-size_bytes = 6735
+sha256 = "5abfb82607876d613b3d3ab066c1547eff5d663bc2db4c6c4610403d5988625b"
+size_bytes = 6810
 marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/wallpaper_preview.gd"
-sha256 = "898ca7f67ce3e97760b72a250b699c5ca911416cd7ff5d6e6f3b7edc69670aa3"
-size_bytes = 11049
+sha256 = "6f25123dadf303714fd7f5b738a29b7b6ba4a565de62b74b21b4806dc1e68b8d"
+size_bytes = 11607
 marked = true
 
 [[files]]
@@ -1397,6 +1535,168 @@ path = "prototypes/mobile-shell/scripts/workspace_locator.gd"
 sha256 = "a8780ff4ff8b6472757b6a6b0b611ddce164fc19b15dfe029b45348069e43af2"
 size_bytes = 5427
 marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/aria.gdshader"
+sha256 = "d3bea2c95a706cebc285e5cb865daddf41358f2a8481c14abd819dcf5f4cd20e"
+size_bytes = 4130
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/aurora.gdshader"
+sha256 = "c0c6167e22f98ec6a83b0b93435b1870fb9c27e4b1d19ece936bfe180222d3b6"
+size_bytes = 3810
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/backdrop.gdshader"
+sha256 = "61bfcf3e18d9b04c58037af6cbf5002e9700f2ed9ec4cc003f0bac1ee77d2f8d"
+size_bytes = 1842
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/bloom.gdshader"
+sha256 = "4bff01c9dc3cc94092554c54aba57014355259f07935b1db890a99f3f0d0a4a1"
+size_bytes = 1813
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/classic.gdshaderinc"
+sha256 = "6cbec3eb464d24e4c567332b464ad5a988a36f098b28b6c56507286990db3df1"
+size_bytes = 2197
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/crown.gdshader"
+sha256 = "ae5cc2fa3600c3f9e2d5ecaba6e18490bc6fdaae8a646de24ea3ff240e80c0c5"
+size_bytes = 3529
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/develop.gdshader"
+sha256 = "94e1eb8f4e20b85325c93e9d7881c9bf5df7773b6e3ee2054b6b0888750afaaf"
+size_bytes = 3955
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/dunes.gdshader"
+sha256 = "06389e68e71a1ee3cb8ceede57c32600297eee1d8bbe737da834c2d27189d6dc"
+size_bytes = 3571
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/eclipse.gdshader"
+sha256 = "39107523b476d64a959dd5bd75f5163ffa8a1153b8b674fb6974e3cbfe3c8256"
+size_bytes = 4716
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/field.gdshaderinc"
+sha256 = "0003b9abe2050b961f6b1ac847b9fc20f38d3614b10e3b29a632b03e764ae3cf"
+size_bytes = 4056
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/hopf.gdshader"
+sha256 = "c920be6e3f0506efb1002e30c12a2ee7b6f6aed1e272fba0c838cc856642bb13"
+size_bytes = 3644
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/moth.gdshader"
+sha256 = "4c16c2ab9185928df65c9101d48ea10c0d2c71652d2b148193cbe6df70567982"
+size_bytes = 5951
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/pelagia.gdshader"
+sha256 = "7110777b79587ae53fa2f0d6c633f393d8d45c0b9e4b8edca0a557d7ed46186c"
+size_bytes = 5819
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/petals.gdshaderinc"
+sha256 = "e0e5f913b6e74e1174f56c61cf20e87fd67bb345958d3fbcb1038c50712d11d2"
+size_bytes = 3530
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/poles.gdshader"
+sha256 = "ef810c919ddbe4da890f9814cda484a11b0167ea1ed43f33ec66abc2317c00a8"
+size_bytes = 3823
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/porcelain.gdshader"
+sha256 = "2cd9904c5d3350b1f30be448024a88e0d81fa3325a27ab68ceb0e8f21f2ea9ce"
+size_bytes = 3806
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/prism.gdshader"
+sha256 = "6ad10da5ece859bfb21ba148c6564e2607d412a45a1d68541a022942df105ddb"
+size_bytes = 4885
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/project.gdshaderinc"
+sha256 = "a34d8932e0e3fde38679abaf7e6eeb8d0fced301bc62c78f55522cef5bedd674"
+size_bytes = 8600
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/ray.gdshader"
+sha256 = "b9f92d9e7c04bbee2b8a13e513600be4d326ee7c6cb0f332e2c4173a67d7c07d"
+size_bytes = 4742
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/roses.gdshader"
+sha256 = "89159ee1ab2cec6fb3408ed0093081d940ea19a909b8f7d0aab9134049b275e4"
+size_bytes = 4893
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/selene.gdshader"
+sha256 = "8af155de08694be67131638061329d53bd20c902a590415007b13be15f2f23b9"
+size_bytes = 4523
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/shoal.gdshader"
+sha256 = "a9ebde76f82bf3935f41dcb555a8c12d6455bdf9fb63510f2b425984f037c3e4"
+size_bytes = 4125
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/sigil.gdshader"
+sha256 = "dc0a3e26a6d30dbe837c693d3169a4b809be3867ac5a6467c73cb439cf65ee49"
+size_bytes = 2047
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/strata.gdshader"
+sha256 = "f67fb47e3b27341b9bc2ec61648d8f4587cedf20dd8255569cb5bb0d9d8b781b"
+size_bytes = 3950
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/strokes.gdshader"
+sha256 = "3ac4fc87c4a8b294070a3743693d4a56e7393058d07bb782b273c622eb29325c"
+size_bytes = 1661
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/surge.gdshader"
+sha256 = "84a6a812c52dbb342ba6375c744e7bb99555375c13a25c0ce8e3db751ab6aeac"
+size_bytes = 5029
+marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/shaders/aether/taiji.gdshader"
+sha256 = "e0851e01f48b1664780d3cc63095d1cca0b6f2e8044f5dd3896c8de0cefcfd39"
+size_bytes = 10720
+marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/shaders/art_grain.gdshaderinc"
@@ -1514,9 +1814,15 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/shaders/wallpaper_swatch.gdshader"
-sha256 = "4cfb49484be5ab3550c3200f3486918715c110df412511dc9a00258445a804b8"
-size_bytes = 4349
+sha256 = "b6dec06204b09743697553b84e7661975b7a24d141a783295ae0adc101599c9f"
+size_bytes = 4783
 marked = true
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_aether_veil.gd"
+sha256 = "292c0c8206276ccf159fa80333570018ac947e35fb8706cb0e2c635ebe328586"
+size_bytes = 4588
+marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/tests/mobile_desktop_start.gd"
@@ -1672,6 +1978,96 @@ marked = false
 path = "provenance/release-key.json"
 sha256 = "4d87dfed302b31621e059f7414e85a3db5454ba7a6bbd0b9fe5e10f986d736f2"
 size_bytes = 336
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/LICENSE"
+sha256 = "84096c87b47a2e306385733a4c667f61edb121f60920fbbc90243089a9d9e273"
+size_bytes = 1062
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/README.md"
+sha256 = "7420fb62dc51cfda1c669f74772849a03a245f29f81b9d9694c5bbc84ad8809d"
+size_bytes = 1342
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/field/chime.aeth"
+sha256 = "798b24127eb7aa424ece54c205a7fcebe77be791e9aa571bf848d6b4bcb646c0"
+size_bytes = 1236
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/field/loom.aeth"
+sha256 = "d89e143200d0166640b72e39ccf053a7b73bc08b8d63f423f7a4c49d51b65235"
+size_bytes = 4386
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/field/portable.aeth"
+sha256 = "cd47bbf3536ea679afdcb5cac9becd1771d3c6823b6d8b144821e92cc26e3b67"
+size_bytes = 130
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/field/sampler.aeth"
+sha256 = "280da0b5c97ca6f26e66c38894c2bb818ea16f44f9b9fb8e12c75450ba8c91d8"
+size_bytes = 1900
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/field/veil.aeth"
+sha256 = "a69e46627371cfd43441d3d9192079ab6f53f4413ff3f3e40effed73b524fc1c"
+size_bytes = 5316
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/plyra/aether_veil.gdextension.in"
+sha256 = "4a307420501a580f2dfe189987ac1118ed94e7aa10d3cd39c535359b484d494b"
+size_bytes = 218
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/plyra/av_field.c"
+sha256 = "b2260948acfdb28c4da3410328c5be00c175d46fc7ee82d5d6c395dde1c751ce"
+size_bytes = 1727
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/plyra/av_field.h"
+sha256 = "6a2f4ef6b55c2a100a38289bad477cce2f91514521d6a237432a5bcf80606481"
+size_bytes = 605
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/plyra/exports.macos"
+sha256 = "f7e2a021b77594551a9d86e6239f2cf47f7f935e0470a29ad6f2df449e4b1444"
+size_bytes = 67
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/plyra/exports.map"
+sha256 = "6c04c5a819c2e5c61046a9aa134630a78c3f8786d9fdce93776b04d759556306"
+size_bytes = 94
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/plyra/extension.c"
+sha256 = "b0d30f1f4af01fb35ead797a23e43ae9f35903834e3f35e9448f46c139bf403e"
+size_bytes = 7428
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/plyra/strokes.h"
+sha256 = "bdd36ccc05317df894743191f10b01c0166d9462fcb5084eedc4a22eb8e0c4c3"
+size_bytes = 4713
+marked = false
+
+[[files]]
+path = "third_party/aether-veil/shared/engrave.h"
+sha256 = "ec181df9ae826255dbae694bb2ffae0c11ac0f65806a67c6e5b8924dad77038d"
+size_bytes = 16533
 marked = false
 
 [[files]]
@@ -3320,8 +3716,8 @@ marked = false
 
 [[files]]
 path = "tools/mobile/preview.py"
-sha256 = "e8f7c96b2b519dbc1ef005548ed09986e39842622efc7926881cac029fb0730c"
-size_bytes = 8334
+sha256 = "7e3a6e2185bd14b28a8ab67ced7d3f1014711a4f1712e6b8389c48c853e2a0b8"
+size_bytes = 10450
 marked = false
 
 [[files]]
@@ -3558,4 +3954,4 @@ sha256 = "0583c77ee44b838d759e49aeffbd6ae2d64355dd849e73a867e14cd4610fd94d"
 size_bytes = 5426
 marked = false
 
-# FVPROV1 108012 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIwYzFjODJlMTRkMjE5ZDE5MjQwMGU4N2Y5OWU0M2JlMzQwNjg2ZDFiZTYwZDhlZDBkNTc4ZTg0NTMwYzk3MzZmIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9zb3VyY2UtdHJlZSJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjM2YTRhODI5ZGYyOTZiODdlNzNkYWFmZDVhOGZhYTQxZjliZGJmNTczNWM3Y2UzZWI0ZTQ3NGYyZDhiZjVmYzA1ZmIwMzcwNWM2MTFmOGJhN2NhN2RhNjViYTNhMTA3NWQ3OGNiYjc0N2Q5N2YwM2Q5OTAwYTQ5YTIzMGNkNTAzIn1dfV0= FVPROV1-END
+# FVPROV1 120055 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJmOTZhNWEwNTk2OGFlMDUyYzU2MGMyNGVjM2U2MWFkZjIxMzY2YjQ4OWYxZmE1M2E3MzE0NWVjNTI5YWY4OTRjIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE1OjQ1OjAwWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMCIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3NvdXJjZS10cmVlIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiYzQyNWIyMDdlM2UxNzY0MzI1NDMwYjlkMGE1MWI3OTQxN2FmM2RiM2NhMWU4OTFjYTAzMjc5ODAzNThmODhmMzQ1ZDYzY2E0MTA3MWEyMWU5MGE0NjE1NTEyNjQ1ZDFiMWIzMzUxZDlmNGRlOGYyMzM3NDU3M2VhMTQwMDE0MDEifV19XQ== FVPROV1-END

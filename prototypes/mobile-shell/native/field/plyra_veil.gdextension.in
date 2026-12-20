@@ -5,3 +5,4 @@ reloadable=false
 [libraries]
 macos.arm64="libplyra_veil.dylib"
 linux.arm64="libplyra_veil.so"
+linux.x86_64="libplyra_veil.so"

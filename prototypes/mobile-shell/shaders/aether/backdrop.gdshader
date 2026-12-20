@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MIT
+// Adapted from J-x-Z/AetherVeil v0.6.0 for Godot 4.8.
+shader_type sky;
+#include "res://shaders/art_grain.gdshaderinc"
+uniform sampler2D image : filter_linear, repeat_disable;
+void sky(){
+    if(AT_CUBEMAP_PASS){
+        COLOR=vec3(.014,.019,.03);
+    }else{
+        vec3 film=texture(image,SCREEN_UV).rgb;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+        COLOR=film;
+#else
+        COLOR=pow(max(film,vec3(0.)),vec3(2.2));
+#endif
+        COLOR=paper_grain(COLOR,SCREEN_UV,1.65);
+    }
+}
+
+// FVPROV1 525 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiZmUwODQ4MTBlNTljYjI2MGQyZjUxMzFhNTA4OTQyZTRlMDA4NjliODk5MWRhZDI3ZDJjNWM4NjgwZjQ1N2E3IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE1OjQ1OjAwWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMCIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NoYWRlcnMvYWV0aGVyL2JhY2tkcm9wLmdkc2hhZGVyIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiYjg5YjIzOWIzZWM4NzdhYmNhNDE1ZWVkMzViOTZjNjQ5MjY0OGUwMjI1ZDUzMThjZjFiYmNiZTFhZGM5ODk1N2ZiMzQ1YTI0ZjMzMjhmYTgzOGJlNDA1MTBlZWUzMmRhODA5ZGMyMDhhNGYyN2ZkYThkMDY2MzQ1NDY5ZWRmMDAifV19XQ== FVPROV1-END

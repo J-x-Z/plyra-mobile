@@ -24,6 +24,7 @@ var apply:=Button.new()
 var row:=HBoxContainer.new()
 var gallery:Array=[]
 var shown:=""
+var browse_extra:=false
 var _selected:=""
 var _dp:=1.
 var _reduce:=false
@@ -143,7 +144,14 @@ func _visibility() -> void:
     if _selected.is_empty() or _sky!=null:return
     qubits=_saved_qubits
     shown=_selected
-    _sky=Wallpaper.new()
+    # Open the collection being browsed without persisting a preview.
+    if row.visible and Wallpaper.Gallery.has(_selected)!=browse_extra:
+        for item:String in gallery:
+            if Wallpaper.Gallery.has(item)==browse_extra:
+                shown=item
+                break
+    _viewport=SubViewport.new()
+    _sky=Wallpaper.new(_viewport)
     var world:=Environment.new()
     world.background_mode=Environment.BG_SKY
     world.tonemap_mode=Environment.TONE_MAPPER_ACES
@@ -151,7 +159,6 @@ func _visibility() -> void:
     world.sky.radiance_size=Sky.RADIANCE_SIZE_32
     world.sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
     world.sky.sky_material=_sky.material
-    _viewport=SubViewport.new()
     _viewport.own_world_3d=true
     _viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
     _viewport.gui_disable_input=true
@@ -170,8 +177,11 @@ func _present() -> void:
         shown="silk"
         _sky.select(shown)
     title.text=Wallpaper.WALLS.get(shown,"照片")
-    source.visible=row.visible and Wallpaper.is_field(_sky.kind)
-    rail.visible=source.visible
+    source.visible=row.visible and Wallpaper.simulated(_sky.kind)
+    rail.visible=source.visible and Wallpaper.is_field(shown)
+    if Wallpaper.Gallery.has(shown):
+        source.text="Aether Veil · 8 量子比特" if Wallpaper.Gallery.SPATIAL.has(shown) else "Aether Veil · 14 量子比特"
+    else:source.text="AetherLang · 量子模拟"
     if rail.visible:rail.sample(_dp,_dark,_reduce,qubits)
     _caption(qubits)
     _layout()
@@ -242,4 +252,4 @@ func _process(delta:float) -> void:
     _phase=0.0
     _viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 
-# FVPROV1 9732 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI5NzQ5YTk1OWMyYTEyOWY3ZmZlYWU1YTcxMDI0MDRmNTBiN2M2ZDEzNmVmOTlhNTUzYmJjYzk1ZjJhZmQ4ZGVkIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3dhbGxwYXBlcl9wcmV2aWV3LmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiNDc3YjY1YjJjOWMzZGQ3MjZhZTdjNjMzZDQzNWM4ZjEwNmNjYmMzOTg0ODhhZWU4ZThhZTVkN2E5MjQwYjg2NmYzYmY5ZTRmZTcxOWFiMGY0NWFkZTc0YmEwZTM3MWJkYzM5ZDg3YjcwMWQ0MzcwYTdkY2ViNWFiZWYzNzA5MDgifV19XQ== FVPROV1-END
+# FVPROV1 10297 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI4NDM5YTY2NDA2YzQ3OGRiMGY1ZmQ0MTdiMjA1MGNkZTcwMzhlODEwZDcxMmE1YjJjYzhmMGRmM2U2ODYzMzA0IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE1OjQ1OjAwWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMCIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvd2FsbHBhcGVyX3ByZXZpZXcuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiIzMjFjYzIwZGVkNDdkMGU2ZjY3MGJmZjU4ZTI1N2E5NTcyOTk4YWQ4MGM2NmYwNDAzOGQ2NDVmM2E5ZDIwZjhkMmZlMjRhOWQzNWFiNTE5Y2UyY2ZlNTQzNDJmNTE5MWQxZDJlZjU0YmYxMzM1ZjI2N2Y1NGQzNmRlY2MxZWQwZiJ9XX1d FVPROV1-END
