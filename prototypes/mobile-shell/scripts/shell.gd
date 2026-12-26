@@ -1113,6 +1113,11 @@ func _build_interface() -> void:
     system_chrome.settings_requested.connect(_chrome_settings)
     system_chrome.task_requested.connect(_chrome_task)
     if handheld_ui:
+        # The phone can edit just the active Wi-Fi secret above the shade.
+        # Keep the existing keyboard, fallback and edge hint above that layer.
+        ui.move_child(system_chrome,touch_keyboard.get_index())
+        system_chrome.power_provider=Callable(screen_power,"snapshot")
+        system_chrome.devices.hardware.editor_changed.connect(_chrome_editor_changed)
         system_chrome.bind_performance(performance_feed)
         system_chrome.search_requested.connect(_chrome_search)
     system_chrome.page_requested.connect(_chrome_page)
@@ -1895,8 +1900,10 @@ func _configure_router(pointer: Vector2 = Vector2(INF,INF)) -> void:
         "chrome_axis_ratio":direction if pulling else 1.5,"chrome_exclusions":chrome_exclusions,"chrome_mouse_preview":mouse_preview})
     for action in canceled: _action(action)
     _push_gui_events(router.take_gui_releases())
-func _wallpaper_scroll_at(position:Vector2)->bool:
-    if not handheld_ui or session.mode!=Model.FULLSCREEN or not chrome_panel.is_empty() or _side_open():return false
+func _native_scroll_at(position:Vector2)->bool:
+    if not handheld_ui or _side_open():return false
+    if not chrome_panel.is_empty():return system_chrome.native_scroll_at(position)
+    if session.mode!=Model.FULLSCREEN:return false
     if not _view_live(session.focused):return false
     var view:Control=views[session.focused]
     if view.app_id!="settings" or not _node_live(view.settings_nav):return false
@@ -1912,7 +1919,7 @@ func _push_gui_events(events: Array) -> void:
         if handheld_ui and event is InputEventMouseButton and event.pressed:
             _reopen_local_editor(event.position)
         if event is InputEvent:
-            var native_scroll:bool=event is InputEventMouseButton and event.pressed and _wallpaper_scroll_at(event.position)
+            var native_scroll:bool=event is InputEventMouseButton and event.pressed and _native_scroll_at(event.position)
             var outgoing:InputEvent=gui_scroll_retirement.scroll_event(event,native_scroll) if _node_live(gui_scroll_retirement) else event
             get_viewport().push_input(outgoing,true)
     gui_dispatch=false
@@ -1981,20 +1988,37 @@ func _sync_keyboard_engine(owner: Control,eligible: bool) -> void:
     if not keyboard_engine_pending and result.get("accepted",false):
         keyboard_controller.bind_engine(keyboard_engine)
 
+func _chrome_editor(owner:Control) -> bool:
+    return handheld_ui and not chrome_panel.is_empty() and chrome_preview.is_empty() and _node_live(system_chrome) and system_chrome.devices.owns_editor(owner)
+
+func _chrome_editor_changed() -> void:
+    if not _ui_live() or quitting:return
+    if _chrome_editor(get_viewport().gui_get_focus_owner()):
+        _sync_text_input()
+    elif text_session.focused:
+        _dismiss_touch_keyboard()
+        text_session.end("quick_device")
+        input_method.revoke("quick_device")
+
 func _sync_text_input() -> void:
     if _locked():
         if get_viewport().gui_get_focus_owner()!=null:_release_gui_editing()
         return
-    if not _foreground_available() or quitting or not _ui_live() or not chrome_panel.is_empty():
+    if not _foreground_available() or quitting or not _ui_live():
         _cancel_keyboard_engine_initialization()
         return
     var owner:=get_viewport().gui_get_focus_owner()
+    if not chrome_panel.is_empty() and not _chrome_editor(owner):
+        _cancel_keyboard_engine_initialization()
+        if text_session.focused:_chrome_editor_changed()
+        return
     var owner_id: int=owner.get_instance_id() if _node_live(owner) else 0
     if owner_id!=layout_focus_owner_id:
         layout_focus_owner_id=owner_id
         _queue_view_layout()
     var focused_view: Variant=views.get(session.focused)
     var owned: bool=_window_ui_live() and session.mode!=Model.HOME and _node_live(focused_view) and focused_view.visible and is_instance_valid(owner) and focused_view.is_ancestor_of(owner)
+    if not chrome_panel.is_empty():owned=_chrome_editor(owner)
     if _library_active() and owner==home_navigation.search: owned=true
     if folder_sheet.visible and owner==folder_sheet.title:owned=true
     if _side_open():owned=side_sheet.assistant.visible and owner==side_sheet.assistant.field
@@ -2042,7 +2066,9 @@ func _reveal_resized_caret(field_id:int) -> void:
 func _refresh_touch_keyboard() -> void:
     if not _node_live(touch_keyboard) or not _node_live(status_bar) or platform_display_geometry.is_empty(): return
     var local: bool=preferences.get("keyboard_mode","local")=="local"
-    var enabled: bool=chrome_panel.is_empty() and local and text_session.focused and keyboard_dismissed_epoch!=text_session.epoch and _foreground_available() and (session.mode!=Model.HOME or _library_active() or _side_open()) and deployment.is_empty() and expanding_id<0 and not _has_visible_popup(get_tree().root)
+    var editing:bool=_chrome_editor(text_session.editor) if is_instance_valid(text_session.editor) else false
+    var eligible:bool=editing or (chrome_panel.is_empty() and (session.mode!=Model.HOME or _library_active() or _side_open()))
+    var enabled: bool=eligible and local and text_session.focused and keyboard_dismissed_epoch!=text_session.epoch and _foreground_available() and deployment.is_empty() and expanding_id<0 and not _has_visible_popup(get_tree().root)
     var base: Rect2=platform_display_geometry.get("content_rect",session.display_area())
     var safe: Rect2=platform_display_geometry.get("system_safe_rect",Rect2(Vector2.ZERO,session.viewport_size))
     # Layout from the unoccluded baseline, never from its own reduced area.
@@ -2053,7 +2079,8 @@ func _refresh_touch_keyboard() -> void:
         if view.visible and view.title_bar.visible: protected.append(view.title_bar.get_global_rect())
     var dp:=float(platform_display_geometry.get("dp_scale",1.0))
     var editing_reserve:=96*dp
-    if _side_open():editing_reserve=148*dp
+    if editing:editing_reserve=228*dp
+    elif _side_open():editing_reserve=148*dp
     elif _library_active(): editing_reserve=(122 if usable.size.x>usable.size.y else 215)*dp
     if is_instance_valid(text_session.editor):
         for view in _live_views():
@@ -2072,7 +2099,7 @@ func _touch_keyboard_layout_changed(_snapshot: Dictionary) -> void:
     _merge_keyboard_geometry()
 func _keyboard_fallback_changed(descriptor: Dictionary) -> void:
     if not _node_live(keyboard_fallback): return
-    keyboard_fallback.visible=descriptor.get("active",false) and _foreground_available() and chrome_panel.is_empty()
+    keyboard_fallback.visible=descriptor.get("active",false) and _foreground_available() and (chrome_panel.is_empty() or _chrome_editor(get_viewport().gui_get_focus_owner()))
     keyboard_fallback_epoch=int(descriptor.get("epoch",-1))
     if not keyboard_fallback.visible: return
     keyboard_fallback_system.disabled=not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD)
@@ -2144,6 +2171,8 @@ func _merge_keyboard_geometry() -> void:
         var surface:Control=views[session.focused].external_surface
         if _node_live(surface) and surface.has_press_in_flight():return
     display_geometry=next
+    if handheld_ui and not chrome_panel.is_empty() and _node_live(system_chrome) and system_chrome.devices.visible:
+        system_chrome.devices.set_keyboard(next.get("keyboard_rect",Rect2()) if next.get("keyboard_visible",false) else Rect2())
     if folder_sheet.visible:folder_sheet.fit(next.available_rect,_folder_origin(folder_sheet.anchor))
     text_session.set_keyboard(next.get("keyboard_visible",false),next.get("keyboard_rect",Rect2()))
     if signature!=local_keyboard_signature:
@@ -2459,6 +2488,7 @@ func _route_input(event:InputEvent) -> void:
         else: _navigate_back(true)
         get_viewport().set_input_as_handled();return
     if not chrome_panel.is_empty() and event is InputEventKey:
+        if _chrome_editor(get_viewport().gui_get_focus_owner()):return
         var key: int=event.physical_keycode if event.physical_keycode!=0 else event.keycode
         if key in [KEY_TAB,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
             var focus:=get_viewport().gui_get_focus_owner()
@@ -2696,6 +2726,9 @@ func _navigate_back(cancel_only_composition: bool=false) -> bool:
     if not deployment.is_empty():
         _cancel_input("back_launch");_cancel_deployment();return true
     if not chrome_panel.is_empty() or not chrome_preview.is_empty():
+        if handheld_ui and system_chrome.devices.visible:
+            system_chrome.devices.back()
+            return true
         if handheld_ui and system_chrome.cancel_edit():return true
         _close_system_chrome()
         return true
@@ -2835,7 +2868,10 @@ func _chrome_live(section:String) -> bool:
 
 func _chrome_preference(key: String,value: Variant) -> void:
     if not _chrome_live("controls"): return
-    if not key in ["dark","reduce_motion","reduce_transparency","wallpaper"] and not (handheld_ui and key in ["glass_transparency","glass_blur","quick_panel","quality"]):return
+    if key=="screen_idle_seconds":
+        if not handheld_ui or system_chrome.devices.current!="power" or not system_chrome.devices.visible:return
+        if not screen_power.snapshot().get("available",false) or not PreferencesCodec._known(key,value):return
+    elif not key in ["dark","reduce_motion","reduce_transparency","wallpaper"] and not (handheld_ui and key in ["glass_transparency","glass_blur","quick_panel","quality"]):return
     _preference_changed(key,value)
     _queue_system_chrome_refresh()
 
@@ -5338,4 +5374,4 @@ func _exit_tree() -> void:
     if isolation:
         for path in [session.storage_path,pref_path,"user://verification-notes-%d.txt" % OS.get_process_id(),"user://verification-chat-draft-%d.txt" % OS.get_process_id()]: DirAccess.remove_absolute(path)
 
-# FVPROV1 320117 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIyM2RiNzVmNWUxZDg0OWZjYzM4NTZhNWJiODE1YzBlYmM2NWMyMzM5M2M1Y2NlNDVjYTlkODI3NDY0ZGQ1NjA3IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NoZWxsLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiYTkzYTQxZDkyYTAzM2MxY2QwYTRhY2EyYTY2NGIxY2MxM2M1MmIxMTg0OTNhNjY3MmEzMDY2Y2FmN2MyMmQ4MmExYzlkZWM0N2M3NGQ4OWY4ZjM3ODcwODNlYjM5MjVlMmZlNDk0MzI1Mjc3ZDIzNjMyZWU3NWM1N2U5YmU5MDEifV19XQ== FVPROV1-END
+# FVPROV1 322250 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiMjc0N2E2N2JhZTI2NmE5MTVlYWUyMTUzMzM5MzAyZWVkMDA1NDFkODkzYzJkOTU0YTBiMGYzYjJhNGQxNzJmIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6NDk6MTlaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NoZWxsLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiYWM3NzAzYzNmODAxNDlmNzY2MDRjZGJhYjZmOWIwMjA1NDAzNjIxMDY4ODk3MWMxMTIxNjU1OWFiMDY5ODkzY2NkNmZhZjdlNmIxZTVlNDIyM2YzYzYwOTNjMTE5YzE1MDc2MjBmN2RjZGZmY2Q5OTI4MzUxYjgyMDk4YzAzMGQifV19XQ== FVPROV1-END

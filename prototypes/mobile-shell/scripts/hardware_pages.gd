@@ -11,6 +11,9 @@ const Chrome=preload("res://scripts/system_chrome_view.gd")
 const Widgets=preload("res://scripts/phone_settings_widgets.gd")
 const Light=preload("res://scripts/phone_feedback.gd")
 const Facet=preload("res://scripts/phone_facet.gd")
+signal editor_changed
+var local_keyboard:=false
+var _compact:=false
 var _owner:Control
 var pages:Dictionary
 var shortcuts:Dictionary
@@ -50,8 +53,9 @@ func _visibility() -> void:
     if is_instance_valid(_owner) and not _owner.is_visible_in_tree():cancel_join()
 
 func cancel_join() -> void:
+    var editing:=is_instance_valid(_secret)
     _target.clear()
-    if is_instance_valid(_secret):
+    if editing:
         _secret.clear()
         if _secret.has_focus():_secret.release_focus()
     _secret=null
@@ -59,6 +63,7 @@ func cancel_join() -> void:
         _join.hide()
         _clear_section(_join)
         _network.show()
+    if editing:editor_changed.emit()
 
 func _describe(key:String,value:String) -> void:
     if not shortcuts.has(key):return
@@ -97,6 +102,7 @@ func _system_button(pane:Control,label:String,mark:String) -> Button:
     var button:=Button.new()
     button.text=label
     button.flat=true
+    if _compact:button.mouse_filter=Control.MOUSE_FILTER_PASS
     Light.attach(button,14*_dp,_quiet)
     button.clip_text=true
     Metrics.font_size(button,"font_size",15,_dp)
@@ -147,6 +153,7 @@ func _meter(pane:Control,key:String,caption:String,amount:float,muted:=false) ->
 
 func _switch(pane:Control,key:String,heading:String,enabled:bool) -> void:
     var toggle:=Widgets.Switch.new()
+    if _compact:toggle.mouse_filter=Control.MOUSE_FILTER_PASS
     toggle.text=Local.text(heading)
     toggle.name="SettingsWirelessToggle" if key=="network" else "SettingsBluetoothToggle"
     toggle.disabled=not _writable(key)
@@ -184,6 +191,7 @@ func _open_join(button:Button,item:Dictionary) -> void:
         _secret=LineEdit.new()
         _secret.name="WirelessPassword"
         _secret.secret=true
+        _secret.virtual_keyboard_enabled=not local_keyboard
         _secret.context_menu_enabled=false
         _secret.shortcut_keys_enabled=false
         _secret.max_length=63
@@ -195,11 +203,17 @@ func _open_join(button:Button,item:Dictionary) -> void:
         _join.add_child(_secret)
     else:
         _system_label(_join,"此网络未加密")
-    var connect_button:=_system_button(_join,"连接","wifi")
+    var actions:Control=_join
+    if _compact:
+        title.max_lines_visible=1
+        title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+        actions=HBoxContainer.new()
+        _join.add_child(actions)
+    var connect_button:=_system_button(actions,"加入网络","wifi")
     connect_button.name="JoinWireless"
     # Taking focus on finger-down would collapse the IME and retire the
     # pressed button before its release. Enter still confirms the field.
-    if shortcuts.has("volume"):connect_button.focus_mode=Control.FOCUS_NONE
+    if shortcuts.has("volume") or _compact:connect_button.focus_mode=Control.FOCUS_NONE
     connect_button.pressed.connect(_submit_join.bind(connect_button))
     if _secret!=null:
         connect_button.disabled=true
@@ -208,8 +222,15 @@ func _open_join(button:Button,item:Dictionary) -> void:
             connect_button.disabled=count>63 or count<(1 if item.security=="sae" else 8))
         _secret.text_submitted.connect(func(_text:String):_submit_join(connect_button))
         _secret.grab_focus()
-    var cancel:=_system_button(_join,"取消","back")
-    if shortcuts.has("volume"):cancel.focus_mode=Control.FOCUS_NONE
+        editor_changed.emit()
+    var cancel:=_system_button(actions,"取消","back")
+    cancel.name="CancelWireless"
+    if _compact:
+        actions.move_child(cancel,0)
+        cancel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+        connect_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+        connect_button.add_theme_color_override("font_color",Widgets.ACCENT if _dark else Facet.DAY)
+    if shortcuts.has("volume") or _compact:cancel.focus_mode=Control.FOCUS_NONE
     cancel.pressed.connect(cancel_join)
 
 func _submit_join(button:Button) -> void:
@@ -274,15 +295,16 @@ func _bluetooth(values:Dictionary) -> void:
             _system_label(pane,group,true)
             first=group
         var action:String="disconnect" if item.connected else "connect" if item.paired else "pair"
-        var verb:String=Local.text({"disconnect":"断开","connect":"连接","pair":"配对"}[action])
+        var verb:String=Local.text({"disconnect":"断开","connect":"连接设备","pair":"配对"}[action])
         var row:=_system_button(pane,verb+"   ·   "+item.label,"bluetooth")
         row.name="BluetoothDevice_"+str(item.id).sha256_text().left(12)
         row.auto_translate_mode=Control.AUTO_TRANSLATE_MODE_DISABLED
         row.disabled=not _writable("bluetooth_devices")
         row.pressed.connect(_system_command.bind(row,"bluetooth_devices",{"id":item.id,"action":action},_system.owner_epoch,int(_system.sequence)))
 
-func sync_device(status:Dictionary,dark:bool,opaque:bool) -> void:
+func sync_device(status:Dictionary,dark:bool,opaque:bool,section:="") -> void:
     if not is_instance_valid(_owner):return
+    _compact=not section.is_empty()
     _dp=_owner._dp
     _quiet=_owner._quiet
     _dark=dark
@@ -294,24 +316,35 @@ func sync_device(status:Dictionary,dark:bool,opaque:bool) -> void:
     if not _target.is_empty() and (previous_epoch!=_system.get("owner_epoch","") or not _present_item(_target) or not _writable("wifi_nearby")):cancel_join()
     # An unchanged poll only extends the lease. Don't eat a slider drag or
     # replace an in-progress password editor on every status heartbeat.
-    var next:=[_dp,_quiet,_opaque,_dark,TranslationServer.get_locale(),status.get("owner_epoch",""),values,caps,status.get("pending",{}),status.get("controls",{})]
+    var next:=[_dp,_quiet,_opaque,_dark,TranslationServer.get_locale(),status.get("owner_epoch",""),section,status.get("interface_audio",false)]
+    # A compact window only depends on the device being edited. A battery
+    # tick must never retire an in-flight sound drag or wireless selection.
+    var relevant:Dictionary={"network":["network","network_selection","wifi_nearby"],"bluetooth":["bluetooth","bluetooth_devices"],"power":["battery"],"sound":["volume","audio_output"]}
+    if relevant.has(section):
+        for key in relevant[section]:
+            next.append([values.get(key),caps.get(key),status.get("pending",{}).get(key),status.get("controls",{}).get(key)])
+    else:next.append_array([values,caps,status.get("pending",{}),status.get("controls",{})])
     if next==_system_key:return
     _system_key=next.duplicate(true)
     for node in [_network,pages.bluetooth,_brightness,_screens.sound,_screens.volume,_battery]:
+        if not is_instance_valid(node):continue
         _clear_section(node)
         Metrics.constant(node,"separation",6,_dp)
-    _wifi(values)
-    _bluetooth(values)
-    if values.has("battery"):
+    if section in ["","network"]:_wifi(values)
+    if section in ["","bluetooth"]:_bluetooth(values)
+    if section in ["network","bluetooth"]:return
+    if section!="sound" and values.has("battery"):
         var reading:=Local.text("电池")+"   %d%%"%roundi(values.battery.percent)
         if values.battery.charging:reading+=Local.text(" · 充电")
         _system_label(_battery,reading,true)
         _battery.show()
     else:_battery.hide()
-    if values.has("brightness"):
-        _meter(_brightness,"brightness","亮度",values.brightness.percent)
-        if not caps.brightness.write:_system_label(_brightness,"当前会话仅可查看")
-    else:_system_label(_brightness,"未检测到可调节的背光")
+    if section=="power":return
+    if section.is_empty():
+        if values.has("brightness"):
+            _meter(_brightness,"brightness","亮度",values.brightness.percent)
+            if not caps.brightness.write:_system_label(_brightness,"当前会话仅可查看")
+        else:_system_label(_brightness,"未检测到可调节的背光")
     var sound:=values.has("volume")
     if sound:
         var volume:Dictionary=values.volume
@@ -326,6 +359,7 @@ func sync_device(status:Dictionary,dark:bool,opaque:bool) -> void:
             _screens.sound.add_child(pair)
             for mute in [false,true]:
                 var option:=Widgets.Choice.new()
+                if _compact:option.mouse_filter=Control.MOUSE_FILTER_PASS
                 option.name="SettingsVolumeMute" if mute else "SettingsVolumeOn"
                 option.setup("mute" if mute else "volume","静音" if mute else "声音",_dp)
                 pair.add_child(option)
@@ -342,4 +376,4 @@ func sync_device(status:Dictionary,dark:bool,opaque:bool) -> void:
     _route(_screens.sound,"audio_output","音频输出","speaker")
     if shortcuts.has("volume"):shortcuts.volume.disabled=not sound
 
-# FVPROV1 17469 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiZjc0YjhmNDFjY2IxZjIxMDMzOTE0YTk2ZDUwNTAxY2I1NjlhMDI1NjFlMmE0MWFhMzMzMDEwNWYwMWNlOGI3IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2hhcmR3YXJlX3BhZ2VzLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiZDllNDczYzYxYjUwMjU1YjA1OWFiZGYxMGViYTdmYTAzYTVjYjlmYjlkY2IyMDNhYjM2OTFiMmVjZjE0MDczODJlMjc2N2ZjODM1YTExODdiNDRlZDE5NzBmMmY4NzEwMTlmOGZlZDJlMzI2Mjk1YzJiNjc4YmExNjQzYTRmMDkifV19XQ== FVPROV1-END
+# FVPROV1 19370 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI3MWNkMTllNmUyMDkxY2NhNWY5OGFjZDgzYmY1NDRiMjZlMjZkZTg1MWJlMGM5MWE2ZThhNjk5OWZjMmY5ZWU5IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6NDk6MTlaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2hhcmR3YXJlX3BhZ2VzLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiZWZkMjQwMjlmZTE2YWRjOTc1ZTYzMTM2OTMwMTgzOWJhMjZmYjJlMjRkOWJjN2RkYzg2YzVkNGIzYThmMzMzYTIxN2IzZWRkYThjNTZjNDI4MzZjNWVlM2I4NzU1MjkwMWUwMzdmZGRjYzg5ZjcxNDJkNGQ4NWNiM2UzYWI1MGQifV19XQ== FVPROV1-END

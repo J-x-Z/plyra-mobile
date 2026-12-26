@@ -36,6 +36,16 @@ var _section_keys:Dictionary={}
 var _performance:=Button.new()
 var _trend:=preload("res://scripts/performance_graph.gd").new()
 var _layout:Dictionary=Layout.FACTORY.duplicate(true)
+var devices:=preload("res://scripts/phone_device_sheet.gd").new()
+var power_provider:Callable
+var _snapshot:Dictionary={}
+var _prefs:Dictionary={}
+var _held:Button
+var _held_key:=""
+var _start:=Vector2.ZERO
+var _cancel_tap:=false
+var _hold:=Timer.new()
+var _deferred_links:=false
 var _editor:=preload("res://scripts/quick_panel_editor.gd").new()
 var _edit:=Button.new()
 var _fold:Button
@@ -62,6 +72,18 @@ func _ready() -> void:
     panel.add_theme_stylebox_override("panel",ThemeTools.flat(Color.TRANSPARENT,0,0))
     add_child(panel)
     panel.minimum_size_changed.connect(_queue_refit)
+    add_child(devices)
+    devices.settings_requested.connect(func(key:String):page_requested.emit(key))
+    devices.system_requested.connect(func(key:String,value:Variant,epoch:String,seq:int):
+        if _detail_live() and devices.hardware.permits(key):control_requested.emit(key,value,epoch,seq))
+    devices.timeout_requested.connect(func(seconds:int):
+        if _detail_live() and devices.current=="power" and _power_state().get("available",false):
+            quick_preference.emit("screen_idle_seconds",seconds))
+    devices.dismissed.connect(_restore_panel)
+    _hold.one_shot=true
+    _hold.wait_time=.36
+    _hold.timeout.connect(_expand_held)
+    add_child(_hold)
     panel.add_child(_margin)
     content=VBoxContainer.new()
     _constant(content,"separation",0)
@@ -173,6 +195,9 @@ func set_layout(area:Rect2,scale_value:float) -> void:
         GuiMetrics.minimum(button,Vector2.ONE*44,dp)
     GuiMetrics.apply_tracked(self,dp)
     _header_style.clear()
+    if shape_change:
+        _forget_press()
+        devices.sync(_snapshot,_prefs,_power_state(),safe,dp)
     _refit()
 
 func _clear(node:Node) -> void:
@@ -200,8 +225,112 @@ func _device_key(status:Dictionary,keys:Array) -> Array:
         if status.get("controls",{}).has(device):key.append([device,status.controls[device]])
     return key
 
+func focus_first() -> bool:
+    if _detail_live():return _focus_button(devices)
+    return super.focus_first()
+
+func _restore_focus(target:String,expected_signature:int) -> void:
+    if not devices.visible:
+        super._restore_focus(target,expected_signature)
+    elif _detail_live() and signature==expected_signature and not get_viewport().gui_get_focus_owner():
+        _focus_named(devices,target)
+
+func _power_state() -> Dictionary:
+    return power_provider.call() if power_provider.is_valid() else {}
+
+func _detail_live() -> bool:
+    return visible and interactive_now and not exiting and devices.visible and not devices.current.is_empty() and not _editor.visible
+
+func native_scroll_at(at:Vector2) -> bool:
+    if devices.visible:return devices.native_scroll_at(at)
+    if _editor.visible or not interactive_now or not scroll.get_global_rect().has_point(at):return false
+    if _body.size.y<=scroll.size.y+dp:return false
+    return _sections.links.get_global_rect().has_point(at)
+
+func _chevron(label:Label,arrow:TextureRect) -> void:
+    var font:=label.get_theme_font("font")
+    var px:=label.get_theme_font_size("font_size")
+    var width:=font.get_string_size(Local.text(label.text),HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+    arrow.visible=label.size.x>=width+18*dp
+    arrow.position=Vector2(width+5*dp,(label.size.y-arrow.size.y)*.5).round()
+
+func _bind_device(button:Button,key:String,quick:=Callable()) -> void:
+    # A short press on the small action stays independent of the card body.
+    if not quick.is_valid():
+        button.mouse_filter=MOUSE_FILTER_PASS
+        button.accessibility_description+=" · "+Local.text("轻点、长按或横滑展开")
+        var arrow:=TextureRect.new()
+        arrow.mouse_filter=MOUSE_FILTER_IGNORE
+        arrow.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+        arrow.texture=Icons.symbol("down",roundi(13*dp))
+        arrow.size=Vector2.ONE*13*dp
+        arrow.self_modulate=Color(Facet.COOL if material_dark else Facet.DAY,.84)
+        button.heading.add_child(arrow)
+        button.heading.resized.connect(_chevron.bind(button.heading,arrow))
+    button.gui_input.connect(_device_input.bind(button,key))
+    button.pressed.connect(_activate_device.bind(button,key,quick))
+    button.button_up.connect(_release_device.bind(button),CONNECT_DEFERRED)
+
+func _release_device(button:Button) -> void:
+    if is_instance_valid(button) and button==_held and not button.is_pressed():_forget_press()
+
+func _forget_press() -> void:
+    _hold.stop()
+    if _deferred_links:
+        _deferred_links=false
+        _controls_stamp.clear()
+    _held=null
+    _held_key=""
+    _cancel_tap=false
+
+func _device_input(event:InputEvent,button:Button,key:String) -> void:
+    var click:bool=event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT)
+    if event.get_meta("plyra_gui_retirement",false) or (click and event.canceled):
+        _hold.stop()
+        _cancel_tap=true
+        return
+    if click and event.pressed:
+        if not interactive_now or exiting or button.disabled or devices.visible:return
+        _held=button
+        _held_key=key
+        _cancel_tap=false
+        _start=event.position
+        _hold.start()
+    elif (event is InputEventMouseMotion or event is InputEventScreenDrag) and button==_held and not devices.visible:
+        var travel:Vector2=(event.position-_start)/dp
+        if absf(travel.y)>10 and absf(travel.y)>=absf(travel.x):
+            _hold.stop()
+            _cancel_tap=true
+        elif not _cancel_tap and absf(travel.x)>=22 and absf(travel.x)>absf(travel.y)*1.35:
+            _expand_held()
+        elif travel.length()>10:_hold.stop()
+
+func _expand_held() -> void:
+    if not is_instance_valid(_held) or _cancel_tap:return
+    _open_device(_held,_held_key)
+
+func _activate_device(button:Button,key:String,quick:Callable) -> void:
+    if devices.visible or not interactive_now or exiting or button==_held and _cancel_tap:return
+    if quick.is_valid():quick.call()
+    else:_open_device(button,key)
+
+func _open_device(button:Button,key:String) -> void:
+    if not visible or not interactive_now or exiting or _editor.visible or devices.visible:return
+    if not is_instance_valid(button) or not button.is_visible_in_tree() or button.disabled or not _sections.links.is_ancestor_of(button):return
+    _hold.stop()
+    _cancel_tap=true
+    var origin:=button.get_global_rect().get_center()
+    panel.mouse_behavior_recursive=MOUSE_BEHAVIOR_DISABLED
+    panel.focus_behavior_recursive=FOCUS_BEHAVIOR_DISABLED
+    devices.begin(key,origin,_snapshot,_prefs,_power_state(),safe,dp,_speed)
+
+func _restore_panel() -> void:
+    _forget_press()
+    panel.mouse_behavior_recursive=MOUSE_BEHAVIOR_INHERITED
+    panel.focus_behavior_recursive=FOCUS_BEHAVIOR_INHERITED
+
 func _begin_edit() -> void:
-    if not visible or not interactive_now or exiting or _editor.visible:return
+    if not visible or not interactive_now or exiting or _editor.visible or devices.visible:return
     scroll.hide()
     _editor.begin(_layout,dp,material_dark,_quiet,_speed)
 
@@ -230,14 +359,14 @@ func drag_rect() -> Rect2:
     if not is_node_ready() or not visible:return Rect2()
     # Keep the panel registered so side swipes can cancel editing. The
     # matching exclusion in protected_rects blocks vertical dismissals.
-    if _editor.visible or _body.size.y<=scroll.size.y+dp:return safe
+    if devices.visible or _editor.visible or _body.size.y<=scroll.size.y+dp:return safe
     # Long inboxes scroll normally, including on a short landscape screen.
     return Rect2(safe.position.x,safe.end.y-30*dp,safe.size.x,30*dp)
 
 func protected_rects() -> Array:
     var out:Array=[]
     if not visible:return out
-    if _editor.visible:return [safe]
+    if devices.visible or _editor.visible:return [safe]
     for button in content.find_children("*","Button",true,false):
         if not button.is_visible_in_tree():continue
         var area:Rect2=button.get_global_rect().intersection(scroll.get_global_rect())
@@ -310,6 +439,8 @@ func present(which:String,progress:float=1.0,interactive:bool=true) -> void:
     if not which in ["notifications","controls"]:
         if exiting or not visible:return
         _motion_stop()
+        _forget_press()
+        devices.dismiss(true)
         cancel_edit()
         exiting=true
         mouse_behavior_recursive=MOUSE_BEHAVIOR_DISABLED
@@ -358,7 +489,10 @@ func refresh(tasks:Array,notifications:Array,status:Dictionary,preferences:Dicti
     var has_device:bool=status.get("status","")=="ready" and status.get("values",{}).has("battery")
     _indicators.visible=has_device and not _dense
     if _indicators.visible:_indicators.custom_minimum_size=Vector2(_indicators.sync(status,dp,false),26*dp)
+    _snapshot=status
+    _prefs=preferences
     super.refresh(tasks,notifications,status,preferences,time)
+    if devices.visible:devices.sync(status,preferences,_power_state(),safe,dp)
     if _did_edit:
         _did_edit=false
         if not _quiet and visible:
@@ -521,7 +655,7 @@ func _wireless_tile(row:Control,status:Dictionary,key:String,caption:String,icon
     elif data.get("connected",false) and detail.is_empty():detail="已连接"
     elif wifi and not enabled and status.values.has("wifi_nearby"):detail="未连接"
     var link:=_wide(row,"DevicePage_"+key,caption,detail,icon,enabled,connected and not str(data.get("label","")).is_empty())
-    link.pressed.connect(func():page_requested.emit(key))
+    _bind_device(link,key)
     if data.is_empty() or not status.capabilities[key].get("write",false):return
     var toggle:=_button("",44)
     toggle.name="SystemWirelessToggle" if wifi else "SystemBluetoothToggle"
@@ -530,8 +664,9 @@ func _wireless_tile(row:Control,status:Dictionary,key:String,caption:String,icon
     toggle.disabled=not _write(status,key)
     toggle.accessibility_name=Local.text("断开" if enabled else "重新连接") if wifi and status.values.has("wifi_nearby") and status.values.wifi_nearby.temporary else Local.text("关闭无线网络" if enabled else "打开无线网络") if wifi else Local.text("关闭蓝牙" if enabled else "打开蓝牙")
     var epoch:String=status.owner_epoch
-    var seq:int=status.sequence
-    toggle.pressed.connect(func():control_requested.emit(key,not enabled,epoch,seq))
+    _bind_device(toggle,key,func():
+        if _snapshot.get("owner_epoch","")==epoch and _write(_snapshot,key) and _snapshot.values[key]==data:
+            control_requested.emit(key,not enabled,epoch,int(_snapshot.sequence)))
     link.set_trailing_action(toggle,dp)
     if safe.size.x/dp<367:link.badge.hide()
     _constant(link.get_child(0).get_child(0),"separation",4)
@@ -543,7 +678,11 @@ func _build_controls(status:Dictionary,prefs:Dictionary) -> void:
     var seq:int=status.get("sequence",0)
     var style:=[material_dark,material_reduced,_quiet,_dense,_narrow,dp,TranslationServer.get_locale()]
     var changed:=[]
-    if _renew("links",[style,_device_key(status,["network","bluetooth","battery","network_selection","audio_output","volume"])]):
+    # A readback can land between Down and the hold timeout. Keep the
+    # physical button under the finger, but always open the newest snapshot.
+    if is_instance_valid(_held) and not devices.visible:
+        _deferred_links=true
+    elif _renew("links",[style,_device_key(status,["network","bluetooth","battery","network_selection","audio_output","volume"])]):
         changed.append("network")
         var top:=_row(_sections.links)
         _wireless_tile(top,status,"network","Wi-Fi","wifi")
@@ -560,12 +699,12 @@ func _build_controls(status:Dictionary,prefs:Dictionary) -> void:
                     device_name=true
                     break
         var audio:=_wide(bottom,"DevicePage_sound","声音",output,"speaker",false,device_name)
-        audio.pressed.connect(func():page_requested.emit("sound"))
+        _bind_device(audio,"sound")
         var charge:=_has(status,"battery")
         var reading:=("%d%%"%roundi(status.values.battery.percent)) if charge else "自动熄屏"
         if charge and status.values.battery.charging:reading+=Local.text(" · 充电")
         var power:=_wide(bottom,"DevicePage_power","电池与电源",reading,"battery",false,charge)
-        power.pressed.connect(func():page_requested.emit("power"))
+        _bind_device(power,"power")
         _add_output_list(audio,status)
         _sections.links.show()
     if _renew("shortcuts",[style,_layout.buttons,prefs.get("quality","high")]):
@@ -716,7 +855,7 @@ func _add_output_list(cell:Button,status:Dictionary) -> void:
     _paint(toggle,false,6,true)
     _choices=_column(_sections.links)
     _choices.visible=_output_open
-    toggle.pressed.connect(_toggle_outputs)
+    _bind_device(toggle,"sound",_toggle_outputs)
     var parent:=control_list
     control_list=_choices
     _build_output_choices(status)
@@ -805,4 +944,4 @@ func _build_notifications(items:Array) -> void:
             column.add_child(copy)
         _notice_actions(column,item,remote)
 
-# FVPROV1 38502 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJlODEwYjkyYzI3NGU3ZGYzZWI0MDdjMTgzODQwN2MwNjU4NGE5MDdhY2YyY2UxNzcxNGY2OGZkNDM5MGFhYjY0IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3Bob25lX3NoYWRlLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiNTY1OTQ0ODA3MmE4MjI0MWUyYjg5MDkzNzk5MjU3MTIyMTJkYzI3NzI2YjhhNjJiNTU0MTI5NDIyZDk3ZmMyOGE5YTRmZGYxNmRiNDI0NTk3NjQxMjNlZDZjODhiOWE0YTNkMmYyYjA4NWRiZDUzNjYzZGQ0NTYxZWI2ZTk2MDAifV19XQ== FVPROV1-END
+# FVPROV1 44856 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIwZjViMjc5NjVlMmY1NTkwYTkwZmRmNTBlNjllNTIyZGFmYzk0M2UxZjU4ZjJlYzAyYjU2ZGY3YWMxMzc4N2IxIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6NDk6MTlaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3Bob25lX3NoYWRlLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiYTUwYWUxYTRiYjRhMjQ0ZDA2OWQ1ZDdmZmQ4YjI5MjM3ZmM0NDMyZDQyMmNhZGMzMzljMzdiYzQ4MzMwNzI5OTNkNzhmYWI2MTJjODI0ZGM4YjkzZDFkOWM0ODFjN2UyNDcwYzcyODFlNmM5MTgwZmU4YWZiZjRkNzM3NWU2MDQifV19XQ== FVPROV1-END

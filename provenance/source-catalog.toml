@@ -3,8 +3,8 @@
 # Gallery JPEGs have embedded signatures and are included by their full hashes.
 schema = "fileveil.source-catalog.v1"
 repository = "https://github.com/J-x-Z/plyra-mobile"
-release = "preview-2026.12.26.1"
-created_at = "2026-12-26T12:02:52Z"
+release = "preview-2026.12.26.2"
+created_at = "2026-12-26T12:49:19Z"
 
 [[files]]
 path = ".gitignore"
@@ -908,8 +908,8 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/hardware_pages.gd"
-sha256 = "dbe569d0cdc92f3c939bd4453b4214d067e20c1fcd021e1c61901979b46b9297"
-size_bytes = 18783
+sha256 = "224773e3f09e7ec5a9a951d41bae6f1208d1027726cbee909aa4dcd9d7fd7ab7"
+size_bytes = 20684
 marked = true
 
 [[files]]
@@ -1088,8 +1088,8 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/localization.gd"
-sha256 = "ba8597c18263d7dc986dd42f7e725a34bdbb4eac2fa113948e6036250c5648f9"
-size_bytes = 49069
+sha256 = "7262397fc1e29f51711ce85dc145d92004e3a92e7e3b0f09971bcb7c329046f4"
+size_bytes = 49379
 marked = true
 
 [[files]]
@@ -1171,6 +1171,12 @@ size_bytes = 11992
 marked = true
 
 [[files]]
+path = "prototypes/mobile-shell/scripts/phone_device_sheet.gd"
+sha256 = "d26148e36c1708bf8f85487a3086bfe2230911806edd3f2699bc002c5ed5af3e"
+size_bytes = 13018
+marked = true
+
+[[files]]
 path = "prototypes/mobile-shell/scripts/phone_facet.gd"
 sha256 = "3c20528e911780b5a669746df985263f6f7393ccd84e6b1c00b3a9710dc15da4"
 size_bytes = 3635
@@ -1220,8 +1226,8 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/phone_shade.gd"
-sha256 = "e1793d4828da5971b9a9af8a31865e79b13c96a0de96eea90b18d10e1dab94b6"
-size_bytes = 39812
+sha256 = "8b4b24c042b95880ce1a8bd0d33d1c5dcd85fc51e2cf242b2e3b3ad5e0807227"
+size_bytes = 46166
 marked = true
 
 [[files]]
@@ -1508,8 +1514,8 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/shell.gd"
-sha256 = "12c0443edacd13a67abcbfb5b9ba0f213399606c9345cc107fd72d6219fdb198"
-size_bytes = 321420
+sha256 = "b05389f80591bbc33f4e98d0e3d35295cd581cd0654f5b9b4e4ec61edb0015a0"
+size_bytes = 323553
 marked = true
 
 [[files]]
@@ -2029,6 +2035,12 @@ size_bytes = 8262
 marked = true
 
 [[files]]
+path = "prototypes/mobile-shell/tests/mobile_device_sheet.gd"
+sha256 = "ab52f96691dd6b90827e88efcb7730904ab591caabbd5ed063a07f17f193b6f0"
+size_bytes = 12575
+marked = true
+
+[[files]]
 path = "prototypes/mobile-shell/tests/mobile_display_insets.gd"
 sha256 = "d2067545d200853fa1ab7f7e1589caf986dd954bf5d850eea13c77248e8a08f3"
 size_bytes = 15994
@@ -2042,8 +2054,8 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/tests/mobile_hardware.gd"
-sha256 = "1daf045596369323f51fb7cc51bf5cd4788f5b0e86a4ec2c5feb081d58b3b2f6"
-size_bytes = 8345
+sha256 = "ee40cc899d182a1fa20c1b2c42afde9f73611213f5dd7869b20601dee8d5f158"
+size_bytes = 8781
 marked = true
 
 [[files]]
@@ -4284,4 +4296,4 @@ sha256 = "d7c86e9e9947e39c094a0c16e2cec6c58c9268477943bc925bdbe608acc0a9a5"
 size_bytes = 12535
 marked = true
 
-# FVPROV1 129565 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI5ZjUzMzQxOGNiNDU2NWEyNmNlM2UxZTlkOTk5YjY0OTVjMmJkYzhlZWExNWM1OWQ2ZDVhOTkyYWRmYmQ1NWRlIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9zb3VyY2UtdHJlZSJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImNhMTM5NjdkOGYzMTE0NGEzNDJkZGZlZmU0ZDJiMDIxMmJhODZjNmE3NDdhNDljYzRiN2Y4YjYwOTJjZjkwMzU2ZDFmZWFhNDRiMGRjNjk5MWE4MzRkZWQyZjFkZjFiZGU5NTY4OGUxN2M0ZDAyZjY2NGU4ZTI0NzBiNzg1YTA5In1dfV0= FVPROV1-END
+# FVPROV1 129930 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiZjViMGRjODA2MzgzYTNiZGI0NmMzYWUxMjQzNGY5OWM4NmQ3MDVhMTE5NGZkNDhkNTc1NTUwNTFlNDJkM2ZiIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6NDk6MTlaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9zb3VyY2UtdHJlZSJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjEzMDdmNjQwMGNhMGRlYTM2YjU5NWZlZTk0NzdjN2QzZTc0OGVkZGU0MjQ5ZDk1NTJiMTg1ZjUwZjhkZGRlOTE4MTRhZDYyNjI0YTBlZmI5OTFlMDA5OTBhMTcwNDRmZmQ3MzM0YWFlZWJjYjcyMzJjNTU5MDFkNDg4YzBhNzAwIn1dfV0= FVPROV1-END
