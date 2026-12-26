@@ -4,9 +4,10 @@ extends RefCounted
 ## Only fresh status snapshots update values; a control ACK never invents state.
 const Provider = preload("res://scripts/platform/system_status_provider.gd")
 const VERSION := 1
-const LATEST_VERSION := 2
+const LATEST_VERSION := 3
 const CAPABILITIES := ["battery", "network", "brightness", "volume"]
 const CAPABILITIES_V2 := ["battery", "network", "brightness", "volume", "network_selection", "audio_output"]
+const CAPABILITIES_V3 := CAPABILITIES_V2 + ["bluetooth", "bluetooth_devices", "wifi_nearby"]
 const REASONS := ["disconnected", "provider_replaced", "expired", "timeout", "unsupported", "permission_denied", "busy", "invalid", "backend_error", "event_overflow", "canceled"]
 const MAX_SEQUENCE := 2147483647
 const MAX_TIME := 9007199254700000
@@ -80,12 +81,30 @@ static func _label(value: Variant) -> bool:
 	var utf8: PackedByteArray = value.to_utf8_buffer()
 	return utf8.size() <= 256 and utf8.get_string_from_utf8() == value
 
+static func _allowed(version: int) -> Array:
+	return CAPABILITIES if version == VERSION else (CAPABILITIES_V2 if version == 2 else CAPABILITIES_V3)
+
+static func _observations_valid(value: Variant, wifi: bool) -> bool:
+	var key := "temporary" if wifi else "scan"
+	if not _exact(value, ["items", key]) or not value[key] is bool or not value.items is Array or value.items.size() > 16: return false
+	var ids := {}
+	for item: Variant in value.items:
+		var fields := ["id", "label", "security", "signal"] if wifi else ["id", "label", "paired", "connected"]
+		if not _exact(item, fields) or not _token(item.id) or ids.has(item.id) or not _label(item.label) or item.label.is_empty(): return false
+		ids[item.id] = true
+		if wifi:
+			if not item.security in ["open", "psk", "sae", "other"] or not _percent(item["signal"]): return false
+		elif not item.paired is bool or not item.connected is bool: return false
+	return true
+
 static func _value_valid(capability: String, value: Variant) -> bool:
 	match capability:
 		"battery": return _exact(value, ["percent", "charging"]) and _percent(value.percent) and value.charging is bool
 		"network": return _exact(value, ["enabled", "connected", "label"]) and value.enabled is bool and value.connected is bool and _label(value.label)
 		"brightness": return _exact(value, ["percent"]) and _percent(value.percent)
 		"volume": return _exact(value, ["percent", "muted"]) and _percent(value.percent) and value.muted is bool
+		"bluetooth": return _exact(value, ["available", "connected", "enabled", "label"]) and value.available is bool and value.connected is bool and value.enabled is bool and _label(value.label) and (value.available or not value.enabled) and (value.enabled or not value.connected)
+		"bluetooth_devices", "wifi_nearby": return _observations_valid(value, capability == "wifi_nearby")
 		"network_selection": return _selection_valid(value, 16)
 		"audio_output": return _selection_valid(value, 8)
 	return false
@@ -93,7 +112,7 @@ static func _value_valid(capability: String, value: Variant) -> bool:
 static func _flags_valid(capability: String, flags: Variant, version: int) -> bool:
 	# Do not mutate a folded literal key array while walking sibling capabilities.
 	# The optional volume flag must not change the next selector's exact schema.
-	var mute_flag: bool = version == LATEST_VERSION and capability == "volume" and flags is Dictionary and flags.has("write_mute")
+	var mute_flag: bool = version >= 2 and capability == "volume" and flags is Dictionary and flags.has("write_mute")
 	if not _exact(flags, ["read", "write", "write_mute"] if mute_flag else ["read", "write"]): return false
 	if not flags.read is bool or not flags.read or not flags.write is bool: return false
 	if capability == "battery" and flags.write: return false
@@ -102,7 +121,7 @@ static func _flags_valid(capability: String, flags: Variant, version: int) -> bo
 static func _status_valid(event: Variant) -> bool:
 	if not _exact(event, ["schema", "version", "owner_epoch", "sequence", "valid_for_ms", "capabilities", "values"]): return false
 	if event.schema != "plyra.mobile.system-status" or not _integer(event.version, VERSION, LATEST_VERSION) or not _epoch_valid(event.owner_epoch) or not _integer(event.sequence, 1, MAX_SEQUENCE) or not _integer(event.valid_for_ms, 100, 30000): return false
-	var allowed: Array = CAPABILITIES if event.version == VERSION else CAPABILITIES_V2
+	var allowed: Array = _allowed(event.version)
 	if not event.capabilities is Dictionary or event.capabilities.size() > allowed.size() or not event.values is Dictionary or event.values.size() != event.capabilities.size(): return false
 	for key: Variant in event.capabilities:
 		# GDScript's dictionary-dot insertion produces StringName keys. Native
@@ -117,7 +136,7 @@ static func _status_valid(event: Variant) -> bool:
 
 static func _result_valid(event: Variant) -> bool:
 	if not _exact(event, ["schema", "version", "owner_epoch", "request_id", "request_sequence", "capability", "ok", "reason"]): return false
-	if event.schema != "plyra.mobile.system-control-result" or not _integer(event.version, VERSION, LATEST_VERSION) or not _epoch_valid(event.owner_epoch) or not _integer(event.request_id, 1, MAX_SEQUENCE) or not _integer(event.request_sequence, 1, MAX_SEQUENCE) or not event.capability is String or not event.capability in (CAPABILITIES if event.version == VERSION else CAPABILITIES_V2) or not event.ok is bool or not event.reason is String: return false
+	if event.schema != "plyra.mobile.system-control-result" or not _integer(event.version, VERSION, LATEST_VERSION) or not _epoch_valid(event.owner_epoch) or not _integer(event.request_id, 1, MAX_SEQUENCE) or not _integer(event.request_sequence, 1, MAX_SEQUENCE) or not event.capability is String or not event.capability in _allowed(event.version) or not event.ok is bool or not event.reason is String: return false
 	return event.reason == "" if event.ok else event.reason in REASONS
 
 func _now(supplied: int = -1) -> int:
@@ -224,7 +243,11 @@ func receive_status(event: Variant, now_ms: int = -1) -> bool:
 	_capabilities = event.capabilities.duplicate(true); _values = event.values.duplicate(true); _status = "ready"
 	for capability: String in _pending.keys():
 		var command: Dictionary = _pending[capability].request
-		if command.version != _version or not _write_permitted(capability, command.value) or not _request_value_valid(capability, command.value): _complete(capability, "rejected", "unsupported")
+		if command.version != _version or not _write_permitted(capability, command.value):
+			_complete(capability, "rejected", "unsupported")
+		elif capability == "wifi_nearby" and command.value is Dictionary:
+			if not _values.wifi_nearby.items.any(func(item): return item.id == command.value.id): _complete(capability, "rejected", "unsupported")
+		elif not _request_value_valid(capability, command.value): _complete(capability, "rejected", "unsupported")
 	_done()
 	return true
 
@@ -253,17 +276,30 @@ static func _request_outcome(accepted: bool, status: String, reason: String, req
 func _write_permitted(capability: String, value: Variant) -> bool:
 	if not _capabilities.has(capability): return false
 	var flags: Dictionary = _capabilities[capability]
-	if capability == "volume" and value is Dictionary and _version == LATEST_VERSION:
+	if capability == "volume" and value is Dictionary and _version >= 2:
 		return flags.get("write_mute", false)
 	return flags.write
 
 func _request_value_valid(capability: String, value: Variant) -> bool:
 	match capability:
-		"network": return value is bool
+		"network", "bluetooth": return value is bool and (capability != "bluetooth" or _values.bluetooth.available)
 		"brightness": return _percent(value)
-		"volume": return _percent(value) or (_version == LATEST_VERSION and _exact(value, ["muted"]) and value.muted is bool)
+		"volume": return _percent(value) or (_version >= 2 and _exact(value, ["muted"]) and value.muted is bool)
+		"wifi_nearby", "bluetooth_devices":
+			if _version < 3 or not _values.has(capability): return false
+			var radio: Dictionary = _values[capability]
+			var wifi := capability == "wifi_nearby"
+			if value is String: return value == "scan" and (wifi or radio.scan)
+			if not _exact(value, ["id", "passphrase" if wifi else "action"]) or not _token(value.id): return false
+			for item: Dictionary in radio.items:
+				if item.id != value.id: continue
+				if not wifi:
+					return value.action == ("disconnect" if item.connected else "connect" if item.paired else "pair")
+				if not value.passphrase is String: return false
+				var count: int = value.passphrase.to_utf8_buffer().size()
+				return count <= 63 and ((item.security == "open" and count == 0) or (item.security == "psk" and count >= 8) or (item.security == "sae" and count >= 1))
 		"network_selection", "audio_output":
-			if _version != LATEST_VERSION or not _token(value) or not _values.has(capability): return false
+			if _version < 2 or not _token(value) or not _values.has(capability): return false
 			for item: Dictionary in _values[capability].items:
 				if item.id == value: return true
 	return false
@@ -275,14 +311,19 @@ func request(capability: String, value: Variant, now_ms: int = -1) -> Dictionary
 	_mutating = true; _last_time = now
 	var expired := _expire(now)
 	if _provider == null or _status != "ready": _done(expired); return _request_outcome(false, "rejected", "disconnected")
-	if not capability in CAPABILITIES_V2 or not _write_permitted(capability, value): _done(expired); return _request_outcome(false, "rejected", "unsupported")
+	if not capability in _allowed(_version) or not _write_permitted(capability, value): _done(expired); return _request_outcome(false, "rejected", "unsupported")
 	if _pending.has(capability): _done(expired); return _request_outcome(false, "rejected", "busy")
 	if not _request_value_valid(capability, value): _done(expired); return _request_outcome(false, "rejected", "invalid")
 	if _next_request > MAX_SEQUENCE: _done(expired); return _request_outcome(false, "rejected", "invalid")
 	var id := _next_request; _next_request += 1
 	var command := {"schema": "plyra.mobile.system-control", "version": _version, "owner_epoch": _epoch,
 		"request_id": id, "request_sequence": _sequence, "capability": capability, "value": value}
-	_pending[capability] = {"request": command.duplicate(true), "deadline_ms": mini(_expires_ms, now + REQUEST_TIMEOUT_MS)}
+	# The transient Wi-Fi secret goes straight to the local pipe. The pending
+	# table and all observable snapshots contain only its target identifier.
+	var tracked := command.duplicate(true)
+	if capability == "wifi_nearby" and value is Dictionary: tracked.value = {"id": value.id}
+	var timeout := 16000 if capability in ["bluetooth_devices", "network_selection", "wifi_nearby"] else REQUEST_TIMEOUT_MS
+	_pending[capability] = {"request": tracked, "deadline_ms": mini(_expires_ms, now + timeout)}
 	_controls[capability] = {"request_id": id, "status": "pending", "reason": ""}
 	var submitted: Variant = _provider.submit(command.duplicate(true))
 	if not submitted is bool or not submitted: _complete(capability, "rejected", "backend_error")
@@ -318,3 +359,5 @@ func snapshot(now_ms: int = -1) -> Dictionary:
 	return {"status": projected_status, "protocol_version": _version, "owner_epoch": _epoch, "sequence": _sequence,
 		"capabilities": _capabilities.duplicate(true) if current else {}, "values": _values.duplicate(true) if current else {},
 		"pending": visible_pending, "controls": visible_controls}
+
+# FVPROV1 20546 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI1ZjY0YzZkMWMyN2ZlMzM3ZTcxZmE1NGU4M2Y4OGE3MjQ5YTIyY2ZhYjJmOTM0YTIxNDFhMjQyYmM0ODllZmMzIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3N5c3RlbV9jaHJvbWVfbW9kZWwuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiIyMjhlN2IxYjMxNGYxMGEzM2Y4OWM2ZTkzMDVmMWI0NGEyNzhmM2E2YTkwOWNjZTdkZGVkMGRiZTA4YjA4ZTA1NmE3MzQzNWMwOGY3NjA4ZTJlZjVjZmUxYjBmZjAwZTI2MGEzMWUwOGI1MzNiOGUwYmI4YTRiODQ0Yjg0MzUwNiJ9XX1d FVPROV1-END

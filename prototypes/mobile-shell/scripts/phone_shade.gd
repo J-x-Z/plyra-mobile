@@ -12,10 +12,12 @@ const Local=preload("res://scripts/localization.gd")
 const SHORT_LABELS:={"减少动效":"精简动效","桌面与磁贴":"磁贴","应用与连接":"应用","屏幕与电源":"电源",
     "显示与动效":"显示","本机资料":"资料","语言与键盘":"键盘"}
 const INK:=Color("17171b")
-signal page_requested(key:String)
 signal search_requested
 var exiting:=false
 var _margin:=MarginContainer.new()
+var _choices:VBoxContainer
+var _output_open:=false
+var _slide_tween:Tween
 var _header:=VBoxContainer.new()
 var _time_row:=HBoxContainer.new()
 var _indicators:=preload("res://scripts/desktop_indicators.gd").new()
@@ -28,8 +30,6 @@ var _gap:=12
 var _height:=66
 var _count:=0
 var _app_switcher:Button
-var _choices:VBoxContainer
-var _output_open:=false
 var _header_style:Array=[]
 var _sections:Dictionary={}
 var _section_keys:Dictionary={}
@@ -46,7 +46,6 @@ var _grid_pitch:=0.0
 var _fold_tween:Tween
 var _did_edit:=false
 var _light_next:=""
-var _slide_tween:Tween
 
 func _ready() -> void:
     name="SystemChrome"
@@ -312,7 +311,6 @@ func present(which:String,progress:float=1.0,interactive:bool=true) -> void:
         if exiting or not visible:return
         _motion_stop()
         cancel_edit()
-        _output_open=false
         exiting=true
         mouse_behavior_recursive=MOUSE_BEHAVIOR_DISABLED
         focus_behavior_recursive=FOCUS_BEHAVIOR_DISABLED
@@ -327,6 +325,8 @@ func present(which:String,progress:float=1.0,interactive:bool=true) -> void:
     visible=true
     if changed and entering:
         scroll.scroll_vertical=0
+    if not visible or which.is_empty():
+        _output_open=false
         if is_instance_valid(_choices):_choices.hide()
     for button in [_edit,settings_button,close_button]:button.disabled=not interactive
     if _interaction_key!=[interactive,signature]:
@@ -490,6 +490,7 @@ func _level(parent:Control,status:Dictionary,prefs:Dictionary,system:String,fall
     var key:=fallback if local else system
     var sensor:Dictionary={} if local else status.values[system]
     var title_text:String={"brightness":"亮度","volume":"音量","glass_transparency":"磁贴透明度","glass_blur":"磁贴模糊度"}[key]
+    if key=="volume" and status.get("interface_audio",false):title_text="界面音量"
     var reading:int=int(prefs.get(key,0) if local else sensor.percent)
     var read_only:bool=(material_reduced or (key=="glass_blur" and prefs.get("quality","high")=="low")) if local else (not _write(status,system))
     level.setup(key,reading,dp,material_dark,material_reduced,sensor.get("muted",false))
@@ -509,26 +510,64 @@ func _has(status:Dictionary,key:String) -> bool:
 func _write(status:Dictionary,key:String,operation:="write") -> bool:
     return _has(status,key) and status.capabilities[key].get(operation,false) and not status.get("pending",{}).has(key)
 
+func _wireless_tile(row:Control,status:Dictionary,key:String,caption:String,icon:String) -> void:
+    var wifi:=key=="network"
+    var data:Dictionary=status.get("values",{}).get(key,{}) if _has(status,key) else {}
+    var enabled:bool=data.get("enabled",false)
+    var connected:bool=data.get("connected",false)
+    var detail:=str(data.get("label","")) if connected else ("未连接" if enabled else "已关闭")
+    if data.is_empty():detail="暂不可用"
+    elif not data.get("available",true):detail="服务未启动"
+    elif data.get("connected",false) and detail.is_empty():detail="已连接"
+    elif wifi and not enabled and status.values.has("wifi_nearby"):detail="未连接"
+    var link:=_wide(row,"DevicePage_"+key,caption,detail,icon,enabled,connected and not str(data.get("label","")).is_empty())
+    link.pressed.connect(func():page_requested.emit(key))
+    if data.is_empty() or not status.capabilities[key].get("write",false):return
+    var toggle:=_button("",44)
+    toggle.name="SystemWirelessToggle" if wifi else "SystemBluetoothToggle"
+    toggle.icon=Icons.symbol("session",roundi(18*dp))
+    toggle.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    toggle.disabled=not _write(status,key)
+    toggle.accessibility_name=Local.text("断开" if enabled else "重新连接") if wifi and status.values.has("wifi_nearby") and status.values.wifi_nearby.temporary else Local.text("关闭无线网络" if enabled else "打开无线网络") if wifi else Local.text("关闭蓝牙" if enabled else "打开蓝牙")
+    var epoch:String=status.owner_epoch
+    var seq:int=status.sequence
+    toggle.pressed.connect(func():control_requested.emit(key,not enabled,epoch,seq))
+    link.set_trailing_action(toggle,dp)
+    if safe.size.x/dp<367:link.badge.hide()
+    _constant(link.get_child(0).get_child(0),"separation",4)
+    _constant(link.get_child(0),"margin_right",4)
+    _paint(toggle,enabled,6,true)
+
 func _build_controls(status:Dictionary,prefs:Dictionary) -> void:
     var epoch:String=status.get("owner_epoch","")
     var seq:int=status.get("sequence",0)
     var style:=[material_dark,material_reduced,_quiet,_dense,_narrow,dp,TranslationServer.get_locale()]
     var changed:=[]
-    if _renew("links",[style,_device_key(status,["network","network_selection","audio_output"])]):
+    if _renew("links",[style,_device_key(status,["network","bluetooth","battery","network_selection","audio_output","volume"])]):
         changed.append("network")
         var top:=_row(_sections.links)
-        if _has(status,"network"):
-            var value:Dictionary=status.values.network
-            var name_text:String=value.label if value.connected else ("未连接" if value.enabled else "已关闭")
-            var cell:=_wide(top,"SystemWirelessToggle","Wi-Fi","已连接" if name_text.is_empty() else name_text,"wifi",value.enabled,value.connected and not name_text.is_empty())
-            cell.disabled=not _write(status,"network")
-            cell.accessibility_description=Local.text("关闭无线网络" if value.enabled else "打开无线网络") if not cell.disabled else name_text
-            cell.pressed.connect(func():control_requested.emit("network",not value.enabled,epoch,seq))
-        # Do not invent substitutes for absent device services. Keep the
-        # section for custom ordering and show it when a route arrives.
-        _add_output_list(top,status)
-        top.visible=top.get_child_count()>0
-        _sections.links.visible=top.visible
+        _wireless_tile(top,status,"network","Wi-Fi","wifi")
+        _wireless_tile(top,status,"bluetooth","蓝牙","bluetooth")
+        var bottom:=_row(_sections.links)
+        var output:="点按音效"
+        var device_name:=false
+        if _has(status,"volume"):
+            output="界面音量" if status.get("interface_audio",false) else "音频输出"
+        if _has(status,"audio_output"):
+            for item in status.values.audio_output.items:
+                if item.id==status.values.audio_output.selected:
+                    output=item.label
+                    device_name=true
+                    break
+        var audio:=_wide(bottom,"DevicePage_sound","声音",output,"speaker",false,device_name)
+        audio.pressed.connect(func():page_requested.emit("sound"))
+        var charge:=_has(status,"battery")
+        var reading:=("%d%%"%roundi(status.values.battery.percent)) if charge else "自动熄屏"
+        if charge and status.values.battery.charging:reading+=Local.text(" · 充电")
+        var power:=_wide(bottom,"DevicePage_power","电池与电源",reading,"battery",false,charge)
+        power.pressed.connect(func():page_requested.emit("power"))
+        _add_output_list(audio,status)
+        _sections.links.show()
     if _renew("shortcuts",[style,_layout.buttons,prefs.get("quality","high")]):
         _build_grid(prefs)
     if _renew("display",[style,prefs.get("glass_transparency",65),_device_key(status,["brightness"])]):
@@ -556,7 +595,7 @@ func _build_controls(status:Dictionary,prefs:Dictionary) -> void:
     for key in changed:
         control_list=_sections[{"network":"links","brightness":"display","volume":"sound"}[key]]
         _control_state(status,key)
-        if key=="network" and control_list.get_child_count()>1:control_list.show()
+        if key=="network":_control_state(status,"bluetooth")
     control_list=parent
     if not _light_next.is_empty():
         var cell:=control_list.find_child(_light_next,true,false)
@@ -659,18 +698,22 @@ func _add_shortcut(parent:Control,key:String,prefs:Dictionary) -> void:
         else:button.pressed.connect(func():_change(key,not active,name_text))
     else:button.pressed.connect(func():page_requested.emit(key))
 
-func _add_output_list(row:Control,status:Dictionary) -> void:
+func _add_output_list(cell:Button,status:Dictionary) -> void:
     var audio:bool=_has(status,"audio_output") and not status.values.audio_output.items.is_empty()
     var wifi:bool=_has(status,"network_selection") and not status.values.network_selection.items.is_empty()
     if not audio and not wifi:
         _output_open=false
         return
-    var state:Dictionary=status.values.audio_output if audio else status.values.network_selection
-    var selected:=""
-    for entry in state.items:
-        if entry.id==state.selected:selected=entry.label
-    var toggle:=_wide(row,"PhoneOutputChoices","音频输出" if audio else "已保存的网络",selected if not selected.is_empty() else "未连接","headset" if audio else "link",not selected.is_empty(),not selected.is_empty())
-    toggle.accessibility_description=Local.text("网络与音频输出")
+    var toggle:=_button("",44)
+    toggle.name="PhoneOutputChoices"
+    toggle.icon=Icons.symbol("swap",roundi(18*dp))
+    toggle.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    toggle.accessibility_name=Local.text("网络与音频输出")
+    cell.set_trailing_action(toggle,dp)
+    if safe.size.x/dp<367:cell.badge.hide()
+    _constant(cell.get_child(0).get_child(0),"separation",4)
+    _constant(cell.get_child(0),"margin_right",4)
+    _paint(toggle,false,6,true)
     _choices=_column(_sections.links)
     _choices.visible=_output_open
     toggle.pressed.connect(_toggle_outputs)
@@ -762,4 +805,4 @@ func _build_notifications(items:Array) -> void:
             column.add_child(copy)
         _notice_actions(column,item,remote)
 
-# FVPROV1 36246 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJhYThjMjJlNWFiZDNiZjZlMmY4ZDY1YjMxN2Y5YjZhOTc1ZWQ3MTQzODhkOTExOGFiZjViOWVmMWFjYzI3MDI5IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4xNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTZUMTA6MTk6MjFaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjE2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3Bob25lX3NoYWRlLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiMjBmOTljYzIzYmQzYTRhYTA3OTEyZTNkMmU3N2ZmOGMxZGY1ODQ4ZmIxMWRhMjMxZTUzZTFmZmUzYmVmZDBiY2YxZDk2ZDAyYzQzMmNmMmJjNjBkMTI3ODlhMGQzZjNlNTczOGY3YzMzOTJlNDIzNzlhM2FhZDM3NmEzNTk3MDUifV19XQ== FVPROV1-END
+# FVPROV1 38502 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJlODEwYjkyYzI3NGU3ZGYzZWI0MDdjMTgzODQwN2MwNjU4NGE5MDdhY2YyY2UxNzcxNGY2OGZkNDM5MGFhYjY0IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3Bob25lX3NoYWRlLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiNTY1OTQ0ODA3MmE4MjI0MWUyYjg5MDkzNzk5MjU3MTIyMTJkYzI3NzI2YjhhNjJiNTU0MTI5NDIyZDk3ZmMyOGE5YTRmZGYxNmRiNDI0NTk3NjQxMjNlZDZjODhiOWE0YTNkMmYyYjA4NWRiZDUzNjYzZGQ0NTYxZWI2ZTk2MDAifV19XQ== FVPROV1-END

@@ -3,6 +3,43 @@ extends RefCounted
 ## Native Control text uses Godot's translation service. Translators supply
 ## bounded text only; catalogues do not interpret paths, markup or commands.
 const EN:={
+    "蓝牙": "Bluetooth",
+    "已配置的网络": "Configured networks",
+    "Wi-Fi 连接": "Wi-Fi connection",
+    "服务未启动": "Service inactive",
+    "当前会话仅可查看": "Read-only in this session",
+    "重新连接": "Reconnect",
+    "关闭只断开连接，不关闭无线电。": "Disconnecting leaves the radio on.",
+    "未检测到可用的 Wi-Fi 接口": "No Wi-Fi interface is available",
+    "附近网络": "Nearby networks",
+    "刷新网络": "Refresh networks",
+    "仅本次 Linux 会话使用，不更改开机连接。": "Use for this Linux session only. Startup connections stay unchanged.",
+    "Wi-Fi 密码": "Wi-Fi password",
+    "此网络未加密": "This network is unencrypted",
+    "开放": "Open",
+    "不支持": "Unsupported",
+    "蓝牙服务未启动": "Bluetooth service inactive",
+    "未检测到可用的蓝牙适配器": "No Bluetooth adapter available",
+    "已检测到适配器。BlueZ 就绪后可在这里连接设备。": "Adapter detected. Devices will appear when BlueZ is ready.",
+    "打开蓝牙": "Turn on Bluetooth",
+    "关闭蓝牙": "Turn off Bluetooth",
+    "查找附近的设备": "Find nearby devices",
+    "暂无蓝牙设备": "No devices found",
+    "已配对": "Paired",
+    "附近设备": "Nearby devices",
+    "配对": "Pair",
+    "断开": "Disconnect",
+    "未检测到可调节的背光": "No adjustable backlight detected",
+    "界面音量": "Interface volume",
+    "仅调节 Plyra 界面音效，扬声器保护保持开启。": "Only Plyra sounds are adjusted. Speaker protection stays on.",
+    "系统音量服务不可用": "System volume service unavailable",
+    "电池与电源": "Battery & power",
+    "自动熄屏": "Screen timeout",
+    "蓝牙未就绪": "Bluetooth unavailable",
+    "无线与声音": "Wireless & sound",
+    "亮度只影响内置屏幕": "Brightness affects the built-in display only",
+    "密码或连接失败，请重试": "Connection failed. Check your password and try again.",
+    "配对需要系统蓝牙代理": "Pairing requires a system Bluetooth agent.",
     "文件夹":"Folder",
     "其他应用":"Other apps",
     "文件夹名称":"Folder name",
@@ -830,4 +867,4 @@ static func date_text(value: Dictionary) -> String:
     if not value.has("weekday"): return date
     return date+" · "+["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][clampi(int(value.weekday),0,6)]
 
-# FVPROV1 45651 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJmZTdiYjJiY2QxZGZhN2VlMjEyZGE3NzY1NDJiNDJiMjU5MjY5MjQ0MGYyMTQzM2RkOTI3MzUzOTIzZDBjOWI1IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2xvY2FsaXphdGlvbi5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImJlNmYzYzQyZWMyNzc4OGRkNTQ5ZTE3YmExMTUwYTk2MTY1NDI3Y2I4NDA0NDJhZmIyMTY4Y2Y0ZjQ5NjA2MTg0MTEwMWY2NDJiMDU4MmNjNjQ4MWQwNDQ0ZmJiNmJmNmQ3NmI1MzE3NGM0ZmQ2YTVjYzExNjI4YWM0MTM4NTA4In1dfV0= FVPROV1-END
+# FVPROV1 47759 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJjYjc3YjYzODg4NjQ3YzhlNGU3OTM3YjFjMzRjYTgxZTM4YmEwYjAzZDg5NGFjMTVmZGY0NzMwMWRlOTIzNjIwIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL2xvY2FsaXphdGlvbi5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjYxZmY2MTY0MmE0MmMyZWM0MTdkMTQyNjdkZTc0OTI5ZTRkMzkxY2RjOWYyMzkwNDFhMzFjZGQyMmE2ZTI5MDMyYWU3ZGFjNjUwOTc0NzcxMTMwMGEzZDU3OGFhMGE3YzFiZWU1NzVkNjkxMjM2ZjM4YzYyMmE3ZmZlYTE4NzBjIn1dfV0= FVPROV1-END

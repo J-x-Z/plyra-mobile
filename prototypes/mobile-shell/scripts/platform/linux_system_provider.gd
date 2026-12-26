@@ -31,7 +31,7 @@ func submit(request:Dictionary) -> bool:
     if _pending.has(request.request_id) or _pending.size()>=6:return false
     var bytes:PackedByteArray=(JSON.stringify(request)+"\n").to_utf8_buffer()
     if bytes.size()>1024 or not _child.stdio.store_buffer(bytes):return false
-    _pending[request.request_id]=request
+    _pending[request.request_id]={"capability":request.capability,"request_sequence":request.request_sequence}
     return true
 
 # Godot decodes every JSON number as a float. Only integral, bounded
@@ -88,3 +88,5 @@ func revoke(epoch:String,_reason:String) -> void:
     _packet.clear()
     _epoch=""
     _pending.clear()
+
+# FVPROV1 4222 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJmN2I4YzJiZTAwMDNkNGEzMjRkMzBjODkzNGNhNDVmYzdlYWY3ZTI4YmM4YjIyNWY5OTI0ZjllYTRiOTBiODc5IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3BsYXRmb3JtL2xpbnV4X3N5c3RlbV9wcm92aWRlci5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImM5ZGI4MmQyZWE5MTQ0YTIwZjIxYzhlMmNkODBhZDc3Mjc4MWE5OWZjODI4NGU4NDkxZTdiZDU0NDIxODY5ODA0YThjMzFhMmRkN2VlNTBjYjE0YjIzYjZhMTE1NjQ4OGQ0NGJkNDkwZWVmZGQyZWE2MDFjZjU1ZDFjN2EzZTA5In1dfV0= FVPROV1-END

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 extends "res://scripts/settings_navigation.gd"
 ## Handheld presentation over the same settings panes and preference owners.
-## Only observed device capabilities are indexed. A stale result cannot keep
+## Device pages stay accessible while services start. A stale result cannot keep
 ## an earlier provider's write permission.
 const Local=preload("res://scripts/localization.gd")
 const Level=preload("res://scripts/system_level.gd")
@@ -12,12 +12,10 @@ const Widgets=preload("res://scripts/phone_settings_widgets.gd")
 const Light=preload("res://scripts/phone_feedback.gd")
 const GROUPS:=[
     ["personal",["appearance","wallpaper","tiles","quick_panel"]],
-    ["device",["network","sound","input","power"]],
+    ["device",["network","bluetooth","sound","input","power"]],
     ["data",["apps","storage","about"]]
 ]
 const EXTRA:=[
-    ["network","Wi-Fi","wifi"],
-    ["sound","声音与输出","volume"],
     ["wallpaper","壁纸","photo"],
     ["quick_panel","快捷面板","controls"]
 ]
@@ -48,16 +46,16 @@ const TERMS:={
     "about":"关于 署名 作者 开源 许可 版本 软件 系统 开发 artist author credits version license about J-x-Z",
     "quick_panel":"编辑 快捷 面板 下拉 控制中心 通知 快捷键 快捷设置 快捷按钮 quick settings panel controls buttons edit",
     "network":"无线网络 wlan wifi wi-fi wireless saved network",
+    "bluetooth":"蓝牙 配对 耳机 键盘 音箱 bluetooth headphones paired devices",
     "sound":"音频 静音 音量 扬声器 耳机 点按音效 触摸 sound mute speaker volume audio output tap",
     "apps":"连接 应用 关闭 兼容 程序 退出 桌面 linux wayland flatpak snap application session exit",
-    "power":"电源 休眠 熄屏 屏幕 关闭 自动 待机 唤醒 锁屏 解锁 密码 PIN pin unlock lock sleep screen power wake idle timeout",
+    "power":"电池 充电 battery charging 电源 休眠 熄屏 屏幕 关闭 自动 待机 唤醒 锁屏 解锁 密码 PIN pin unlock lock sleep screen power wake idle timeout",
     "appearance":"窗口动画速度 倍速 开关 过渡 快慢 speed windows transitions 深色 主题 浅色 动画 减少动效 字号 缩放 透明度 模糊度 玻璃 染色 亮度 画质 显示 theme dark light scale size animation motion brightness display blur transparency glass",
     "input":"语言 键盘 输入法 中文 拼音 英文 keyboard ime english chinese language pinyin",
     "tiles":"磁贴 方块 桌面 大小 应用 固定 调整 tile home arrange resize pin",
     "wallpaper":"背景 相册 照片 壁纸 流光 潮汐 星环 极夜 wallpaper photo background",
     "storage":"文档 本地 笔记 聊天 保存 恢复 资料 修复 备份 data storage save backup recovery"
 }
-signal system_requested(key:String,value:Variant,epoch:String,sequence:int)
 var search:=LineEdit.new()
 var search_action:=Button.new()
 var _toolbar:=PanelContainer.new()
@@ -66,8 +64,6 @@ var _groups:Dictionary={}
 var _frames:Dictionary={}
 var _dividers:Dictionary={}
 var _no_match:=Label.new()
-var _system:Dictionary={}
-var _system_key:Array=[]
 var _power:=false
 var _dark:=true
 var _opaque:=false
@@ -80,6 +76,10 @@ var _available:Dictionary={}
 var _brightness:VBoxContainer
 var _skin_key:Array=[]
 var _slide_target:Control
+
+func _prepare_hardware() -> void:
+    # Handheld pages provide their own grouping and a nested volume page.
+    pass
 
 func setup(source:ScrollContainer,dp:float,prefs:Dictionary) -> void:
     pages.wallpaper=VBoxContainer.new()
@@ -118,7 +118,7 @@ func setup(source:ScrollContainer,dp:float,prefs:Dictionary) -> void:
         for key:String in group[1]:
             var cell:Button=shortcuts[key]
             if cell.get_parent()!=null:cell.get_parent().remove_child(cell)
-            _available[key]=key not in ["sound","network"]
+            _available[key]=true
             _dividers[key]=_line(stack,56)
             Metrics.minimum(cell,Vector2(0,64),dp)
             Metrics.font_size(cell.heading,"font_size",17,dp)
@@ -319,7 +319,7 @@ func _create_details() -> void:
         pair.add_child(option)
         _theme_choices[marker]=option
     _brightness=_block(pages.appearance)
-    _brightness.get_parent().hide()
+    _brightness.get_parent().show()
     var choices:=_block(pages.appearance)
     _sub(choices,"scale","界面大小")
     _line(choices)
@@ -373,6 +373,7 @@ func _create_details() -> void:
     _sub(sub,"volume","音量")
     _screens["sound"]=sound_root
     _screens["volume"]=pages.volume
+    hardware.setup(self,_brightness,sound_root,pages.volume)
 
 func _show_sample(percent:int) -> void:
     _scale_value.text="Aa  0123456789   ·   %d%%"%percent
@@ -593,7 +594,7 @@ func sync(dp:float,prefs:Dictionary) -> void:
         _skin_key=shape
         _fit_wallpapers()
         _paint()
-        _system_key.clear()
+        hardware._system_key.clear()
     var theme_name:=Local.text("深色" if _dark else "浅色")
     glass_sample.reflect(prefs,dp)
     _pace.sample(dp,_dark,_quiet,roundi(_speed*100.))
@@ -604,11 +605,9 @@ func sync(dp:float,prefs:Dictionary) -> void:
     if not _scale.held:_show_sample(_shown_percent)
     for marker in _theme_choices:_theme_choices[marker].sample(dp,_dark,_dark==(marker=="dark"),_quiet)
     for key in _switches:_switches[key].sample(dp,_dark,_quiet,prefs.get(key,key=="tap_sound"))
-    if not _available.sound:_describe("sound",Local.text("点按音效"))
     _describe("quick_panel",Local.text("面板顺序和快捷按钮"))
     _describe("scale","%d%%"%_shown_percent)
     _describe("glass",Local.text("轻量" if prefs.get("quality","high")=="low" else "精细"))
-    _describe("volume",Local.text("系统服务暂不可用") if not _available.sound else shortcuts.volume.detail.text)
     _describe("appearance",theme_name+"  ·  "+Local.text("界面大小 %d%%")%int(prefs.get("display_size",100)))
     _describe("apps",Local.text("应用目录、连接和会话"))
     _describe("tiles",Local.text("磁贴尺寸、固定和排列"))
@@ -639,14 +638,16 @@ func sync(dp:float,prefs:Dictionary) -> void:
         _finish_find()
 
 func back() -> void:
+    if not hardware._target.is_empty():
+        hardware.cancel_join()
+        return
     var parent:String=BRANCH.get(current,"")
     # A provider can go away while a child page is still on screen.
     navigate(parent if _available.get(parent,true) else "")
 
 func navigate(key:String) -> void:
     if key==current or (not key.is_empty() and not pages.has(key)) or not is_visible_in_tree():return
-    if key=="network" and not _available.get(key,false):return
-    if key=="volume" and not _available.sound:return
+    if key=="volume" and shortcuts.volume.disabled:return
     var returning:=key.is_empty() or BRANCH.has(current)
     _finish_slide()
     _finish_find()
@@ -694,148 +695,10 @@ func _finish_slide() -> void:
         item.modulate.a=1.0
         item.position.x=0.0
 
-func _clear_section(parent:Control) -> void:
-    for item in parent.get_children():
-        parent.remove_child(item)
-        item.queue_free()
-
-func _system_label(pane:Control,caption:String,heading:=false) -> Label:
-    var info:=Label.new()
-    info.text=caption
-    info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-    info.add_theme_font_override("font",Tokens.emphasis_font() if heading else Tokens.body_font())
-    Metrics.font_size(info,"font_size",16 if heading else 14,_dp)
-    info.self_modulate.a=1 if heading else .76
-    pane.add_child(info)
-    return info
-
-func _system_command(control:Control,key:String,value:Variant,epoch:String,sequence:int) -> void:
-    if not is_instance_valid(control) or not control.is_visible_in_tree() or not is_ancestor_of(control):return
-    if control is BaseButton and control.disabled:return
-    if _system.get("owner_epoch")!=epoch or _system.get("sequence")!=sequence:return
-    if not permits(key):return
-    system_requested.emit(key,value,epoch,sequence)
-
-func permits(key:String) -> bool:
-    var permitted:bool=current=={"network":"network","network_selection":"network","volume":"sound","audio_output":"sound","brightness":"appearance"}.get(key,"-") or (key=="volume" and current=="volume")
-    return permitted and not _system.get("pending",{}).has(key)
-
-func _system_button(pane:Control,label:String,mark:String) -> Button:
-    var button:=Button.new()
-    button.text=label
-    button.flat=true
-    Light.attach(button,14*_dp,_quiet)
-    button.clip_text=true
-    button.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-    button.alignment=HORIZONTAL_ALIGNMENT_LEFT
-    button.icon=Icons.symbol(mark,roundi(20*_dp))
-    Metrics.constant(button,"h_separation",10,_dp)
-    Metrics.minimum(button,Vector2(0,48),_dp)
-    pane.add_child(button)
-    return button
-
-func _report(pane:Control,key:String) -> void:
-    var entry:Dictionary=_system.get("controls",{}).get(key,{})
-    if entry.get("status","") in ["rejected","pending"]:_system_label(pane,Chrome.control_feedback(entry))
-
-func _route(pane:Control,key:String,caption:String,mark:String) -> void:
-    var state:Dictionary=_system.get("values",{}).get(key,{})
-    if not state.get("items",[]).size() or not _system.capabilities.has(key):return
-    if pane.get_child_count()>0:_line(pane)
-    _system_label(pane,caption,true)
-    for item:Dictionary in state.items:
-        var active:bool=state.selected==item.id
-        var row:=_system_button(pane,item.label,"check" if active else mark)
-        row.name="SystemRoute_"+key+"_"+str(item.id).sha256_text().substr(0,12)
-        row.auto_translate_mode=AUTO_TRANSLATE_MODE_DISABLED
-        row.disabled=active or not _writable(key)
-        if active:
-            row.accessibility_description=Local.text("当前选择")
-            row.add_theme_color_override("font_disabled_color",Widgets.ACCENT if _dark else Facet.DAY)
-            row.add_theme_color_override("icon_disabled_color",Widgets.ACCENT if _dark else Facet.DAY)
-        row.pressed.connect(_system_command.bind(row,key,item.id,_system.owner_epoch,int(_system.sequence)))
-    _report(pane,key)
-
-func _writable(key:String,operation:="write") -> bool:
-    return _system.capabilities.get(key,{}).get(operation,false) and not _system.pending.has(key)
-
-func _meter(pane:Control,key:String,caption:String,amount:float,muted:=false) -> void:
-    _system_label(pane,Local.text(caption)+"    %d%%"%int(amount),true)
-    var slider:=Level.new()
-    slider.setup(key,amount,_dp,_dark,_opaque,muted)
-    slider.rail(_quiet)
-    slider.disabled=not _writable(key)
-    var epoch:String=_system.owner_epoch
-    var seq:int=_system.sequence
-    slider.chosen.connect(func(chosen:int):_system_command(slider,key,chosen,epoch,seq))
-    pane.add_child(slider)
-    _report(pane,key)
-
 func sync_device(status:Dictionary) -> void:
     if not _ready_ui:return
-    var values:Dictionary=status.get("values",{}) if status.get("status")=="ready" else {}
-    var caps:Dictionary=status.get("capabilities",{})
-    var next:=[status.get("owner_epoch",""),status.get("sequence",0),values,caps,status.get("pending",{}),status.get("controls",{})]
-    if next==_system_key:return
-    _system_key=next.duplicate(true)
-    _system=status.duplicate(true)
-    for node in [_brightness,_screens.sound,pages.volume,pages.network]:_clear_section(node)
-    var wifi:bool=values.has("network") and caps.has("network")
-    var sound:bool=values.has("volume") and caps.has("volume")
-    var rows_changed:bool=_available.network!=wifi or _available.sound!=sound
-    _available.network=wifi
-    _available.sound=sound
-    _screens.sound.get_parent().visible=sound
-    shortcuts.volume.get_parent().get_parent().visible=sound
-    if not sound:_describe("sound",Local.text("点按音效"))
-    var luminance:=values.has("brightness") and caps.has("brightness")
-    _brightness.get_parent().visible=luminance
-    if luminance:_meter(_brightness,"brightness","亮度",values.brightness.percent)
-    if wifi:
-        var value:Dictionary=values.network
-        var label:String=value.label if value.connected else Local.text("未连接" if value.enabled else "已关闭")
-        if label.is_empty():label=Local.text("已连接")
-        _describe("network",label)
-        var toggle:=Widgets.Switch.new()
-        toggle.text="Wi-Fi"
-        toggle.name="SettingsWirelessToggle"
-        toggle.disabled=not _writable("network")
-        Metrics.minimum(toggle,Vector2(0,46),_dp)
-        pages.network.add_child(toggle)
-        toggle.sample(_dp,_dark,_quiet,value.enabled)
-        toggle.pressed.connect(_system_command.bind(toggle,"network",not value.enabled,status.owner_epoch,int(status.sequence)))
-        var ssid:=_system_label(pages.network,label)
-        ssid.auto_translate_mode=AUTO_TRANSLATE_MODE_DISABLED
-        ssid.add_theme_color_override("font_color",Widgets.ACCENT if _dark else Facet.DAY)
-        _report(pages.network,"network")
-        if value.enabled:_route(pages.network,"network_selection","已保存的网络","wifi")
-    elif current=="network":_system_label(pages.network,"系统服务暂不可用")
-    if sound:
-        var volume:Dictionary=values.volume
-        _describe("sound",Local.text("已静音") if volume.muted else Local.text("音量 %d%%")%int(volume.percent))
-        _describe("volume",Local.text("音量 %d%%")%int(volume.percent))
-        _meter(pages.volume,"volume","音量",volume.percent,volume.muted)
-        if caps.volume.get("write_mute",false):
-            var pair:=HBoxContainer.new()
-            _screens.sound.add_child(pair)
-            for mute in [false,true]:
-                var option:=Widgets.Choice.new()
-                option.name="SettingsVolumeMute" if mute else "SettingsVolumeOn"
-                option.setup("mute" if mute else "volume","静音" if mute else "声音",_dp)
-                pair.add_child(option)
-                option.sample(_dp,_dark,mute==volume.muted,_quiet)
-                option.disabled=mute==volume.muted or not _writable("volume","write_mute")
-                option.pressed.connect(_system_command.bind(option,"volume",{"muted":mute},status.owner_epoch,int(status.sequence)))
-            _report(_screens.sound,"volume")
-        else:_system_label(_screens.sound,shortcuts.sound.detail.text,true)
-        _route(_screens.sound,"audio_output","音频输出","speaker")
-    elif current=="sound":
-        _describe("volume",Local.text("系统服务暂不可用"))
-        _system_label(_screens.sound,"系统服务暂不可用")
-    elif current=="volume":
-        _system_label(pages.volume,"系统服务暂不可用")
-    if current=="volume":up.accessibility_name=shortcuts.sound.heading.text if sound else "返回设置"
-    shortcuts.volume.disabled=not sound
-    if rows_changed or not search.text.is_empty():_filter(search.text)
+    super.sync_device(status)
+    if current=="volume":up.accessibility_name=shortcuts.sound.heading.text
+    if not search.text.is_empty():_filter(search.text)
 
-# FVPROV1 39444 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI0NDMxNmMwYTFmOWViMTIzNjUyMzMwMTBhZDhlNGNiNzFiNzE1NDEyYTc2Y2M2YmNjYjAzOTkxMjdlZmFlMDc4IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3Bob25lX3NldHRpbmdzLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiY2I0ZWFiOTNkZTQ5NTY1NTlhYzZiOWFmZmQ1MzRiNDMxZTYxOWI2MWUxZThhZTUwNjQyM2U5ZWZhY2RkYTRmZTBjNjM1MWY5NWRiOTMxNzBmMGM2N2MwMjMxNDRiZWYwMWIzZjg2NjEzODg0MWU5NGI0Y2NkZTI5NDJlY2Y0MGIifV19XQ== FVPROV1-END
+# FVPROV1 31792 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIyMmQxZWQ1OWY4OGZmNTdiMGViZDVkNzQ2NmQ3YTg3ZDU1MmEzNDhlMjU0NzUwOTFiNGZmYmJhYmNkY2JhNWYwIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3Bob25lX3NldHRpbmdzLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiZjAxNjBkYzNiZmY4MmZlZDViN2U4MzkzNDE4MGJlNjExZmNmODNlMjEyMTQyOGZkN2Q3MGI1MGM1MDZhMTc1NGRmMjczZTBkZDMzNzdkY2VhMzVhMmQzMjRkOGRiYTk5NWIzN2Q5NGNhODJiNjU0MWMyZTRhZDc0Y2JmMTgyMGIifV19XQ== FVPROV1-END

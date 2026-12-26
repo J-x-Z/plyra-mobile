@@ -87,7 +87,7 @@ func run() -> void:
 	var stable: Dictionary = model.snapshot()
 	var invalid: Array[Dictionary] = []
 	var extra: Dictionary = provider.state(2); extra["unknown"] = true; invalid.append(extra)
-	var version: Dictionary = provider.state(2); version.version = 3; invalid.append(version)
+	var version: Dictionary = provider.state(2); version.version = Model.LATEST_VERSION + 1; invalid.append(version)
 	var ttl: Dictionary = provider.state(2); ttl.valid_for_ms = 30001; invalid.append(ttl)
 	var extra_cap: Dictionary = provider.state(2); extra_cap.capabilities.bluetooth = {"read": true, "write": true}; invalid.append(extra_cap)
 	var missing: Dictionary = provider.state(2); missing.values.erase("battery"); invalid.append(missing)
@@ -256,3 +256,5 @@ func run_v2() -> void:
 	request = model.request("brightness", 70); command = provider.requests.back()
 	check("legacy_request_and_ack_still_use_v1_after_v2", request.accepted and command.version == 1 and model.control_result(provider.result(command, true)) and model.snapshot().values.brightness.percent == 40)
 	model.detach()
+
+# FVPROV1 20965 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiM2U4NDM4MDkyMjA2NzEwNmNlZTliZmQyNWFhYjIzODYzMjBmMThjZThiZjBlNzk3NGQyMzEzNzAyNjI0ZTJlIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC90ZXN0cy9zeXN0ZW1fY2hyb21lX21vZGVsX3Rlc3QuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI0ZTNkODA4YmMxZGRjYmU3ZGExMmZkMDI3MzJjNTI4YTNhZTUxOGZhNDY3YWM0YjUxNDRiZWM4ZGI5N2MzMDY2N2NlZDE5MjIxMTRhZjBhNTY2NTY2ZDhhMjE4MDkyMWE2NTI5MzNjZDAyZDI2NDU3MjcxNjdmMWJkYjFmZTQwZiJ9XX1d FVPROV1-END

@@ -9,6 +9,9 @@ const Icons=preload("res://scripts/desktop_icons.gd")
 const Styles=preload("res://scripts/mobile_theme.gd")
 const Swatch=preload("res://shaders/wallpaper_swatch.gdshader")
 const ENTRIES=[
+    ["network","Wi-Fi","wifi","297f8e"],
+    ["bluetooth","蓝牙","bluetooth","456c95"],
+    ["sound","声音与输出","volume","568278"],
     ["appearance","显示与动效","sun","1378ea"],
     ["tiles","桌面与磁贴","library","ef7e23"],
     ["input","语言与键盘","globe","7761db"],
@@ -23,6 +26,10 @@ signal wallpaper_requested(key: String)
 signal veil_requested(qubits: int)
 signal photos_requested
 signal opened(key: String)
+signal system_requested(key:String,value:Variant,epoch:String,sequence:int)
+var hardware:=preload("res://scripts/hardware_pages.gd").new()
+var _device_dark:=true
+var _device_opaque:=false
 var current:=""
 var pages: Dictionary={}
 var shortcuts: Dictionary={}
@@ -83,7 +90,23 @@ func setup(source: ScrollContainer,dp: float,prefs: Dictionary) -> void:
         Metrics.constant(pane,"separation",13,dp)
         add_child(pane);pane.hide()
         pages[key]=pane
+    _prepare_hardware()
     sync(dp,prefs)
+
+func _prepare_hardware() -> void:
+    var brightness:=VBoxContainer.new()
+    var audio:=VBoxContainer.new()
+    var levels:=VBoxContainer.new()
+    pages.appearance.add_child(brightness)
+    pages.sound.add_child(levels)
+    pages.sound.add_child(audio)
+    hardware.setup(self,brightness,audio,levels)
+
+func sync_device(status:Dictionary) -> void:
+    hardware.sync_device(status,_device_dark,_device_opaque)
+
+func permits(key:String) -> bool:
+    return hardware.permits(key)
 
 func _wallpapers(dp: float) -> void:
     var root:Control=pages.get("wallpaper",menu)
@@ -214,6 +237,8 @@ func sync(dp: float,prefs: Dictionary) -> void:
     var dark:=bool(prefs.get("dark",false))
     var opaque:=bool(prefs.get("reduce_transparency",false))
     _quiet=bool(prefs.get("reduce_motion",false))
+    _device_dark=dark
+    _device_opaque=opaque
     var wallpaper:=Wallpapers.displayed(prefs.get("wallpaper","silk"))
     var qubits:int=prefs.get("veil_qubits",Wallpapers.Field.MIN_QUBITS)
     var style:=[dp,dark,opaque,_quiet,TranslationServer.get_locale()]
@@ -256,6 +281,9 @@ func sync(dp: float,prefs: Dictionary) -> void:
         Metrics.stylebox(card.mark.get_meta("plate"),"panel",plate,dp)
 
 func back() -> void:
+    if not hardware._target.is_empty():
+        hardware.cancel_join()
+        return
     navigate("apps" if current=="exit" else "")
 
 func navigate(key: String) -> void:
@@ -292,4 +320,4 @@ func _restore_position(expected: String) -> void:
     if current!=expected or not is_visible_in_tree(): return
     scroll.scroll_vertical=_scroll_position if expected.is_empty() else 0
 
-# FVPROV1 13864 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI0NGFiZjUwNzkxODE5NGQzOTE2M2M0YTRmNDA2ZjJiZjAzY2U0NWYyODhlYTBlYTY5ODJkNDI1NDBlODIxN2NlIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NldHRpbmdzX25hdmlnYXRpb24uZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiJmNTdiZGNiY2RlYjdkMDg1M2JjZDcyNTM0MzY2ODQxMTUzYmQ5ZGQyYmIwZjY2Zjg4NTVlMTc2Nzk3MjkyYjNmYTM3M2UwMzRmOTk1YWVmZTg3MWE2MzFhOTA5YjJiYzNiMmY3Y2U5Y2ViMjkyM2U5YzUyOGQ5NWQ2NjY4MGIwZSJ9XX1d FVPROV1-END
+# FVPROV1 14831 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJjMWNhZjNhNDE2N2QwNmUxMzYzMDljOGUxNjlkMDgyNDE0YjVkMzQ1NTJiNzk4NzNkZjAxNDBlZDRmZTQ4ODlkIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NldHRpbmdzX25hdmlnYXRpb24uZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiJhNmJlMzU5Yjc2NjY4NGMxZTU1OTVhNjEwYzRmMzlhOTZlMjZiM2U1YmU5ZjM5MzNjOWVkYTI4MWIxYmJhNmExNGY4NTNiNzdmMzZlMGFjMmZiN2ZjZThiM2U2OTk1ODAxODc0YmJhM2Y4ZGEyZjUzOWM3YjMxMzBkYjA2NzQwNiJ9XX1d FVPROV1-END

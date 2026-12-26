@@ -468,6 +468,27 @@ func _before_change() -> void:
     _release_gui_editing()
     text_session.end("desktop_command")
 
+func _chrome_page(key:String) -> void:
+    if _chrome_live("controls"):open_device_page(key)
+
+func open_device_page(page:String) -> void:
+    if page not in ["network","bluetooth","sound","appearance","power"]:return
+    if not _foreground_available() or _locked() or quitting or not deployment.is_empty():return
+    desktop_command("settings")
+    # The settings window may already belong to the other output. The hub
+    # moves focus there. Never create a second owner of its pending form.
+    var limit:=Time.get_ticks_msec()+1400
+    while is_inside_tree() and not quitting and Time.get_ticks_msec()<limit:
+        var targets:Array=hub.shells.values() if hub!=null else [self]
+        for target in targets:
+            if target._locked() or target.quitting or not target.deployment.is_empty():continue
+            if not target._view_live(target.session.focused):continue
+            var view:Control=target.views[target.session.focused]
+            if view.app_id=="settings" and is_instance_valid(view.settings_nav) and view.settings_nav.is_visible_in_tree():
+                view.settings_nav.navigate(page)
+                return
+        await get_tree().process_frame
+
 func open_calendar_date(year:int,month:int,day:int) -> void:
     desktop_command("calendar")
     if day<=0:return
@@ -783,4 +804,4 @@ func _desktop_input(event:InputEvent) -> bool:
         return true
     return false
 
-# FVPROV1 37788 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI5YmQzOTE1YmQxNmIwY2ZmZTg5ZTE5YjdhOTQ5ZTIyMjdkYTM0MzgxNmFiOWMxMTA1MjZjMzk2ZGVkNGRkYjcwIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL2Rlc2t0b3AvZGVza3RvcF9zaGVsbC5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjRlZGM1YmQ3YzJkNjYwNDA5NWY0MDcyOTY0ZDM4OGFiZWI5YWRjYTcxYzE0YjA2MWQwNGY1OWZhMDI2NGEzMjNiMjc0MGQ0YTBjZGFlOTAzNGY0NzdhZjIwMmE0ZmYwMGY1ZWY3NzA0ZjQ4MDdiZmMxODlkNzhkMGUxZGZiYTBmIn1dfV0= FVPROV1-END
+# FVPROV1 38970 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI3MTE2Y2E0MDkwY2Y4YWM3ODQ0OTQ2MWI2ZGUyZTljNDllZjBjZWUxMWM1YTEzYjRkMTczYWNjNTI0NzE5ODU1IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9kZXNrdG9wL2Rlc2t0b3Bfc2hlbGwuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiIxODBmYzdjNjI3N2IxYTM3ZDRiZmU3OTU5OWY5MjE1N2I1MmYxMmQ0NjA2YTdkNzEyZWU4NDU0ZjMwYTI1MTAwZGJhNzYyMDg3YjBhMDcwMDc5NzhkOWZjYmM3YTcyZWQ3MmE3NGU3Mjc1YWNkMWZkYmMyMjNmYTU1MmNjYzQwNSJ9XX1d FVPROV1-END

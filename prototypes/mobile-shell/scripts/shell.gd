@@ -74,6 +74,7 @@ var screen_power:ScreenPowerController
 var registry:=session.application_registry
 var linux_catalogue:=LinuxCatalogue.new()
 var system_status:=SystemChromeModel.new()
+var interface_audio:=preload("res://scripts/platform/interface_audio.gd").new()
 var platform_session:=SessionActivity.new()
 var notifications:=Notifications.new()
 var linux_notices:=preload("res://scripts/platform/linux_notifications.gd").new()
@@ -345,6 +346,7 @@ func _ready() -> void:
             preference_document.preferences["wallpaper"]="veil"
     _load_preferences()
     Localization.activate(preferences.get("locale","zh_CN"))
+    interface_audio.start(handheld_ui and OS.get_name()=="Linux" and AudioServer.get_driver_name()=="ALSA")
     _load_linux_catalogue_arguments()
     # Install before the UI so it outlives native fields during reverse tree
     # teardown. A held key can still retire while a parent has locked children.
@@ -378,8 +380,10 @@ func _ready() -> void:
             install_data_access_factory(func():return linux_views.session_clipboard(_clipboard_focused_view))
         if linux_notices.start(linux_views,notifications):
             linux_notices.banner.connect(_linux_banner)
-        if "--plyra-system-controls" in OS.get_cmdline_user_args() and not linux_views.system_helper().is_empty():
-            install_system_status_factory(func():return LinuxSystem.new(linux_views))
+    # Catalogue discovery can fail independently of a verified controls
+    # helper. A failed application scan must not remove the device pages.
+    if "--plyra-system-controls" in OS.get_cmdline_user_args() and not linux_views.system_helper().is_empty():
+        install_system_status_factory(func():return LinuxSystem.new(linux_views))
     if ResourceLoader.exists("res://scripts/touch_router.gd"):
         router=load("res://scripts/touch_router.gd").new()
         # Home motion observes context retirement without changing any Host,
@@ -1110,8 +1114,8 @@ func _build_interface() -> void:
     system_chrome.task_requested.connect(_chrome_task)
     if handheld_ui:
         system_chrome.bind_performance(performance_feed)
-        system_chrome.page_requested.connect(_chrome_page)
         system_chrome.search_requested.connect(_chrome_search)
+    system_chrome.page_requested.connect(_chrome_page)
     system_chrome.quick_preference.connect(_chrome_preference)
     system_chrome.quick_launch.connect(_chrome_launch)
     system_chrome.close_task.connect(_chrome_close_task)
@@ -1326,10 +1330,10 @@ func _session_changed() -> void:
                     if tile_calculator_id>=0 and tile_calculator_id!=id:tile_calculation=Calculation.new()
                     view.utility.bind_calculation(tile_calculation)
                     tile_calculator_id=id
-            if handheld_ui and view.app_id=="settings":
+            if view.app_id=="settings":
                 view.settings_nav.system_requested.connect(_view_system_control.bind(id,owner))
-                view.settings_nav.edit_panel.connect(_view_edit_panel.bind(id,owner))
-                view.settings_nav.sync_device(system_status.snapshot())
+                if handheld_ui:view.settings_nav.edit_panel.connect(_view_edit_panel.bind(id,owner))
+                view.settings_nav.sync_device(_device_state())
             windows_layer.watch(view)
             if handheld_ui:view.draw.connect(overview.draw_background.bind(view,id))
             _set_native_keyboard_policy(view)
@@ -2215,6 +2219,8 @@ func _lock(operation:String)->void:
     if overview.visible:overview.dismiss_menu()
     _hide_owned_popups(self)
     _hide_linux_banner()
+    for settings_view in _live_views():
+        if settings_view.app_id=="settings" and _node_live(settings_view.settings_nav):settings_view.settings_nav.hardware.cancel_join()
     _cancel_input("screen_lock")
     _release_gui_editing()
     if keyboard_controller.has_composition():keyboard_controller.cancel_composition()
@@ -2757,10 +2763,9 @@ func _refresh_system_chrome() -> void:
             task.key=record.application_key
             task.icon=linux_views.icons.get(record.application_key)
         tasks.append(task)
-    var device_state:=system_status.snapshot()
-    if handheld_ui:
-        for view in _live_views():
-            if view.app_id=="settings" and _node_live(view.settings_nav):view.settings_nav.sync_device(device_state)
+    var device_state:=_device_state()
+    for view in _live_views():
+        if view.app_id=="settings" and _node_live(view.settings_nav):view.settings_nav.sync_device(device_state)
     # The desktop status strip owns the collapsed projection. A new device
     # sequence may rebuild the entire controls tree. Do that only while the
     # shade is open or being revealed. Both entry paths queue this refresh.
@@ -2955,8 +2960,8 @@ func _chrome_search() -> void:
     _show_library(true,true)
 
 func _chrome_page(key:String) -> void:
-    if not handheld_ui or not _chrome_live("controls"):return
-    if key not in ["appearance","sound","input","wallpaper","apps","power","tiles","storage"]:return
+    if not _chrome_live("controls"):return
+    if key not in ["appearance","sound","input","wallpaper","apps","power","tiles","storage","network","bluetooth"]:return
     _chrome_settings()
     if session.mode!=Model.FULLSCREEN or not _view_live(session.focused):return
     var view:Control=views[session.focused]
@@ -3010,15 +3015,27 @@ func _view_edit_panel(id:int,owner:WeakRef) -> void:
     if chrome_panel=="controls":system_chrome._begin_edit()
 
 func _view_system_control(capability:String,value:Variant,epoch:String,sequence:int,id:int,owner:WeakRef) -> void:
-    if not handheld_ui or not _view_command_live(id,owner) or session.focused!=id or expanding_id>=0:return
+    if not _view_command_live(id,owner) or session.focused!=id or expanding_id>=0 or _locked():return
     if not chrome_panel.is_empty() or not chrome_preview.is_empty() or not deployment.is_empty():return
     var view:Control=views[id]
     if view.app_id!="settings" or not _node_live(view.settings_nav) or not view.settings_nav.permits(capability):return
     _request_device_control(capability,value,epoch,sequence)
 
-func _request_device_control(capability:String,value:Variant,epoch:String,sequence:int) -> void:
+func _device_state() -> Dictionary:
     var state:=system_status.snapshot()
+    if interface_audio.active and state.status=="ready" and not state.values.has("volume"):
+        state.interface_audio=true
+        state.values.volume=interface_audio.state()
+        state.capabilities.volume={"read":true,"write":true,"write_mute":true}
+    return state
+
+func _request_device_control(capability:String,value:Variant,epoch:String,sequence:int) -> void:
+    if _locked() or screen_power.is_screen_off() or not _foreground_available() or quitting:return
+    var state:=_device_state()
     if state.owner_epoch!=epoch or state.sequence!=sequence or state.status!="ready": return
+    if capability=="volume" and state.get("interface_audio",false):
+        if interface_audio.set_level(value):_queue_system_chrome_refresh()
+        return
     system_status.request(capability,value);chrome_poll_due=0;_queue_system_chrome_refresh()
 func attach_system_status_provider(provider: RefCounted) -> bool:
     # Trusted local platform adapter only; no config, chat or JSON can supply code.
@@ -4319,7 +4336,7 @@ func _process(delta: float) -> void:
     if not quitting and _platform_session_available(): application_host.poll(delta)
     chrome_poll_due-=delta
     if chrome_poll_due<=0:
-        chrome_poll_due=.08 if _chrome_live("controls") else .5
+        chrome_poll_due=.08 if _chrome_live("controls") or not system_status.snapshot().pending.is_empty() else .5
         system_status.tick()
         if chrome_panel!="controls" or handheld_ui:_queue_system_chrome_refresh()
     if pref_dirty and pref_save_deadline_ms>=0 and Time.get_ticks_msec()>=pref_save_deadline_ms:
@@ -5321,4 +5338,4 @@ func _exit_tree() -> void:
     if isolation:
         for path in [session.storage_path,pref_path,"user://verification-notes-%d.txt" % OS.get_process_id(),"user://verification-chat-draft-%d.txt" % OS.get_process_id()]: DirAccess.remove_absolute(path)
 
-# FVPROV1 319017 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI3ODg3MDQ0NzQ3ZWJhZTQ3ZTA1MjJlY2U4MzQxY2Y1ZGYxMzQ3MmZmMjAyN2MxMmVmNTI3NzQwY2EwOTY2MDIyIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvc2hlbGwuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiJkNjRkYzcwYWJhZTQwYjU2NzhiNzIyOWQxYWNkNDExNWQ4ZThjY2Q4ZDUyNTczYTViNmEwMWVhNzM3MjAwYWY1ZjBiMDhiZTA5ODgxODRjZGE5NTUyYTEzN2JjMDZkMGE5MTNiNzVmNDQzZWNmMWMxMjBjN2I0Yzc3NTEzNmYwMCJ9XX1d FVPROV1-END
+# FVPROV1 320117 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIyM2RiNzVmNWUxZDg0OWZjYzM4NTZhNWJiODE1YzBlYmM2NWMyMzM5M2M1Y2NlNDVjYTlkODI3NDY0ZGQ1NjA3IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NoZWxsLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiYTkzYTQxZDkyYTAzM2MxY2QwYTRhY2EyYTY2NGIxY2MxM2M1MmIxMTg0OTNhNjY3MmEzMDY2Y2FmN2MyMmQ4MmExYzlkZWM0N2M3NGQ4OWY4ZjM3ODcwODNlYjM5MjVlMmZlNDk0MzI1Mjc3ZDIzNjMyZWU3NWM1N2U5YmU5MDEifV19XQ== FVPROV1-END

@@ -19,6 +19,7 @@ signal close_task(id: int)
 signal show_workspace
 signal dismiss_requested
 signal panel_requested(panel: String)
+signal page_requested(key:String)
 signal settings_requested
 signal task_requested(id: int)
 signal notification_dismissed(id: int)
@@ -389,6 +390,18 @@ func _control_state(status:Dictionary,capability:String) -> void:
         control_list.add_child(_label(line,14))
 
 func _build_device_controls(status:Dictionary) -> void:
+    var links:=GridContainer.new()
+    links.columns=2
+    _constant(links,"h_separation",8)
+    _constant(links,"v_separation",6)
+    control_list.add_child(links)
+    for entry in [["network","Wi-Fi","wifi"],["bluetooth","蓝牙","bluetooth"],["sound","声音与输出","volume"],["appearance","显示与动效","sun"]]:
+        var page:String=entry[0]
+        var link:=_button(entry[1],46)
+        link.name="DevicePage_"+page
+        link.icon=Icons.symbol(entry[2],roundi(20*dp))
+        link.pressed.connect(func():page_requested.emit(page))
+        links.add_child(link)
     if status.get("status")!="ready":return
     var values:Dictionary=status.get("values",{})
     var caps:Dictionary=status.get("capabilities",{})
@@ -399,12 +412,20 @@ func _build_device_controls(status:Dictionary) -> void:
     grid.columns=_grid_columns()
     _constant(grid,"h_separation",10);_constant(grid,"v_separation",8)
     control_list.add_child(grid)
-    for key in ["network","battery"]:
+    for key in ["network","bluetooth","battery"]:
         if not values.has(key) or not caps.has(key):continue
         var value:Dictionary=values[key]
         var cell:=MenuCell.new()
         grid.add_child(cell)
-        if key=="network":
+        if key=="bluetooth":
+            cell.name="SystemBluetoothToggle"
+            var label_text:=str(value.label) if value.connected else ("已开启" if value.enabled else "已关闭")
+            cell.setup("蓝牙","bluetooth",Color("456c95"),dp,false,false,label_text if value.available else "蓝牙服务未启动")
+            if value.connected:cell.detail.auto_translate_mode=AUTO_TRANSLATE_MODE_DISABLED
+            cell.set_palette(material_dark,value.enabled,dp,material_reduced)
+            cell.disabled=not value.available or waiting.has(key) or not caps[key].get("write",false)
+            cell.pressed.connect(func():control_requested.emit("bluetooth",not value.enabled,epoch,sequence))
+        elif key=="network":
             var text:=str(value.label) if value.connected else ("未连接" if value.enabled else "已关闭")
             if text.is_empty():text="已连接"
             cell.name="SystemWirelessToggle"
@@ -419,9 +440,10 @@ func _build_device_controls(status:Dictionary) -> void:
             cell.name="SystemBattery"
             cell.setup("%d%%"%int(value.percent),"battery",Color("18ac61"),dp,false,false,"正在充电" if value.charging else "电池")
             cell.set_palette(material_dark,false,dp,material_reduced)
-            cell.disabled=true
+            cell.pressed.connect(func():page_requested.emit("power"))
     if grid.get_child_count()==0:grid.free()
     _control_state(status,"network")
+    _control_state(status,"bluetooth")
     for key in ["brightness","volume"]:
         if not values.has(key) or not caps.has(key):continue
         var value:Dictionary=values[key]
@@ -664,4 +686,4 @@ func _notice_actions(card:Control,item:Dictionary,remote:bool) -> void:
             action_button.name="NoticeAction%d_%d_%s_%s" % [id,revision,owner_epoch.substr(0,8),action_id.sha256_text().substr(0,16)];card.add_child(action_button)
             action_button.pressed.connect(func():notification_action_requested.emit(id,revision,action_id,owner_epoch))
 
-# FVPROV1 37855 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJmYzgzMzQxODFkMWM1MDc1MTgyMTA2MzdjM2Q0NzgyNmQ2ZGQ5ZmE3ZmJiMzBjZWIyOGQzNTc0YzhkNWY2OGE3IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3N5c3RlbV9jaHJvbWVfdmlldy5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjFiNzVlNDA1MzlkYzJhYjMwNmY2MTYzNmYzMzNjYzYwZjBjNzA5YjczOWFhNTdiMjg0NzIwYmU3Y2ZkZjUyZDRhNmI5ZjY1ZDcyYWNjYzQxMTc4ZWQwMmFiNTgwOTlhZWFlN2RjYTZjYWU2NDM1YmM3NTU5NDBmZjNlYTNlNzA1In1dfV0= FVPROV1-END
+# FVPROV1 39270 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJkYzU0NmUzNTVhYmY3YjMzZTYxNmIxNWI3MDQ5YWRmNmM4MDg4NDg5NTZlN2E2MTE5MDNiNzIzNWQ4YmFlMGYzIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3N5c3RlbV9jaHJvbWVfdmlldy5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImIyMmM5MmVjZTE5ZTQ3MDIyYWE4MGMyNzFhOGZjZmExOWRjMzBhMGMzYmU2Njg3ZmE2MDQyZDdmYTc3ZWZkMmFlZWFhYTlhYTkzMjRhMzFlZDVhNjM3MjgyNzJlOTljOTJmMzg1Zjc0ZDBlOWNjYTg0MDY3N2Q2MTNlNThmNDA4In1dfV0= FVPROV1-END

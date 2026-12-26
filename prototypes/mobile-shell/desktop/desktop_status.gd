@@ -107,9 +107,9 @@ func sync() -> void:
         if key=="outputs":enabled=multi or stream
         if key=="tray":enabled=_host.tray
         if key=="media":enabled=_host.has_media
-        if key=="bluetooth":enabled=_host.has_bluetooth
+        if key=="bluetooth":enabled=true
         if key=="clipboard":enabled=false
-        if key in ["network","volume","battery","brightness"]:enabled=values.has(key)
+        if key in ["network","volume","brightness"]:enabled=true
         if key=="battery" and not values.has(key):enabled=false
         var visible_here:=width>=1360 or (width>=790 and key in IMPORTANT) or (width>=525 and key in ["notifications","volume","outputs","controls"]) or key in ["controls","session"]
         if key=="clock":visible_here=width>405
@@ -128,6 +128,11 @@ func sync() -> void:
                 if width>=1060:b.text="evdev"
             elif width>1510:b.text=_shell.connector
             if primary:text+=("  ·  Primary" if _lang==2 else "  ·  主屏")
+        if key in ["network","bluetooth"]:
+            var detail:String=item.get("label","") if item.get("connected",false) else ""
+            if item.is_empty() or not item.get("available",true):detail="Unavailable" if _lang==2 else "暂不可用"
+            elif detail.is_empty():detail=("On" if _lang==2 else "已开启") if item.get("enabled",false) else ("Off" if _lang==2 else "已关闭")
+            text+="   ·   "+detail
         if key=="volume" and item.get("muted",false):symbol="mute"
         if key=="notifications" and _shell.local_notices.size()>0:b.text=str(_shell.local_notices.size())
         if key=="clock":b.text=stamp
@@ -241,6 +246,9 @@ func _on_button(key:String) -> void:
                 _tray_open=true
                 _item("Loading…" if _lang==2 else "正在读取…",Callable())
                 set_process(true)
+        "network","bluetooth","brightness","volume","battery":
+            _shell.open_device_page({"network":"network","bluetooth":"bluetooth","brightness":"appearance","volume":"sound","battery":"power"}[key])
+            return
         "wallpaper":
             _shell.desktop_command("settings")
             return
@@ -266,4 +274,4 @@ func _on_button(key:String) -> void:
             return
     _show_menu(key)
 
-# FVPROV1 12603 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI0ZjljZDg4Njk2ZWNlYjY2NDFlNTcyOTI5ZjgwMDFjNjNkYWZkYzMwMmQyNjk3NTdiYTJiZGQwNmU5Mjk4OTVjIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL2Rlc2t0b3AvZGVza3RvcF9zdGF0dXMuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiJjZWE2MjU2YzAxYTNhY2JhMDJhNGI3YzRmMjcwN2UzZTY2YzgyZWU4NjU4MDVjMjVkYmQxMDcyYzQ2N2ZlNWQ1YjliZGYwNzU4NmQxNDhiYTI1MTA0NDYwMjUzZGE3NDU3ODU1NTIzMzFmYWM3N2RkZDc2ZGQyMTdlMzU1MGYwZiJ9XX1d FVPROV1-END
+# FVPROV1 13234 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI2MjkxNDRlOWFiYjMzMzhjZTA1Y2YyYmMwNmYzMDVlNGJhMTAyM2I5N2E0NWVlODAzYWY1NmJiODI2YTE4NmYyIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9kZXNrdG9wL2Rlc2t0b3Bfc3RhdHVzLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiMDhjMGJmZTQzZjMwYWViMGViMzNhN2FlNDI5MDhiMzQxMjJjYzZjZTcxYjJkMDVhZTcxMjE2OTJhODlhMzU4ODgxMzE5ZDI2OGRhMDBmMjc5N2MyNmRkYTMxODJmMTA4Y2ZmNjc5MjI2MmQ0OTNhZjU2NjRmMjg4YTU5OWNlMGUifV19XQ== FVPROV1-END

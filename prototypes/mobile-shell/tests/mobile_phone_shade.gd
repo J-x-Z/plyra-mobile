@@ -33,7 +33,7 @@ func run() -> void:
     await pull(Vector2(56,23),Vector2(2,218))
     expect("one left sheet",shell.chrome_panel=="notifications" and sheet.visible and sheet.control_list.visible and sheet.notification_list.visible and not sheet.task_list.visible)
     await frame("offline")
-    expect("no offline filler or wallpaper cycler",not sheet._sections.links.visible and sheet.find_child("QuickToggle_wallpaper",true,false)==null and sheet.find_child("QuickInput",true,false)==null)
+    expect("offline device pages remain reachable",sheet._sections.links.visible and sheet.find_child("DevicePage_bluetooth",true,false)!=null and sheet.find_child("DevicePage_network",true,false)!=null and sheet.find_child("QuickToggle_wallpaper",true,false)==null and sheet.find_child("QuickInput",true,false)==null)
     expect("status leads the panel",sheet.control_list.get_child(0)==sheet._sections.performance and sheet._performance.is_visible_in_tree() and sheet._performance.accessibility_name=="状态概览")
     var local:Button=sheet.find_child("SystemLevel_glass_transparency",true,false)
     if not expect("no simulated battery or hardware controls",local!=null and sheet.find_child("SystemLevel_brightness",true,false)==null and not sheet._indicators.visible):
@@ -112,3 +112,5 @@ func run() -> void:
 func finish() -> void:
     print("MOBILE_PHONE_SHADE ",JSON.stringify({"checks":checks,"failures":failures,"passed":failures.is_empty(),"provider":"local fixture only"}))
     quit(0 if failures.is_empty() else 1)
+
+# FVPROV1 7103 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI0NTg2ZGU1OGExMTZlOTk3MzUxMjk3NDhlYWNiYjQzOTY1M2ViOWVhMTQ1MzdjYWM2MWZhYmNlYzAxOWNmZjg4IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNi4xIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjZUMTI6MDI6NTJaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjI2LjEiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC90ZXN0cy9tb2JpbGVfcGhvbmVfc2hhZGUuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiJlMTAyYmRiOTFmOWQ3YjE2ZmJmZTIyZjc0ZTRmM2FmZDZkOGQxZTRiYWQ5OTUxMWFmZDk2ZjIwY2MyNjc3ZTYzZTg3MGMyNGMyYTU3OWUwMThmZmM1N2M1YWEzM2M5N2JkM2QwYjQzYjQ2MDUxNDNjNGI5YWVhNDQzZmQ5MWIwNiJ9XX1d FVPROV1-END
