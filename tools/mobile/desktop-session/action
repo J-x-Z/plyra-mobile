@@ -1,9 +1,21 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 set -eu
-[ "$#" -eq 1 ] && [ "$(id -u)" -ne 0 ] && [ -S "${NIRI_SOCKET:-/nonexistent}" ] || exit 2
+[ "$#" -eq 1 ] && [ "$(id -u)" -ne 0 ] && [ -S "${PLYRA_CONTROL:-/nonexistent}" ] || exit 2
+[ -z "${PLYRA_TEST_DISPLAY:-}" ] || exit 2
 case "$1" in
   lock|before-sleep|blank|wake|suspend|idle-suspend|poweroff) ;;
+  terminal) exec /usr/bin/alacritty ;;
+  volume-up) exec /usr/bin/wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+  volume-down) exec /usr/bin/wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+  mute) exec /usr/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+  play) exec /usr/bin/playerctl play-pause ;;
+  prev) exec /usr/bin/playerctl previous ;;
+  next) exec /usr/bin/playerctl next ;;
+  brighter) exec /usr/bin/brightnessctl set +5% ;;
+  dimmer) exec /usr/bin/brightnessctl -n 1 set 5%- ;;
   *) exit 2 ;;
 esac
 exec /usr/bin/python3 -IB "$(dirname "$0")/seat_runtime.py" "$1"
+
+# FVPROV1 849 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJmMjhmNzRiMzU3MGZkNWY3MTBlZmZmYmUyZTA3NjIyYzIyODQ2N2QzZTc0Mjc5MjdjMTIyYTdkNDVkMTJiMmUzIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Rvb2xzL21vYmlsZS9kZXNrdG9wLXNlc3Npb24vYWN0aW9uIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiMTEwNzZhYmQ3YTA2MjNlNjRjY2FmNDhmZDJmZWFkM2U2Yzk4MjRlNzg1YmFmMDY5NDFkYjg5NTlhN2NjMzZkODYwOTk1YWM3ZDkwZTRlYzVmY2M2ZjI4ZGEzY2I1NmI1NzFhYjY0MWQ2NDExN2NkYTlhZWVlMTM0NDFkNWZjMDMifV19XQ== FVPROV1-END

@@ -454,7 +454,7 @@ func _ui_live() -> bool:
         ancestor=ancestor.get_parent()
     return true
 func _performance_visible() -> bool:
-    if not _foreground_available() or quitting:return false
+    if not _foreground_available() or quitting or _locked() or screen_power.is_screen_off():return false
     if handheld_ui and not chrome_panel.is_empty():return true
     if _live_tiles() and session.mode==Model.HOME:return _node_live(home_semantics) and home_semantics.visible and not library_open and not home_editing and not scene_owned and computer_scene.role!="client"
     return session.mode in [Model.FULLSCREEN,Model.TILING] and session.windows.has(session.focused) and session.windows[session.focused].app=="performance"
@@ -484,7 +484,7 @@ func _platform_session_changed() -> void:
     foreground_activity_epoch+=1
     geometry_activity_revision+=1
     var context:=platform_session.snapshot()
-    notifications.set_locked(context.get("locked",false))
+    _sync_notice_lock()
     if context.attached and not context.available:
         application_host.set_active(false);input_method.set_foreground(false)
         if text_session.focused: text_session.end("session_revoked")
@@ -2183,6 +2183,13 @@ func _reconcile_wayland_touch_focus(event: InputEvent) -> bool:
 func _locked()->bool:
     return is_instance_valid(lock_screen) and lock_screen.visible
 
+func _sync_notice_lock() -> void:
+    # The platform and the phone cover can overlap. Only the final unlock
+    # may expose a private notification or make its actions usable again.
+    var hidden:bool=_locked() or screen_power.is_screen_off() or platform_session.snapshot().get("locked",false)
+    if hidden:_hide_linux_banner(true)
+    if not notifications.set_locked(hidden) and _ui_live():call_deferred("_sync_notice_lock")
+
 func _lock_status()->Dictionary:
     if not is_instance_valid(lock_screen):return {}
     return {"pin":lock_screen.pin.protected,"can_set":lock_screen.pin.available()}
@@ -2216,10 +2223,14 @@ func _lock(operation:String)->void:
     _dismiss_touch_keyboard()
     tap_feedback.reset()
     lock_screen.present(operation,_lock_bounds(),float(display_geometry.get("dp_scale",1.0)),preferences)
+    _sync_notice_lock()
+    performance_feed.reconsider()
     _sync_external_input_focus()
 
 func _lock_closed(result:String)->void:
     if not _window_ui_live() or quitting:return
+    _sync_notice_lock()
+    performance_feed.reconsider()
     tap_feedback.reset()
     _sync_external_input_focus()
     _configure_router()
@@ -4252,7 +4263,10 @@ func _process(delta: float) -> void:
     data_access.tick()
     _poll_data_provider(delta)
     var context:=platform_session.snapshot()
-    frame_policy.observe(Time.get_ticks_msec(),{"foreground":_platform_session_available() and not quitting,"display_on":context.get("display_on",true)})
+    # Standalone Weston can acknowledge DPMS without revoking seat focus.
+    # Leave the service loop alive and stop requesting decorative redraws.
+    var display_lit:bool=context.get("display_on",true) and not screen_power.is_screen_off()
+    frame_policy.observe(Time.get_ticks_msec(),{"foreground":_platform_session_available() and not quitting,"display_on":display_lit})
     if not _ui_live(): return
     # Direct keeps a release-velocity estimate even while the finger is still.
     # Only a running flight needs continuing animation activity; admitted input
@@ -4263,9 +4277,8 @@ func _process(delta: float) -> void:
     var budget:=frame_policy.snapshot()
     var kiosk_start:=_visible_kiosk_start(context)
     var exposed_desk:=desktop_tiles and session.mode==Model.TILING and chrome_panel.is_empty() and not screen_power.is_screen_off()
-    var field_visible:bool=not _locked() and (wallpaper==null or not DynamicWallpaper.simulated(wallpaper.kind) or exposed_desk or
-        (session.mode==Model.HOME and chrome_panel.is_empty() and (not library_open or not page_motion.is_empty())
-        and not screen_power.is_screen_off()))
+    var field_visible:bool=display_lit and not _locked() and (wallpaper==null or not DynamicWallpaper.simulated(wallpaper.kind) or exposed_desk or
+        (session.mode==Model.HOME and chrome_panel.is_empty() and (not library_open or not page_motion.is_empty())))
     # At 60 Hz an extra idle timer alternated 14 and 21 ms illumination
     # samples. Let the mapped animated Home use the Wayland frame clock.
     # This is local painting only. Never promote the Host or input lease.
@@ -4321,7 +4334,7 @@ func _process(delta: float) -> void:
     if is_instance_valid(notice) and notice.visible: _queue_notice_layout()
     elapsed+=delta
     computer_scene.poll()
-    if not backgrounded:
+    if not backgrounded and display_lit and not _locked():
         _sync_text_input()
         if _view_live(session.focused) and views[session.focused].application_kind=="external":
             _sync_linux_work_area(session.focused)
@@ -4336,7 +4349,7 @@ func _process(delta: float) -> void:
         _poll_geometry_provider()
         if not _ui_live() or quitting or not _foreground_available(): return
     if geometry_due and OS.get_name() in ["Android","iOS","Linux"] and platform_geometry_override.is_empty():
-        _sync_text_input()
+        if display_lit and not _locked():_sync_text_input()
         var before: int=int(display_geometry.get("epoch",0))
         _sample_display_geometry(get_viewport().get_visible_rect().size)
         if int(display_geometry.get("epoch",0))!=before: _resize()
@@ -4419,7 +4432,7 @@ func _close_window(id: int) -> void:
         var record:=application_windows.lookup(id)
         if not record.is_empty() and not record.instance_id.is_empty():
             if record.operation=="close": return
-            var result:=application_windows.request_close(id)
+            var result:=application_windows.request_close(id,true)
             if result.status=="rejected": _message("应用暂时无法关闭，窗口已保留。")
             elif _view_live(id): views[id].set_external_message("正在关闭应用…")
             return
@@ -4689,6 +4702,9 @@ func _screen_power_changed() -> void:
         if is_instance_valid(lock_screen):_lock("lock")
         _cancel_input("screen_off")
         _hide_owned_popups(self)
+    if not _locked():
+        _sync_notice_lock()
+        performance_feed.reconsider()
     _sync_screen_power_controls()
 func _sync_screen_power_controls() -> void:
     for view in _live_views():
@@ -4982,8 +4998,8 @@ func _layout_notice() -> void:
         notice_banner.position=Vector2.ZERO
         notice_banner.size=rect.size
         notice_banner.layout(dp,preferences.dark,compact,preferences.reduce_motion)
-func _hide_linux_banner() -> void:
-    if banner_id<=0:return
+func _hide_linux_banner(include_local:bool=false) -> void:
+    if banner_id<=0 and not include_local:return
     banner_id=0
     notice_epoch+=1
     if _node_live(notice) and _node_live(notice_panel):
@@ -4992,7 +5008,7 @@ func _hide_linux_banner() -> void:
         notice_banner.reset()
 
 func _linux_banner(id:int,caption:String) -> void:
-    if not _foreground_available() or not _node_live(notice_panel) or not chrome_panel.is_empty():return
+    if _locked() or screen_power.is_screen_off() or not _foreground_available() or not _node_live(notice_panel) or not chrome_panel.is_empty():return
     if notice_panel.visible and banner_id==0:return
     for item in local_notices:
         if item.id==id and not item.redacted:
@@ -5006,6 +5022,7 @@ func _message(text: String, source: String="Plyra") -> void:
         _show_banner(text,0)
 
 func _show_banner(text:String,id:int) -> void:
+    if _locked() or screen_power.is_screen_off() or platform_session.snapshot().get("locked",false):return
     if id==0 and banner_id>0:notice_banner.reset()
     banner_id=id
     notice_banner.hide()
@@ -5304,4 +5321,4 @@ func _exit_tree() -> void:
     if isolation:
         for path in [session.storage_path,pref_path,"user://verification-notes-%d.txt" % OS.get_process_id(),"user://verification-chat-draft-%d.txt" % OS.get_process_id()]: DirAccess.remove_absolute(path)
 
-# FVPROV1 317909 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI3YmQ0YWY5MDA0Mjc1NGFiZTI4MTcwZWVlZjUyNWUzYjdjNzk2NGU1YjdiNmE2MjBiODQ3MzYyMjQ1MGQwOTA2IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9zY3JpcHRzL3NoZWxsLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiMDE5YmI4ODI5YzdjZGY1YzRlNzI5MTMwZmEwNmYyMjdjNzgzNWIyOGYwODg0YzliZmY4NDY1MmZkODhkZjdiNGQwZWMyNzM5MTYyMDQwZDRjMjkwNDlkMjgxZjhmYmE0OTI4YTllZTA4MDFjNjBjNjYyY2Y1NmE1MDFiYWZkMGUifV19XQ== FVPROV1-END
+# FVPROV1 319017 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI3ODg3MDQ0NzQ3ZWJhZTQ3ZTA1MjJlY2U4MzQxY2Y1ZGYxMzQ3MmZmMjAyN2MxMmVmNTI3NzQwY2EwOTY2MDIyIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvc2hlbGwuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiJkNjRkYzcwYWJhZTQwYjU2NzhiNzIyOWQxYWNkNDExNWQ4ZThjY2Q4ZDUyNTczYTViNmEwMWVhNzM3MjAwYWY1ZjBiMDhiZTA5ODgxODRjZGE5NTUyYTEzN2JjMDZkMGE5MTNiNzVmNDQzZWNmMWMxMjBjN2I0Yzc3NTEzNmYwMCJ9XX1d FVPROV1-END

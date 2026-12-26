@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Plyra Mobile
+Comment=Start Plyra on its own Wayland compositor with direct display and input access
+Comment[zh_CN]=进入独立的 Plyra Mobile Wayland 桌面
+Type=Application
+Exec=/opt/plyra-mobile/standalone/session/login
+TryExec=/opt/plyra-mobile/standalone/session/login

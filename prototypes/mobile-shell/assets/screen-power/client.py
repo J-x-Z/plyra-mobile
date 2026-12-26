@@ -98,7 +98,10 @@ def main():
     alive = True
     while alive:
         now = time.monotonic()
-        events = selector.select(min(0.05, max(0.0, due - now)))
+        # The command pipe wakes the selector immediately. Sleep until the
+        # next status poll unless a partial reply still needs a write retry.
+        wait = max(0.0, due - now)
+        events = selector.select(min(wait, 0.05) if outgoing else wait)
         for _, _ in events:
             try:
                 data = os.read(0, MAX_LINE)
@@ -149,7 +152,9 @@ def main():
                 outgoing.extend(encoded)
                 previous = snapshot
                 emitted_at = time.monotonic()
-            due = time.monotonic() + POLL_SECONDS
+            # Drain an already queued wake before returning to idle polling.
+            interval = POLL_SECONDS if snapshot["available"] else HEARTBEAT_SECONDS
+            due = 0.0 if commands else time.monotonic() + interval
         if outgoing:
             try:
                 count = os.write(1, outgoing)

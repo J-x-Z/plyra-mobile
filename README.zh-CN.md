@@ -37,6 +37,19 @@ python3 tools/mobile/preview.py --handheld
 - 终端会以当前用户的权限运行本机 Shell。要执行截图中的命令，请另行安装 `fastfetch`。快速预览默认使用英文键盘，中文候选词转换需要单独构建 [Rime 原生组件及词库](prototypes/mobile-shell/assets/ime-rime/)。
 - 如需保留构建结果，加上 `--output build/preview`，再运行 `./build/preview/start-mobile`。每次构建请指定新目录。启动时仍需要 Godot。
 
+### 在 GNU/Linux 上构建手机版
+
+桌面和键盘运行在 Wayland 会话中。加上 `--handheld --linux-apps` 可识别已安装的桌面应用。需要 Plyra 接收会话通知时，再加 `--notifications`。已有其他通知服务时，Plyra 会保留它。
+
+中文输入使用 Godot 4.8.0 和对应处理器架构的 Rime 1.17.0 原生组件。请使用可信构建提供的 v2 清单及其 SHA-256 摘要，目录内应包含 `receipt.json`、`ime-native/` 和 `ime-prebuilt/`。打包工具会核对原生库和词表，将复制后的词表设为只读，保留原文件。运行所需的共享库由系统提供，仓库不含 Rime 原生二进制文件。
+
+```sh
+python3 tools/mobile/preview.py --handheld --output build/phone \
+  --linux-ime "$RIME_DIR" --linux-ime-sha256 "$RIME_RECEIPT_SHA256"
+```
+
+收到兼容显示服务的熄屏回执后，Plyra 会暂停壁纸更新和性能采样。锁屏期间隐藏通知正文，唤醒手势与下一次点按分开处理。实际熄屏和唤醒能力取决于设备的系统会话。
+
 ### 电脑端无边画布
 
 运行 `python3 tools/mobile/preview.py --desktop`，进入空白平铺桌面。点左上角「开始」，或单独按下再松开 **Win**。打开几个应用，点顶栏「概览」或按 **Win+Tab**。把窗口拖到另一个窗口旁边就能排成一行，拖到远处就会单独成组。也可以先在概览里点空地，再打开新应用，窗口就从那里开始排布。
@@ -56,11 +69,21 @@ python3 tools/mobile/preview.py --handheld
 
 - **选择布局。** GNU/Linux 默认使用 `--auto`，按屏幕尺寸、方向和缩放选择布局。手机布局可用 `--handheld`。电脑和自动布局共用 `PlyraMobileDesktopPreview` 配置目录，启动脚本为 `start-desktop`。两种布局都可加 `--quantum`。
 - **运行 Linux 应用。** 在 GNU/Linux 上加 `--linux-apps`，需要 Cargo 及 Wayland、Pixman 和 xkbcommon 开发库。桥接服务最多容纳 8 个连接。从宿主桌面直接启动的窗口仍在宿主概览中管理。
-- **使用多屏。** 在 Niri 的 Wayland 会话下加 `--outputs`，为每块已连接的屏幕请求一张画布。开始菜单跟随指针所在的屏幕。普通预览由宿主管理登录和电源，锁屏、待机和关机需要专用桌面会话。
+- **使用多屏。** 独立会话为每块屏幕提供一张画布，开始菜单跟随指针所在的屏幕。普通窗口预览由宿主管理显示器、锁屏和电源。
+
+### 独立 Wayland 会话
+
+[Plyra 合成器](tools/mobile/direct/)通过 DRM 和 libinput 直接管理显示与输入，无需 Niri。除上文的应用桥接依赖外，构建还需要 Make、pkg-config、Wayland 扫描器、包含 FIFO v1 的 Wayland 协议包，以及 wlroots 0.20、Wayland 服务端、xkbcommon、libinput 和 json-c 开发库。
+
+```sh
+python3 tools/mobile/preview.py --desktop --standalone --linux-apps --output build/seat
+```
+
+这条命令只生成安装包，保留当前登录设置。包内有 Godot、合成器和[会话入口](tools/mobile/desktop-session/plyra-mobile.desktop)，入口按 `/opt/plyra-mobile/standalone` 安装路径编写。安装后通过显示管理器以普通用户身份启动。会话需要 systemd/logind、swaylock 和 swayidle，托盘需要 Python D-Bus 与 PyGObject。X11 应用可通过 Xwayland 和 xwayland-satellite 运行。可在 `/etc/plyra-mobile/outputs.json` 中按显示接口指定位置、缩放和主屏。
 
 ### 启用量子模拟壁纸
 
-安装带标准库与 LLVM 后端的 [AetherLang 0.3.2](https://github.com/J-x-Z/AetherLang) SDK，确认可以从 `PATH` 调用 `aethc`。预览工具支持在 ARM64 和 x86-64 GNU/Linux（glibc）以及 Apple 芯片 Mac 上从源码构建两个原生扩展。
+安装带标准库与 LLVM 后端的 [AetherLang 0.3.2 或 0.3.3](https://github.com/J-x-Z/AetherLang) SDK，确认可以从 `PATH` 调用 `aethc`。预览工具支持在 ARM64 和 x86-64 GNU/Linux（glibc）以及 Apple 芯片 Mac 上从源码构建两个原生扩展。
 
 ```sh
 python3 tools/mobile/preview.py --handheld --quantum

@@ -23,6 +23,7 @@ var _accent:=Color("acdcda")
 var _motion:Tween
 var _on_grace:=false
 var _confirm_after:=0
+var _confirm_button:Button
 
 func attach(target,controller:Policy) -> void:
     name="DeskPopover"
@@ -41,6 +42,7 @@ func attach(target,controller:Policy) -> void:
 func _closed() -> void:
     set_process(false)
     page=""
+    _confirm_button=null
     if _motion!=null and _motion.is_valid():_motion.kill()
     if is_instance_valid(shell):shell.keys.reset()
 
@@ -142,6 +144,7 @@ func _switch(kind:String) -> void:
     if not is_inside_tree():return
     if kind in ["suspend","poweroff"] and not policy.managed:return
     page=kind
+    _confirm_button=null
     _clock=null
     _on_grace=policy.grace()
     for c in _content.get_children():
@@ -185,8 +188,8 @@ func _switch(kind:String) -> void:
             # A second click or a held Enter must never confirm while the page opens.
             _confirm_after=Time.get_ticks_msec()+450
             confirm.disabled=true
+            _confirm_button=confirm
             cancel.grab_focus.call_deferred()
-            get_tree().create_timer(.45).timeout.connect(_enable_confirm.bind(weakref(confirm)))
     _place()
     if not visible:popup()
     _scroll.scroll_vertical=0
@@ -325,13 +328,9 @@ func _quit() -> void:
     hide()
     shell.desktop_command.call_deferred("quit")
 
-func _enable_confirm(target:WeakRef) -> void:
-    var button:Button=target.get_ref()
-    if is_instance_valid(button) and button.is_inside_tree() and visible:button.disabled=false
-
 func _run(action:String) -> void:
     if not visible or not policy.managed or shell.quitting or shell._locked():return
-    if action in ["suspend","poweroff"] and (page!=action or Time.get_ticks_msec()<_confirm_after):return
+    if action in ["suspend","poweroff"] and (page!=action or not is_instance_valid(_confirm_button) or _confirm_button.disabled):return
     if action in ["lock","blank"] and page!="session":return
     hide()
     if not policy.run(action):shell._message(_zh("会话操作不可用","Session action unavailable"))
@@ -339,10 +338,14 @@ func _run(action:String) -> void:
 func _process(_delta:float) -> void:
     if not visible:return
     if shell.quitting or shell._locked() or shell.screen_power.is_screen_off():hide();return
+    # A slow frame can advance a newly created SceneTreeTimer by its entire
+    # duration. Arm the control and dispatch together on the monotonic clock.
+    if is_instance_valid(_confirm_button) and _confirm_button.disabled and Time.get_ticks_msec()>=_confirm_after:
+        _confirm_button.disabled=false
     if _clock!=null:
         var before:=_last_date
         _time()
         if before!=_last_date:_today()
     elif policy.grace()!=_on_grace:_switch(page)
 
-# FVPROV1 15826 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJhNGQ1MWU5NTAzYWMzYWFiNjIxMGE5NTE4ZWQxOTNjYzE4ZGM4OGMyZWJlZDE0M2JkNWU0NzI1YzU2MTA4MGFmIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9kZXNrdG9wL2Rlc2t0b3BfcG9wb3Zlci5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6IjRjMDNhZjc3MGRlZGMxMDc4OTg1YWI0MDU4Mjk4MjUxYTFlMDY4ZTQ1MDczZDY1ODJhMGE2NGJlNGE3NzU4ZTFiNmMyYzQ2NTYzY2UyOWYyNDc4NzY4ODQ2ZTc4ZjkwMTAyZWM1OWQ1Mzc5ZWNkODcyYjIyYTcxYzcxZGMxYjBjIn1dfV0= FVPROV1-END
+# FVPROV1 15998 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJjZWJlZjJiNDFhYTBmOTJlNWQ5NDIxZDhhMDFmZmRhMzY3YWRkNThlY2FhMWU1MzY3Njg5ZTcwMzI2NWZmOGQ1IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL2Rlc2t0b3AvZGVza3RvcF9wb3BvdmVyLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiOThkOTNjYjhlMjIwYThmODYyNTU4ZDI0MGQzZTlmZmM4MzkyYTAyMjc5NmFiYjhmMTM5YzkyY2Y3ZWI4MGEzZjM0MWFhNTEwODhkZTIwYWRlODY2ZmQzYWJjZTIzYzQ3NzQ1ZDIzOGM4OTM1NWRmZDAxMjAzMGRkNGY4NzI1MDcifV19XQ== FVPROV1-END

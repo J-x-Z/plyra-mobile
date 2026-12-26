@@ -37,6 +37,19 @@ python3 tools/mobile/preview.py --handheld
 - Terminal opens a real shell with your account's permissions. Install `fastfetch` separately to see the same system summary. The preview starts with English text input. The [Rime integration and dictionaries](prototypes/mobile-shell/assets/ime-rime/) require a separate native build for Chinese candidate conversion.
 - To keep a build, add `--output build/preview` and run `./build/preview/start-mobile`. Choose a new directory each time. Godot must remain available at launch.
 
+### Phone builds on GNU/Linux
+
+The home screen and keyboard run inside a Wayland session. Use `--handheld --linux-apps` to discover installed desktop applications. Add `--notifications` only if Plyra should receive session notifications. It leaves an existing notification service in place.
+
+For Chinese input on Godot 4.8.0, use a trusted, architecture-matched Rime 1.17.0 build with a v2 receipt. Supply the directory containing `receipt.json`, `ime-native/` and `ime-prebuilt/` along with the receipt digest from the build. The packer checks the libraries and tables, sets the copied tables read-only and leaves the source untouched. The system must provide the shared library dependencies. This repository contains no native Rime binaries.
+
+```sh
+python3 tools/mobile/preview.py --handheld --output build/phone \
+  --linux-ime "$RIME_DIR" --linux-ime-sha256 "$RIME_RECEIPT_SHA256"
+```
+
+When a compatible display power service reports a blank screen, Plyra suspends wallpaper updates and performance sampling. Locking hides notification text. A wake gesture stays separate from the next tap. Screen power and wake support depend on the device session.
+
 ### Desktop canvas
 
 Run `python3 tools/mobile/preview.py --desktop` to start on an empty workspace. Click **Start** at the top left or press and release **Super**. Open a few apps, then click **Overview** or press **Super+Tab**. Drag a window next to another to join its row. Drop it further away to start a group. Select empty space and open a new app to place it there.
@@ -56,11 +69,21 @@ If the host reserves Super, run `PLYRA_DESKTOP_F12=1 python3 tools/mobile/previe
 
 - **Choose a layout.** On GNU/Linux, the default `--auto` uses screen dimensions, orientation and scaling. Use `--handheld` for the phone layout. Desktop and auto builds use `PlyraMobileDesktopPreview` and the `start-desktop` launcher. Both layouts support `--quantum`.
 - **Try Linux applications.** Add `--linux-apps` on GNU/Linux with Cargo and the Wayland, Pixman and xkbcommon development libraries. The bridge allows up to eight connections. Apps opened directly by your host desktop stay in its own overview.
-- **Try multiple displays.** On Niri under Wayland, add `--outputs` to request one canvas per connected display. Start follows the pointer. The preview leaves login and power management to the host. Lock, suspend and shutdown require a managed desktop session.
+- **Use multiple displays.** In the independent session each display gets a canvas. Start opens on the display under the pointer. A windowed preview leaves display, lock and power management to the host.
+
+### Independent Wayland session
+
+The [Plyra compositor](tools/mobile/direct/) runs on DRM and libinput without Niri. Along with the application bridge dependencies above, install Make, pkg-config, the Wayland scanner, Wayland protocols with FIFO v1, and development files for wlroots 0.20, Wayland server, xkbcommon, libinput and json-c.
+
+```sh
+python3 tools/mobile/preview.py --desktop --standalone --linux-apps --output build/seat
+```
+
+The command creates a package and leaves the current login unchanged. It includes Godot, the compositor and a [session entry](tools/mobile/desktop-session/plyra-mobile.desktop) for packaging under `/opt/plyra-mobile/standalone`. Start it through a display manager as a regular user with an active seat. The session uses systemd/logind, swaylock and swayidle. The tray needs Python D-Bus and PyGObject. X11 clients can use Xwayland and xwayland-satellite. Set connector positions, scale and the primary display in the optional `/etc/plyra-mobile/outputs.json`.
 
 ### Enable the simulated wallpapers
 
-Install the [AetherLang 0.3.2](https://github.com/J-x-Z/AetherLang) SDK with its standard library and LLVM backend. Put `aethc` on `PATH`. The preview builds the two native extensions from source on GNU/Linux (glibc, ARM64 or x86-64) and Apple Silicon.
+Install the [AetherLang 0.3.2 or 0.3.3](https://github.com/J-x-Z/AetherLang) SDK with its standard library and LLVM backend. Put `aethc` on `PATH`. The preview builds the two native extensions from source on GNU/Linux (glibc, ARM64 or x86-64) and Apple Silicon.
 
 ```sh
 python3 tools/mobile/preview.py --handheld --quantum

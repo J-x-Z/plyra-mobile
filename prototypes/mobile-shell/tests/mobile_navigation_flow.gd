@@ -148,9 +148,11 @@ func run() -> void:
     await reopen_notes()
     var bottom: Rect2=shell.display_geometry.get("gesture_rect",Rect2())
     await swipe(bottom.get_center(),bottom.get_center()-Vector2(0,90))
-    check("bottom_up_still_enters_tiling",shell.session.mode=="tiling")
+    check("bottom_center_opens_recents",shell.session.mode=="overview" and shell.overview.visible)
     await swipe(Vector2(2,y),Vector2(90,y))
-    check("tiling_edge_back_keeps_window_returns_home",shell.session.mode=="home" and shell.session.windows.has(notes.window_id))
+    check("recents_back_restores_origin",shell.session.mode=="fullscreen" and shell.session.focused==notes.window_id)
+    await swipe(Vector2(2,y),Vector2(90,y))
+    check("second_back_keeps_window_returns_home",shell.session.mode=="home" and shell.session.windows.has(notes.window_id))
     await key(KEY_E)
     check("home_edit_precondition",shell.home_editing)
     await swipe(Vector2(2,y),Vector2(90,y))
@@ -168,3 +170,5 @@ func finish() -> void:
     finished=true
     print("MOBILE_NAVIGATION_FLOW "+JSON.stringify({"suite":"mobile_navigation_flow","checks":checks,"failures":failures,"passed":failures==0,"actual_root":true,"raw_injected_touch":true,"offline_catalogue_fixture":true,"linux_installed_packages":false,"external_launch":false,"hardware_touch":false,"phone":false}))
     quit(0 if failures==0 else 1)
+
+# FVPROV1 12636 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIyMWRiNDU3ZDVhZDM3ZmM2ZDBlMmE0ZGU3YzU1ZDJmMjJlYzUxNDY4NTE4ZTNhMWI0NzI5Y2Q0NjRjNzFjOGVjIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3Rlc3RzL21vYmlsZV9uYXZpZ2F0aW9uX2Zsb3cuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI5ZWE3YmY2NjJlOTBhYzI3MTQ1ZTllOTQyZGJiZDYyNDM0YWUwOGE2NjE5MmE5OWQ5ZGFiZWQzNzVjYzdjNjZlMmRlMjQxMDEzZGE0YzE4MjEzZjJiMTA3NGQ2NzgzZjkwNzQyNzJiZjMwZWExOWU1ZGMyMmU5ZWRjMjI1MTAwOCJ9XX1d FVPROV1-END

@@ -3,8 +3,8 @@
 # Gallery JPEGs have embedded signatures and are included by their full hashes.
 schema = "fileveil.source-catalog.v1"
 repository = "https://github.com/J-x-Z/plyra-mobile"
-release = "preview-2026.12.20.2-docs.1"
-created_at = "2026-12-20T19:57:34Z"
+release = "preview-2026.12.26"
+created_at = "2026-12-26T11:18:43Z"
 
 [[files]]
 path = ".gitignore"
@@ -20,14 +20,14 @@ marked = false
 
 [[files]]
 path = "README.md"
-sha256 = "79754133db128330b77fe251867eef32a19045a796f1498b2943fe5c4af8d182"
-size_bytes = 10735
+sha256 = "54b5310c5ae571e94443c887fa097c6540145d6a22144c9161b2dfe4fad37815"
+size_bytes = 12842
 marked = false
 
 [[files]]
 path = "README.zh-CN.md"
-sha256 = "5e99b88cc7ce19e6ce4268ed47c0c3cbf61be34e2e3bae07904ebc269316ca70"
-size_bytes = 10380
+sha256 = "535b34c9eb54032ff6ec711923982d12c2fe592c5a3e7905909f616fa932295d"
+size_bytes = 12339
 marked = false
 
 [[files]]
@@ -410,8 +410,8 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/assets/screen-power/client.py"
-sha256 = "ee7bf0d92c57aab8e647757a400e3f84f1c012eeb858ba9b4f0c51160d7a46e5"
-size_bytes = 6846
+sha256 = "4db2414b5d8a2436f6034748d55ad9cfe1b43eb50a294f4baa0a5f77d4c25c9d"
+size_bytes = 7218
 marked = false
 
 [[files]]
@@ -464,8 +464,8 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/desktop/desktop_arrival.gd"
-sha256 = "bd1c44060ce90d36536a9c12c8ad241d2e30378ccf5acf30827b2d2319f3d8e8"
-size_bytes = 3713
+sha256 = "485f87ec98cce88901e2824c36f9f4efc3d33514203273b9774c057019e23427"
+size_bytes = 3710
 marked = true
 
 [[files]]
@@ -488,8 +488,8 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/desktop/desktop_host.gd"
-sha256 = "26cba53da8ed36fbf8eecd65c2b3e3a6d9bf39736b845504757b2528a964f5bf"
-size_bytes = 9445
+sha256 = "f5aea5ae6b5792141430f9ebe4afc7627e5b6b7830a4f319323c840f9a91753a"
+size_bytes = 8214
 marked = true
 
 [[files]]
@@ -518,20 +518,20 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/desktop/desktop_policy.gd"
-sha256 = "02c7470df50b837f4bab1d65ed16b4cab5c007c8c4325bd1e253fd593f302137"
-size_bytes = 3943
+sha256 = "02f6a13a4a4b4f6de540e23b8c4c4851ae1f54a0b6fdc560cb2650f702f2185a"
+size_bytes = 3986
 marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/desktop/desktop_popover.gd"
-sha256 = "3b0675d601b8ac012f4ae36969ba22815a07c65101471aff37f5e92944b7f8a5"
-size_bytes = 17140
+sha256 = "6bcc9ced554539d645967c2d42f068c86087d30ade783917f364c8887b466995"
+size_bytes = 17308
 marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/desktop/desktop_shell.gd"
-sha256 = "e020694e7598d0dd5c7bc499bb24093cf30a7e152629d623b37dcc2ebc193711"
-size_bytes = 38899
+sha256 = "1a454d18e313e69598ce178dfde7d8c8543713a5708d069f9c88f3116e6b2b6b"
+size_bytes = 39094
 marked = true
 
 [[files]]
@@ -542,14 +542,14 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/desktop/desktop_status.gd"
-sha256 = "543ca885906edafb3dac65977da38986ab7de26bf3ff5b6db841a1c8200b8346"
-size_bytes = 14297
+sha256 = "c9bffdc50c6b6a8b0e54cb71932d8f5e030fdcc8f1bfb6f4b47019b1a2f8f996"
+size_bytes = 13909
 marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/desktop/display_hub.gd"
-sha256 = "c7083cad01105c3f8d7ae0ded9c995b06a7c636eaac58f1b87a1e301f916eb84"
-size_bytes = 11829
+sha256 = "61470d0a68b6adc730231511e18b90903688750034188a72553ac662cafcd2fc"
+size_bytes = 12713
 marked = true
 
 [[files]]
@@ -1250,9 +1250,9 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/platform/application_window_driver.gd"
-sha256 = "b3f0b2a7970806c36c63b6bc6c20e207b7fbb0164b66734f834ff01da1c960dd"
-size_bytes = 13587
-marked = false
+sha256 = "f86ecc7ecab12a5b42a0df166e308693feadc74064ebf607a42f19a73f23193a"
+size_bytes = 16340
+marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/platform/computer_scene_contract.gd"
@@ -1430,9 +1430,9 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/screen_power_controller.gd"
-sha256 = "d2c85a44e9ac39bccd93bd5e8d5f78ba804dac035504a588142252411c0be494"
-size_bytes = 10965
-marked = false
+sha256 = "a7235260b9b8c5c5e4685d9eec490853583bb01705c78c084d0d70a3f178acf4"
+size_bytes = 12630
+marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/session_model.gd"
@@ -1496,8 +1496,8 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/scripts/shell.gd"
-sha256 = "e10520dd5a25e6d433089eb5201f2ca1d62f49f9ad6c271a18007eb84ed47fb2"
-size_bytes = 319212
+sha256 = "ef366fffa55265290761acbbe26343348fec5d39c366cecec0f286f0d319123b"
+size_bytes = 320312
 marked = true
 
 [[files]]
@@ -1970,8 +1970,8 @@ marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/tests/desktop_power.gd"
-sha256 = "752fbf56ef82c4be1aff3b9c794d2aeaa159e0284fee157813fcad9fe39b4182"
-size_bytes = 5722
+sha256 = "7e3bfe7a98f4fbecbb38fbb972f2365dca7e6ab6c8a91e749fcb92b4e2ae4a41"
+size_bytes = 5680
 marked = true
 
 [[files]]
@@ -1997,6 +1997,12 @@ path = "prototypes/mobile-shell/tests/mobile_aether_veil_touch.gd"
 sha256 = "b00d0909d01f3b0618903c0a5df4e4d60712c39a86f58de9c7737764c58135f9"
 size_bytes = 3825
 marked = false
+
+[[files]]
+path = "prototypes/mobile-shell/tests/mobile_close_during_open.gd"
+sha256 = "1ccd4ada9c866141d46813d576d877c5d5ff50c4ee7631c356074701ae45442f"
+size_bytes = 5530
+marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/tests/mobile_desktop_start.gd"
@@ -2041,6 +2047,12 @@ size_bytes = 11393
 marked = false
 
 [[files]]
+path = "prototypes/mobile-shell/tests/mobile_linux_pinyin.gd"
+sha256 = "78f4217629a7d8f4b2ccdb9d603fc2a4f7aa76c54efa21dce4c5f8cf903ae95f"
+size_bytes = 4625
+marked = true
+
+[[files]]
 path = "prototypes/mobile-shell/tests/mobile_localization.gd"
 sha256 = "f73c649ecc8cef30f456b61b049744bdda57cbb2c91a942b19075d8b050c7f5a"
 size_bytes = 2609
@@ -2054,9 +2066,9 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/tests/mobile_navigation_flow.gd"
-sha256 = "1eb049471f8464ac89c6624c75193ee644277ac33fc4fc477132e2fd8cb44cff"
-size_bytes = 12452
-marked = false
+sha256 = "59e9cbb59bbfbceb63b20d79dbd89970e67803a94aaa7aea9ef19d14d8e27921"
+size_bytes = 13950
+marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/tests/mobile_phone_edge_gestures.gd"
@@ -2095,6 +2107,12 @@ size_bytes = 6985
 marked = false
 
 [[files]]
+path = "prototypes/mobile-shell/tests/mobile_phone_standby.gd"
+sha256 = "0eb21051d32bca967c1922677bd5ae98a772e8b508f3ca1119d4c03dad90bce3"
+size_bytes = 5942
+marked = true
+
+[[files]]
 path = "prototypes/mobile-shell/tests/mobile_phone_tiles.gd"
 sha256 = "8edb3686eb89e6c699e8282fc3d1e2f1894153bac836ea7bb9f017a8f996adb5"
 size_bytes = 8202
@@ -2102,9 +2120,9 @@ marked = false
 
 [[files]]
 path = "prototypes/mobile-shell/tests/mobile_search_gesture.gd"
-sha256 = "970d1bd4f94d574b213de5bbd0ca9daad2c2830c4c96f3fad7b67851cab40bfd"
-size_bytes = 10812
-marked = false
+sha256 = "c560efab1d1b3110f067f0d317e9f7d29d78eeb837488867599c640c4eea0ea7"
+size_bytes = 12583
+marked = true
 
 [[files]]
 path = "prototypes/mobile-shell/tests/mobile_terminal_registry.gd"
@@ -3878,15 +3896,105 @@ marked = false
 
 [[files]]
 path = "tools/mobile/desktop-session/action"
-sha256 = "f5d1f2ed67a32bc96d6957ab1f4f4f4ccf5bde0d51ac779d530a9a2c3e19b6ca"
-size_bytes = 311
+sha256 = "6abb8bebe690fd5847cf8533a687e9fe048480d627b8db2e17d54e964e3c41b2"
+size_bytes = 2137
+marked = true
+
+[[files]]
+path = "tools/mobile/desktop-session/login"
+sha256 = "02adf8f9d38a6e860293200be285c235175786592c887a133843459fccae3aa2"
+size_bytes = 2341
+marked = true
+
+[[files]]
+path = "tools/mobile/desktop-session/plyra-mobile.desktop"
+sha256 = "763dc0a308d5e7f965671ddfd5b28c8fa45c85e5a90a0ab2e0df073a2c7b0b8d"
+size_bytes = 296
 marked = false
 
 [[files]]
+path = "tools/mobile/desktop-session/runner"
+sha256 = "b709f4eced5d603863a26221e05d444c150b2ac0f91b40a01208e640a63bd5bb"
+size_bytes = 1542
+marked = true
+
+[[files]]
 path = "tools/mobile/desktop-session/seat_runtime.py"
-sha256 = "bdbd20dae0cf5996bfc1933b522f437aceaca9ec72135fb20de3945c85102680"
-size_bytes = 2311
+sha256 = "0e32e47e6117673f6e1f25d5ed6fed9ce1a63858d26df567f6f12279aee10739"
+size_bytes = 11438
+marked = true
+
+[[files]]
+path = "tools/mobile/desktop-session/tray.py"
+sha256 = "912ac9d23a382dfe7975218790187bf7a6c807757510fb65ae4aec1ea0c38e8a"
+size_bytes = 5442
+marked = true
+
+[[files]]
+path = "tools/mobile/direct/.gitignore"
+sha256 = "513f3fa2c9eb47fdba36f16aa834680565e93dd4e16e46589e21e968f05653d9"
+size_bytes = 75
 marked = false
+
+[[files]]
+path = "tools/mobile/direct/Makefile"
+sha256 = "970513cb08f7f32d376034bc520ff75c23d804871be32e0e6310f3affb65ecd7"
+size_bytes = 1269
+marked = false
+
+[[files]]
+path = "tools/mobile/direct/control.c"
+sha256 = "e25978c560915b4c891359b517c3143b45f29d0b33a13af684a1c88795132818"
+size_bytes = 10586
+marked = true
+
+[[files]]
+path = "tools/mobile/direct/display.h"
+sha256 = "a381d966471ee5d0d5d538e199bc08001c4725cd88ff27bb42820a9cabaf0466"
+size_bytes = 7273
+marked = true
+
+[[files]]
+path = "tools/mobile/direct/fifo.c"
+sha256 = "b15f2c34267b7b4da8296d797aaae24da478c5f0ceb2a44e1e94cf1ab7d922f0"
+size_bytes = 9928
+marked = true
+
+[[files]]
+path = "tools/mobile/direct/input.c"
+sha256 = "b24e65dee99e924ffba52a506cfeaaf45bd76779b8e219216d11123cd990f87c"
+size_bytes = 27392
+marked = true
+
+[[files]]
+path = "tools/mobile/direct/lock.c"
+sha256 = "05fb8f2d8cc22d0238200c68bcbd364e6ce5da0a7972c54177240c7eec595a50"
+size_bytes = 7664
+marked = true
+
+[[files]]
+path = "tools/mobile/direct/main.c"
+sha256 = "a8759262b1a5e2dc1f3ecac41ea1362bdd4c8adb9d4885112fbb4bb2f7f51662"
+size_bytes = 16225
+marked = true
+
+[[files]]
+path = "tools/mobile/direct/outputs.c"
+sha256 = "4935c77e6a86d57e638b837ee381b95ed8a0188f5ba62c9634a4ba07184e4e6f"
+size_bytes = 12672
+marked = true
+
+[[files]]
+path = "tools/mobile/direct/qa.c"
+sha256 = "5d9f5fa019e872a654c95b47f03a8d84c23d623f3837cceac0ffaec7b66b1d70"
+size_bytes = 5609
+marked = true
+
+[[files]]
+path = "tools/mobile/direct/windows.c"
+sha256 = "7dbae68efff6ea59949f4fc940fa73074cb28894d1051f2743169b4d3ca876b0"
+size_bytes = 19733
+marked = true
 
 [[files]]
 path = "tools/mobile/linux_catalog_selection.py"
@@ -3902,9 +4010,9 @@ marked = false
 
 [[files]]
 path = "tools/mobile/preview.py"
-sha256 = "088bb7eedf6428d5b076423056d81a8d3f9f583ef5bbc41377946ac9a46cc04f"
-size_bytes = 15328
-marked = false
+sha256 = "04512a5f30a664d1f90e1ca96a89ceed1322e1fa1223ec094f7e4d20c6eae45d"
+size_bytes = 23673
+marked = true
 
 [[files]]
 path = "tools/mobile/rime_prebuild.cpp"
@@ -4146,4 +4254,4 @@ sha256 = "0583c77ee44b838d759e49aeffbd6ae2d64355dd849e73a867e14cd4610fd94d"
 size_bytes = 5426
 marked = false
 
-# FVPROV1 125731 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI3NzY5ODk5ODE3ZjY5OTU2YmFjM2M1M2E3NGE5NjczNmJkN2NiNGNhMDMzZmY3MTY1NWJhZThiOGQ5MWY2NGQ2IiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yLWRvY3MuMSIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTIwVDE5OjU3OjM0WiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yMC4yLWRvY3MuMSIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3NvdXJjZS10cmVlIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiZTU0YzNhNjU5ZDQ5MzBhYzJhYTY1NGFkODdhM2NjMGFjMGM3MGE2MmU3YmNiOTk3NzU3YzYzZWRkODdiOWQ1Y2E1MzNkNzhjODJhYzU0ZGI4OWQ5YTI5ODQwY2FjMDRlZDc2ZTA4MWJiYTYwYmZkZjgwOThlMjM3Y2RkYjllMDkifV19XQ== FVPROV1-END
+# FVPROV1 128663 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJhMmJhNmE1OGEyNDgxZWEwZjFlYjNkZWM0ZGM5OGUwZmQ5NTk2MmQyNjU2ZTYyZTEzMGE2ZjM2MDhlNDg1NjNhIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3NvdXJjZS10cmVlIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiOWM5OWZiMTRkMGE5ZDg5YjdiNjA2Y2NiY2YwYTc3OGIzZmEzN2Q2OWVkYjBhNWU5YThhNDM3ZThjNzg1MGMxOGIyNDlkYTEzOGQwNzJjNTBhMzE0N2MyM2FlN2M2MmMwYzAyMDhmYjVlNWQ4MmU0MGJlODRlNzA3MWY1NGVjMDQifV19XQ== FVPROV1-END

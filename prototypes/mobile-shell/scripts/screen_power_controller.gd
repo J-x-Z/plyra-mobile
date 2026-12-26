@@ -4,7 +4,7 @@ extends Node
 ## contact consumption. Neither the SceneTree nor application workers pause.
 const IDLE_SECONDS := [0,30,60,120,300,600,900,1800]
 const CLIENT_PATH := "res://assets/screen-power/client.py"
-const CLIENT_SHA256 := "ee7bf0d92c57aab8e647757a400e3f84f1c012eeb858ba9b4f0c51160d7a46e5"
+const CLIENT_SHA256 := "4db2414b5d8a2436f6034748d55ad9cfe1b43eb50a294f4baa0a5f77d4c25c9d"
 const MAX_LINE := 4096
 const MAX_PENDING := 4096
 const REPLY_TIMEOUT_MS := 5000
@@ -150,9 +150,15 @@ func intercept_input(event: InputEvent) -> bool:
     var owned:=false
     var pressed:=false
     if event is InputEventScreenTouch:
-        owned=_touches.has(event.index);pressed=event.pressed
-        if off and pressed: _touches[event.index]=true
-        if not pressed: _touches.erase(event.index)
+        owned=_touches.has(event.index);pressed=event.pressed and not event.canceled
+        # A touch slot can be reused after the compositor consumes the old Up.
+        # A new Down on a lit display starts a new lifetime. A late drag or Up
+        # alone must still be swallowed, even after the wake acknowledgement.
+        if pressed and not off:
+            _touches.erase(event.index)
+            owned=false
+        elif off and pressed: _touches[event.index]=true
+        else: _touches.erase(event.index)
     elif event is InputEventScreenDrag:
         owned=_touches.has(event.index)
     elif event is InputEventMouseButton:
@@ -230,3 +236,5 @@ static func _prepare_client() -> String:
     output.close()
     if not _safe_absolute(target) or FileAccess.set_unix_permissions(target,384)!=OK or FileAccess.get_sha256(target)!=CLIENT_SHA256: return ""
     return target
+
+# FVPROV1 11312 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJmY2FlMzRmNmQ1OGVjNDQzMzcxM2Q0YjM4YmJhOTIyZmQ4MGIzNTFhMTFlODlkZjQwMGEwZDdiODk0MTE5OWRhIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvc2NyZWVuX3Bvd2VyX2NvbnRyb2xsZXIuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI4Zjk4ZDBhMGY2YTlmNGJjODU4MjcwN2JkM2M5YTM2MmQ4MDI3ODY2ZTI1YTIxNWQxNjlmOTZmNmUzMmVkOTk3MWUxYjVlM2QwNDQyZDIwNTY3ODNlNjE0YWFkOWQ4NzJiOWU5ZTFmN2Q0Njg4ZmMxOWNiYTMyNGViYmU5NzMwZiJ9XX1d FVPROV1-END

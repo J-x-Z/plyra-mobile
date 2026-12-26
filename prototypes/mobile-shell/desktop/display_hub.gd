@@ -23,6 +23,8 @@ var _fingerprint:=""
 var _testing:=false
 var _placed:=false
 var _placing:=false
+var _next_scan:=0
+var _preferred:=""
 var pointer_output:=""
 var _adapt_at:=-1
 var _routing:=0
@@ -35,7 +37,7 @@ func _ready() -> void:
     if "--plyra-handheld" in args:override_mode=Form.PHONE
     var manual:=OS.get_environment("PLYRA_UI_MODE")
     if manual in [Form.PHONE,Form.DESK,Form.AUTO]:override_mode=manual
-    if "--plyra-outputs" in args and host.niri:
+    if "--plyra-outputs" in args and host.direct:
         outputs=host.topology()
     if outputs.is_empty():
         windows[""]=get_window()
@@ -49,20 +51,12 @@ func _ready() -> void:
             var pref:=Store.read_text(PREF,256)
             if pref.ok:
                 _fingerprint=pref.fingerprint
-                if outputs.has(pref.text):primary=pref.text
+                _preferred=str(pref.text).strip_edges()
+                if outputs.has(_preferred):primary=_preferred
         _create_output(root_name,get_window())
         for connector in outputs:
             if connector==root_name:continue
-            var panel:=Window.new()
-            panel.visible=false
-            panel.force_native=true
-            panel.own_world_3d=true
-            panel.transient=false
-            panel.gui_embed_subwindows=true
-            panel.size=Vector2i(outputs[connector].size)
-            add_child(panel)
-            panel.close_requested.connect(_request_close.bind(connector))
-            _create_output(connector,panel)
+            _add_display(connector)
         call_deferred("_place_outputs")
     for connector in windows:
         var w:Window=windows[connector]
@@ -72,7 +66,40 @@ func _ready() -> void:
             w.mouse_exited.connect(pointer_left.bind(connector))
     if modes.values().has(Form.DESK):feedback.start(args)
     print("PLYRA_DISPLAYS ",modes," selected=",primary," policy=",override_mode)
-    if policy.managed:print("PLYRA_LOGIN managed=true pause=",policy.grace()," noctalia=",host.panels)
+    if policy.managed:print("PLYRA_LOGIN managed=true pause=",policy.grace()," native=",host.direct)
+
+func _add_display(connector:String) -> void:
+    var panel:=Window.new()
+    panel.visible=false
+    panel.force_native=true
+    panel.own_world_3d=true
+    panel.transient=false
+    panel.gui_embed_subwindows=true
+    panel.size=Vector2i(outputs[connector].size)
+    add_child(panel)
+    panel.close_requested.connect(_request_close.bind(connector))
+    _create_output(connector,panel)
+
+# An unplugged connector retains its scene, documents and application ownership.
+# The compositor hides its surface until it returns. Never overwrite a preferred
+# monitor merely because a dock is missing at startup.
+func _sync_displays() -> void:
+    var live:=host.topology()
+    if live.is_empty() or live==outputs:return
+    outputs=live
+    _placed=false
+    if not outputs.has(pointer_output):pointer_output=""
+    if not outputs.has(primary):primary=outputs.keys()[0]
+    if outputs.has(_preferred):primary=_preferred
+    for connector in outputs:
+        if windows.has(connector):continue
+        _add_display(connector)
+        var panel:Window=windows[connector]
+        panel.size_changed.connect(_queue_adapt)
+        panel.mouse_entered.connect(pointer_entered.bind(connector))
+        panel.mouse_exited.connect(pointer_left.bind(connector))
+    _queue_adapt()
+    _place_outputs()
 
 func _create_output(connector:String,w:Window) -> void:
     var caption:="Plyra · %s · %d"%[connector,OS.get_process_id()]
@@ -130,13 +157,13 @@ func _exit_tree() -> void:
 
 func _process(_delta:float) -> void:
     feedback.tick()
+    if host.direct and not _placing and Time.get_ticks_msec()>=_next_scan:
+        _next_scan=Time.get_ticks_msec()+750
+        _sync_displays()
     if _adapt_at<0 or _adapt_at>Time.get_ticks_msec() or _placing:return
     _adapt_at=-1
-    if not outputs.is_empty():
-        var current:=host.topology()
-        for connector in outputs:
-            if current.has(connector):outputs[connector]=current[connector]
     for connector in shells.keys():
+        if not connector.is_empty() and not outputs.has(connector):continue
         var kind:=_mode_for(connector)
         if kind==modes[connector]:continue
         var old:Node=shells[connector]
@@ -150,13 +177,10 @@ func _process(_delta:float) -> void:
         _install(connector,kind)
 
 func actual_outputs() -> Dictionary:
-    var active:=host.own_windows(titles)
-    var pages:=host.workspaces()
-    var result:Dictionary={}
-    for connector in active:
-        for page in pages:
-            if page.id==active[connector].workspace:result[connector]=page.output
-    return result
+    return host.actual_outputs(titles)
+
+func focus_desktop(connector:String) -> bool:
+    return outputs.has(connector) and host.place(titles,connector)
 
 func _place_outputs() -> void:
     if _placing:return
@@ -165,15 +189,13 @@ func _place_outputs() -> void:
         await get_tree().create_timer(.16).timeout
         if not is_inside_tree():return
         var actual:=actual_outputs()
-        _placed=actual.size()==titles.size()
-        for connector in windows:
-            if actual.get(connector,"")==connector:continue
-            _placed=false
-            if actual.has(connector):host.place(titles,connector)
+        _placed=actual.size()==outputs.size()
+        for connector in outputs:
+            if actual.get(connector,"")!=connector:_placed=false
         if _placed:break
     if _placed:
         if get_window().mode in [Window.MODE_FULLSCREEN,Window.MODE_EXCLUSIVE_FULLSCREEN]:
-            for connector in windows:
+            for connector in outputs:
                 if connector!=root_name:windows[connector].mode=Window.MODE_FULLSCREEN
             await get_tree().create_timer(.2).timeout
         host.place(titles,primary,true)
@@ -190,6 +212,7 @@ func set_primary(connector:String) -> bool:
             push_warning("Plyra primary output could not be saved.")
         else:_fingerprint=result.fingerprint
     primary=connector
+    _preferred=connector
     primary_changed.emit(primary)
     return true
 
@@ -216,7 +239,7 @@ func keep_start_here(connector:String) -> void:
 
 func route_existing(key:String,source:String) -> bool:
     for connector in shells:
-        if connector==source:continue
+        if connector==source or not outputs.has(connector):continue
         var shell:Node=shells[connector]
         for row in shell.session.windows.values():
             if row.application_key==key:
@@ -236,7 +259,7 @@ func shortcut(source:String,action:String) -> bool:
 func _route(connector:String,action:String,id:int,from_start:String="") -> void:
     _routing+=1
     var ticket:=_routing
-    if not host.place(titles,connector,true):return
+    if not focus_desktop(connector):return
     for attempt in 25:
         await get_tree().process_frame
         if not is_inside_tree() or ticket!=_routing or not shells.has(connector):return
@@ -248,4 +271,4 @@ func _route(connector:String,action:String,id:int,from_start:String="") -> void:
             elif action=="select" and target.session.windows.has(id):target._fullscreen(id)
             return
 
-# FVPROV1 10519 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJkYTQ4ZTgzMDRmNjBmMjNhMGM0N2Q5NzgxZDQ4NDc2NmIxYzgxY2UxMGMwZjJlYjU1ZDU4YTQwYzQ3ZDU2NGNlIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC9kZXNrdG9wL2Rpc3BsYXlfaHViLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiYWFjOGI3MmE3NTQ4NGM3YWM3ZjY2MDk0MjUzOWQ5NjZlZTc2NmFhMTU3NzdjODk4ZGYzNjI4MzJiNzUzMThjN2U0MDU3MjZmZTk2NjJmNzYzOGNjOWYzZThhMmRkZTBkYzc0YTllN2JjMjcwMjBjM2I4ZGIwYmNmMGI0OWRiMDkifV19XQ== FVPROV1-END
+# FVPROV1 11411 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJiOTJiYzVhZGI3OGU5YTIxN2M3MzczZTQ3NjU1NWEwYzUwOGUwYWUzY2E5N2Y5NTFhNGM0ZDU2YzFiNzcwZmJiIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL2Rlc2t0b3AvZGlzcGxheV9odWIuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiJkY2Y3MjdiYzQ0MjNkODYzYWFjOTYxM2YyNTI3YTYyMTQzMGFlOWYwZTQzNjNlMDA3ZGY2MTI4NzkwMWJjOGU2NTFhZjlhNzVhMDNjOWJlNGFmZmE5NTYzNjNkZTNjZmZlZTVhYTI3ZjU5OGY3ZWI1MzQwY2NkZGE0OTU0MmYwMiJ9XX1d FVPROV1-END

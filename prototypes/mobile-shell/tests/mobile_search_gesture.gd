@@ -59,8 +59,12 @@ func run() -> void:
     var nav:Control=shell.home_navigation
     expect("no idle dock, indicators or tap interception",shell.ui.find_child("HomeIndicator",true,false)==null and nav.find_child("StartDock",true,false)==null and not nav.has_method("set_travel") and not nav.edit_bar.is_visible_in_tree() and nav.regions().is_empty())
     expect("more grid space",shell.home_grid.rows==8 and shell.home_display_rect.size.y>800)
-    var start:=Vector2(124,390)
+    var band:Rect2=shell.display_geometry.gesture_rect
+    var dp:float=shell.display_geometry.dp_scale
+    var start:=band.get_center()-Vector2(band.size.x*.5+37*dp,9*dp)
     var up:=Vector2(3,-185)
+    await pull(Vector2(124,390),up)
+    expect("mid-screen lift keeps search closed",not shell._library_active() and not nav.library.visible)
     serial+=1;contact(start,true);move(start+up,up)
     await process_frame
     expect("vertical follows finger before release",nav.library.visible and not shell.library_open and not nav.search.has_focus() and absf(nav.library.position.y-(900-185))<3 and not shell.touch_keyboard.visible)
@@ -71,14 +75,14 @@ func run() -> void:
     await pause()
     expect("system cancellation",not nav.library.visible and shell.home_semantics.modulate.a==1 and shell.router.active_count()==0)
     serial+=1;contact(start,true);move(start+up,up)
-    serial+=1;contact(start+Vector2(70,50),true);contact(start+Vector2(70,50),false)
+    serial+=1;contact(start+Vector2(70,-50),true);contact(start+Vector2(70,-50),false)
     serial-=1;contact(start+up,false);serial+=1
     await pause(.1)
     expect("second finger revokes search",not shell.library_open and not nav.library.visible and shell.session.windows.is_empty())
-    await pull(start,Vector2(0,106))
+    await pull(Vector2(124,390),Vector2(0,106))
     expect("down from a tile never opens search",not shell.library_open and shell.session.windows.is_empty())
-    await pull(Vector2(210,894),up)
-    if not expect("bottom Home swipe edits filter",shell._library_active() and nav.search.has_focus() and shell.touch_keyboard.visible and shell.keyboard_engine_pending):
+    await pull(Vector2(root.size.x-start.x,start.y),up)
+    if not expect("bottom flank swipe edits filter",shell._library_active() and nav.search.has_focus() and shell.touch_keyboard.visible and shell.keyboard_engine_pending):
         finish()
         return
     expect("compact single header",not nav.heading.visible and nav.scroll.position.y<70 and nav.back.size.y>=44 and not nav.search.get_global_rect().intersects(nav.back.get_global_rect()))
@@ -110,7 +114,7 @@ func run() -> void:
     var before:float=shell.home_offset
     expect("partial column",before>.01 and before<shell._home_end())
     await pull(start,up)
-    if not expect("search from mid-grid",shell._library_active() and nav.search.has_focus() and is_equal_approx(shell.home_offset,before)):
+    if not expect("search preserves partially scrolled grid",shell._library_active() and nav.search.has_focus() and is_equal_approx(shell.home_offset,before)):
         finish()
         return
     await choose("builtin:notes")
@@ -128,7 +132,7 @@ func run() -> void:
     await choose("builtin:notes")
     expect("resuming reuses editor and document",shell.session.focused==id and shell.views[id]==note and note.editor.text=="Private draft" and shell.session.windows.size()==1)
     await pull(shell.platform_display_geometry.gesture_rect.get_center(),up)
-    expect("bottom of app still enters workspace",shell.session.mode=="tiling" and not nav.library.visible and not shell.touch_keyboard.visible)
+    expect("bottom center of app opens recents",shell.session.mode=="overview" and shell.overview.visible and not nav.library.visible and not shell.touch_keyboard.visible)
     shell.session.return_home()
     await pause(.12)
     await pull(start,up)
@@ -140,7 +144,7 @@ func run() -> void:
     shell._chrome_workspace()
     shell.session.changed.disconnect(changes)
     await pause(.12)
-    expect("direct workspace without transient fullscreen",modes==["tiling"] and shell.session.mode=="tiling" and not shell.library_open and not shell.touch_keyboard.visible)
+    expect("direct recents without transient fullscreen",modes==["overview"] and shell.session.mode=="overview" and shell.overview.visible and not shell.library_open and not shell.touch_keyboard.visible)
     shell.session.return_home()
     await pause()
     expect("task return clears search",not nav.library.visible and not shell.library_open and nav.search.text.is_empty() and shell.home_semantics.visible)
@@ -157,6 +161,8 @@ func run() -> void:
     await choose("builtin:settings")
     var settings:int=shell.session.focused
     var view:Control=shell.views[settings]
+    view.settings_nav.navigate("wallpaper")
+    await pause(.38)
     var pick:Button=view.find_child("ChoosePhoto",true,false)
     if not expect("photo source visible",is_instance_valid(pick) and pick.is_visible_in_tree()):
         finish()
@@ -183,3 +189,5 @@ func run() -> void:
 func finish() -> void:
     print("MOBILE_SEARCH_GESTURE ",JSON.stringify({"checks":checks,"failures":failures,"passed":failures.is_empty(),"synthetic_dictionary":true,"phone":false}))
     quit(0 if failures.is_empty() else 1)
+
+# FVPROV1 11269 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiI4ZGM2ODhmNzdlZWFkZWNjZTI0MWQ2NWE1ZTljODI4ZjZjZWZlNzhkZjk2ZDc5M2M4Njg1MzU0NzA1YTc5NmIwIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3Rlc3RzL21vYmlsZV9zZWFyY2hfZ2VzdHVyZS5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImM2MmIxMDcyNDc1NjNjMmQ0NjA3Nzg3NDNkOWZiM2MyY2IzMzRjNmMzZmJlOTEyZTI2NjBlMjU4ZjYyMzMzMWMyMzhkNDFlNmIwZDQwMGIxNGEwMGNlZmJmNjQ2ZDYwMmFlMmQ3NzMyNGY2MDYxMDU2MjkwMzhmMmE1NTk3ZDBlIn1dfV0= FVPROV1-END

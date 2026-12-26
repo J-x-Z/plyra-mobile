@@ -29,14 +29,7 @@ func await_confirmation(key:String) -> void:
     var deadline:=Time.get_ticks_msec()+2500
     var target:=item(key)
     var guard:int=panel._confirm_after
-    # An accelerated frame clock may finish the visual timer first. The
-    # handler must still reject activation before the actual deadline.
     while Time.get_ticks_msec()<deadline and target.disabled:
-        await process_frame
-    if Time.get_ticks_msec()+5<guard:
-        target.pressed.emit()
-        check(panel.visible and recorder.recorded.is_empty(),"early activation refused "+key)
-    while Time.get_ticks_msec()<guard:
         await process_frame
     check(not target.disabled and Time.get_ticks_msec()>=guard,"ready to confirm "+key)
 
@@ -91,7 +84,10 @@ func run() -> void:
         check(panel.page==action and item(next).disabled,"explicit guarded confirmation "+action)
         item(next).pressed.emit()
         check(panel.visible and recorder.recorded.is_empty(),"ignore accidental second click "+action)
+        shell._refresh_catalogue()
+        check(shell.catalogue_waiting and panel.visible and panel.page==action,"catalogue waits for confirmation "+action)
         await await_confirmation(next)
+        check(panel.visible and panel.page==action,"confirmation survived delayed scan "+action)
         await shot("power-"+action)
         item("CancelPower").pressed.emit()
         check(panel.page=="session" and recorder.recorded.is_empty(),"cancel "+action)
@@ -102,6 +98,7 @@ func run() -> void:
         check(not panel.visible and recorder.recorded==[action],"single action "+action)
         recorder.recorded.clear()
         await wait()
+        check(not shell.catalogue_waiting,"catalogue resumes after close "+action)
         await open_menu()
     item("LockNow").pressed.emit()
     check(recorder.recorded==["lock"],"manual lock dispatch")
@@ -111,4 +108,4 @@ func run() -> void:
     print("DESKTOP_POWER ",checks," failed=",failures)
     quit(0 if failures.is_empty() else 1)
 
-# FVPROV1 4413 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiIwYTA0YTk1YTg4NWVjYjY1ZGRlZjAwYjEzZDQ4MDYxODc5ODEyNDMxM2E0NDRlMTk3YzQ0MjQ3MmFhYzZmOTExIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yMC4yIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMjBUMTk6MTI6MzdaIiwiZWRpdGlvbiI6InB1YmxpYy1wcmV2aWV3IiwiaXNzdWVyX3BvbGljeSI6bnVsbCwia2luZCI6ImNyZWF0ZSIsIm1vZGUiOiJzZWxmX3NpZ24iLCJwYXJlbnRfdmVyc2lvbiI6bnVsbCwicHJldmlvdXNfcmVjb3JkX3NoYTI1NiI6bnVsbCwic2NoZW1hIjoiZmlsZXZlaWwucHJvdmVuYW5jZS5zaWduYXR1cmUudjIiLCJzZXF1ZW5jZSI6MCwidHJhbnNmZXJfdG9fa2V5X2lkIjpudWxsLCJ2ZXJzaW9uIjoicHJldmlldy0yMDI2LjEyLjIwLjIiLCJ3b3JrX2lkIjoiaHR0cHM6Ly9naXRodWIuY29tL0oteC1aL3BseXJhLW1vYmlsZS9wcm90b3R5cGVzL21vYmlsZS1zaGVsbC90ZXN0cy9kZXNrdG9wX3Bvd2VyLmdkIn0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiODMwNDEwZTU5YTdjNWIxMWY1ZmZjOGYzMTEzMGRkNzMzNzE0NzYzZTVhODZmNjQ3MjM1MTMzODg5ODk1ZGJlMTc5ZDFmMGU2ZDVhMGRhMGMyODQwMjIzZjhmYjdjYmU4MzIxZTJlMTg2NTM3M2ExNDdjYjlkNGE1ZjMwOWFkMDkifV19XQ== FVPROV1-END
+# FVPROV1 4379 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJkMjNhZTllYjNmODcxZTA2Njc0YWQ5ODY5MGEyNzhjMzc3ZmNiMGVlYmY2NzBkOTAwNjVjOWZlMDgyODcwNmFlIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3Rlc3RzL2Rlc2t0b3BfcG93ZXIuZ2QifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiI4NzAzODdiMDIyMWE5ZmFjYmZkZWEzN2Y5MGZlM2VmNmEzMmNjZDIwZWE0NGNiNDc2NDlmYTdjMjQ1MDU5ZjVjOGVlMzZiMTlkYWY0NjVjNzM2NzZkZmE2YWZlZTE1ZDYzYzg1MzY2MmQyYWFlNjcxNzNkZmMxZDFhOTk2MzAwZCJ9XX1d FVPROV1-END

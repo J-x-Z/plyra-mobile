@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Build a local desktop preview from tracked sources. No downloads or installation."""
+"""Build a local Plyra preview from tracked sources. No downloads or installation."""
 import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -70,12 +71,12 @@ def native(tmp, out, args, godot, apple, arch):
     """Compile opt-in AetherLang modules for the current host."""
     exe = shutil.which("aethc")
     if not exe:
-        raise SystemExit("This option requires aethc 0.3.2 on PATH.")
+        raise SystemExit("This option requires aethc 0.3.2 or 0.3.3 on PATH.")
     compiler = Path(exe).resolve()
     sdk = compiler.parent
     version = subprocess.check_output([compiler, "--version"], text=True).strip()
-    if version not in ("aethc 0.3.0", "aethc 0.3.2"):
-        raise SystemExit("Use the AetherLang 0.3.2 SDK with the LLVM backend.")
+    if version not in ("aethc 0.3.0", "aethc 0.3.2", "aethc 0.3.3"):
+        raise SystemExit("Use the AetherLang 0.3.2 or 0.3.3 SDK with the LLVM backend.")
     target = "aarch64-apple-macosx11.0.0" if apple else {
         "arm64": "aarch64-unknown-linux-gnu", "x86_64": "x86_64-unknown-linux-gnu"
     }[arch]
@@ -100,10 +101,10 @@ def native(tmp, out, args, godot, apple, arch):
         shutil.copyfile(field / "plyra_veil.gdextension.in", dest / "plyra_veil.gdextension")
         shutil.copyfile(field / "AetherLang-LICENSE", dest / "AetherLang-LICENSE")
         flags.append("--plyra-veil=" + sha(lib))
-        if version == "aethc 0.3.2":
+        if version in ("aethc 0.3.2", "aethc 0.3.3"):
             aether_veil(tmp, dest, compiler, target, apple)
         else:
-            print("AetherLang 0.3.0: building the original two wallpapers only. Use 0.3.2 for Aether Veil.")
+            print("AetherLang 0.3.0: building the original two wallpapers only. Use 0.3.2 or 0.3.3 for Aether Veil.")
     if args.pin:
         handset = APP / "native/handset"
         shim = handset / ("pin-macos.aeth" if apple else "pin-linux.aeth")
@@ -115,7 +116,7 @@ def native(tmp, out, args, godot, apple, arch):
     return flags
 
 
-def linux_apps(tmp, out):
+def linux_apps(tmp, out, notifications=False):
     """Use the same hash-gated, local Wayland helper as the handset."""
     source = TOOLS / "wayland-view"
     dest = out / "linux-apps"
@@ -126,11 +127,98 @@ def linux_apps(tmp, out):
     files = [target / "release/plyra-wayland", source / "catalogue.py",
              TOOLS / "linux_desktop_catalog.py", TOOLS / "linux_catalog_selection.py",
              source / "system_controls.py"]
+    if notifications:
+        files.append(source / "notifications.py")
     for path in files:
         shutil.copy2(path, dest / path.name)
     manifest = dest / "manifest.json"
     manifest.write_text(json.dumps({p.name: sha(dest / p.name) for p in files}, sort_keys=True))
-    return ["--wayland-apps=" + sha(manifest), "--plyra-system-controls", "--no-session-clipboard"]
+    flags = ["--wayland-apps=" + sha(manifest), "--plyra-system-controls", "--no-session-clipboard"]
+    if notifications:
+        flags.append("--plyra-notifications")
+    return flags
+
+
+def rime_assets():
+    """Use the phone's pinned data set. The Linux extension stays outside the pack."""
+    base = APP / "assets/ime-rime"
+    manifest = base / "manifest.json"
+    if manifest.is_symlink() or sha(manifest) != "dc02ff4e5454af979495bd9ccaf4df2a09dbb8ebc081c2b39cb1eac5b51e946b":
+        raise SystemExit("Unexpected Rime data manifest")
+    files = {"assets/ime-rime/manifest.json": manifest}
+    index = json.loads(manifest.read_bytes())
+    for section, prefix in (("runtime_files", "shared/"), ("source_and_licenses", "licenses/")):
+        for name, entry in index[section].items():
+            if not name.startswith(prefix):
+                continue
+            path = base / name
+            if (path.resolve() != path or not path.is_file() or path.stat().st_size != entry["bytes"]
+                    or sha(path) != entry["sha256"]):
+                raise SystemExit(f"Unexpected Rime asset: {name}")
+            files["assets/ime-rime/" + name] = path
+    return files
+
+
+def stage_rime(source, digest, arch, out):
+    """Only copy receipt-bound Linux libraries and tables, never a user profile."""
+    source = source.resolve(strict=True)
+    receipt = source / "receipt.json"
+    if not receipt.is_file() or receipt.is_symlink() or receipt.stat().st_size > 32768:
+        raise SystemExit("Expected a Linux Rime receipt in the sidecar directory.")
+    data = receipt.read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise SystemExit("Rime receipt does not match the trusted SHA-256 digest.")
+    info = json.loads(data)
+    if (info.get("schema") != "plyra.mobile.linux-rime-preparation" or info.get("version") != 2
+            or info.get("accepted") is not True or info.get("architecture") != arch):
+        raise SystemExit("Expected a prebuilt Linux Rime v2 receipt for " + arch)
+    tables = info["prebuilt"]
+    identity = tables["identity"]
+    native_names = {"plyra_rime.gdextension", "libplyra_rime.so", "librime.1.17.0.so"}
+    table_names = {"default.yaml"} | {name + suffix for name in ("melt_eng", "plyra_pinyin")
+                                    for suffix in (".schema.yaml", ".table.bin", ".prism.bin", ".reverse.bin")}
+    if (not re.fullmatch("[0-9a-f]{64}", identity) or set(info["native_files"]) != native_names
+            or set(tables["files"]) != table_names):
+        raise SystemExit("Unexpected Rime library or table layout.")
+    dest = out / "rime"
+    dest.mkdir()
+    (dest / "receipt.json").write_bytes(data)
+    for folder, entries in (("ime-native", info["native_files"]),
+                            ("ime-prebuilt/" + identity, tables["files"])):
+        target = dest / folder
+        target.mkdir(parents=True)
+        for name, spec in entries.items():
+            src = source / folder / name
+            if (src.resolve() != src or not src.is_file() or src.stat().st_size != spec["bytes"]
+                    or not 0 < spec["bytes"] <= 268435456):
+                raise SystemExit("Invalid Rime component: " + name)
+            shutil.copyfile(src, target / name)
+            if sha(target / name) != spec["sha256"]:
+                raise SystemExit("Rime checksum mismatch: " + name)
+            (target / name).chmod(0o444)
+        # The native engine rejects writable prebuilt tables. File copies across
+        # volumes often lose the source mode, so restore it on the staged copy.
+        if folder != "ime-native":
+            target.chmod(0o555)
+            if any(p.stat().st_mode & 0o222 for p in (target, *target.iterdir())):
+                raise SystemExit("Rime tables require a filesystem that preserves read-only permissions.")
+
+
+def standalone(tmp, out):
+    """Build a seat package without changing the caller's session or system."""
+    src = TOOLS / "direct"
+    work = tmp / "direct"
+    work.mkdir()
+    for item in src.iterdir():
+        if (item.name == "Makefile" or item.suffix in (".c", ".h")) and not item.name.startswith("fifo-protocol."):
+            if item.is_file() and not item.is_symlink():
+                shutil.copyfile(item, work / item.name)
+    run(["make", "plyra-display"], work)
+    dest = out / "session"
+    dest.mkdir()
+    shutil.copy2(work / "plyra-display", dest / "plyra-display")
+    for name in ("login", "runner", "action", "seat_runtime.py", "tray.py", "plyra-mobile.desktop"):
+        shutil.copy2(TOOLS / "desktop-session" / name, dest / name)
 
 
 def launcher_header(out):
@@ -172,13 +260,23 @@ def build(out, godot, args, arch, apple):
             run([runtime / "godot", "--headless", "--path", tmp, "--script",
                  TOOLS / "runtime_notices.gd", "--", runtime / "NOTICES.txt"], tmp)
         if args.linux_apps:
-            flags += linux_apps(tmp, out)
-        # Respect explicit driver and window choices on multi-output Niri sessions.
+            flags += linux_apps(tmp, out, args.notifications)
+        ime_hash = getattr(args, "linux_ime_sha256", None)
+        if ime_hash is not None:
+            if apple or args.desktop or not re.fullmatch("[0-9a-f]{64}", ime_hash):
+                raise SystemExit("Expected a Linux handset and a lowercase SHA-256 receipt digest.")
+            stage_rime(args.linux_ime, ime_hash, arch, out)
+            files.update(rime_assets())
+            flags += ["--plyra-linux-ime-receipt", '"$PWD/rime/receipt.json"',
+                      "--plyra-linux-ime-sha256", ime_hash]
+        if getattr(args, "standalone", False):
+            standalone(tmp, out)
+        # Only the authenticated desktop process can claim the physical outputs.
         output_setup = ""
         if args.outputs:
             output_setup = (
                 'outputs=\n'
-                'if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${NIRI_SOCKET:-}" ] && '
+                'if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "${PLYRA_CONTROL:-/nonexistent}" ] && '
                 '[ "${PLYRA_SINGLE_OUTPUT:-0}" != 1 ]; then\n'
                 '  outputs=--plyra-outputs\n'
                 '  if [ "$#" = 0 ]; then set -- --display-driver wayland --fullscreen; fi\n'
@@ -245,12 +343,31 @@ def main():
     profile.add_argument("--auto", action="store_true", help="Adapt to each display (default on GNU/Linux without PIN)")
     profile.add_argument("--handheld", action="store_true", help="Build the original phone-only preview")
     parser.add_argument("--linux-apps", action="store_true", help="Build the local Wayland application bridge (requires Rust)")
-    parser.add_argument("--outputs", action="store_true", help="Ask Niri to place one preview on each connected output")
-    parser.add_argument("--quantum", action="store_true", help="Build the simulated wallpaper galleries (AetherLang 0.3.2)")
+    parser.add_argument("--notifications", action="store_true",
+                        help="Opt into session notifications with --linux-apps when the bus name is free")
+    parser.add_argument("--linux-ime", type=Path, metavar="DIR",
+                        help="Stage a verified Linux Rime v2 sidecar from DIR (handheld only)")
+    parser.add_argument("--linux-ime-sha256", metavar="SHA256",
+                        help="Pack Pinyin data and trust the specified Linux rime/receipt.json digest")
+    parser.add_argument("--outputs", action="store_true", help="Use each output of a managed Plyra session")
+    parser.add_argument("--standalone", action="store_true",
+                        help="Build the independent GNU/Linux Wayland login package (implies --outputs --bundle-runtime)")
+    parser.add_argument("--quantum", action="store_true", help="Build the simulated wallpaper galleries (AetherLang 0.3.2 or 0.3.3)")
     parser.add_argument("--pin", action="store_true", help="Build the experimental local PIN helper on ARM64")
     parser.add_argument("--no-terminal", action="store_true", help="Skip compiling the local PTY")
     args = parser.parse_args()
     apple = platform.system() == "Darwin"
+    if args.standalone:
+        if not args.output or args.handheld or args.pin or not linux_glibc():
+            parser.error("--standalone requires a GNU/Linux desktop build with --output.")
+        args.bundle_runtime = True
+        args.outputs = True
+    if (args.linux_ime is None) != (args.linux_ime_sha256 is None):
+        parser.error("--linux-ime and --linux-ime-sha256 must be supplied together.")
+    if args.linux_ime_sha256 is not None and (
+            not args.handheld or not args.output or not linux_glibc()
+            or not re.fullmatch("[0-9a-f]{64}", args.linux_ime_sha256)):
+        parser.error("--linux-ime-sha256 requires --handheld --output on GNU/Linux and a lowercase SHA-256 digest.")
     if args.bundle_runtime and (not args.output or not linux_glibc()):
         parser.error("--bundle-runtime requires --output on GNU/Linux with glibc.")
     if not (args.desktop or args.handheld or args.pin or apple):
@@ -262,15 +379,22 @@ def main():
                      "Android/Linux (Bionic) is still in development.")
     if args.pin and (arch != "arm64" or args.desktop):
         parser.error("The optional handset PIN helper requires an ARM64 mobile preview.")
-    if (args.outputs or args.linux_apps) and (not args.desktop or apple):
-        parser.error("--outputs and --linux-apps require --desktop or --auto on GNU/Linux.")
+    if args.outputs and (not args.desktop or apple):
+        parser.error("--outputs requires --desktop or --auto on GNU/Linux.")
+    if args.notifications and not args.linux_apps:
+        parser.error("--notifications requires --linux-apps.")
+    if args.linux_apps and apple:
+        parser.error("--linux-apps requires GNU/Linux.")
     if args.linux_apps and not shutil.which("cargo"):
         parser.error("--linux-apps requires Cargo and the Wayland, Pixman and xkbcommon development libraries.")
     path = shutil.which(args.godot)
     if not path:
         parser.error("Set GODOT or pass --godot with the path to Godot 4.8.")
     godot = str(Path(path).resolve())
-    if not subprocess.check_output([godot, "--version"], text=True).startswith("4.8."):
+    godot_version = subprocess.check_output([godot, "--version"], text=True).strip()
+    if args.linux_ime and godot_version.split(".")[:3] != ["4", "8", "0"] and not godot_version.startswith("4.8.stable"):
+        parser.error("The Linux Rime bridge requires Godot 4.8.0.")
+    if not godot_version.startswith("4.8."):
         parser.error("Godot 4.8 is required.")
     launcher = "start-desktop" if args.desktop else "start-mobile"
     if args.output:
@@ -292,3 +416,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# FVPROV1 22399 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJmYzNkMDlmZDUzMGFmZWIwMDkwNzMyZDVhODBkNWRlYWZkZThlOWNlZjU1NTg1NzA2OTc1MmJmYmVlYTAyMzFhIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Rvb2xzL21vYmlsZS9wcmV2aWV3LnB5In0sInNpZ25hdHVyZXMiOlt7ImtleV9pZCI6IjBiZjNmYjlmMzJkZjRjMDEyY2Y5ZTcyM2ZmZWNjZmIyZjQ0NWZmZjE5ODhlNDg4ODljY2NjMmI3MTJmZTM1ZjQiLCJwdWJsaWNfa2V5X2hleCI6IjBjZmJlNDU5MWJmNzhkZDA2YmM1ODI4NDYzMDY5OTJlMzhjMDMwYmI0YTg5YTZiNjVhOTBlMjVmOTJjZjE2ZDEiLCJzaWduYXR1cmVfaGV4IjoiNGRhZGRhZjEwZTUxNjJlZmRiZGM4NTc5OTEyNTgxMTg4MTNmZTYyNTRjNmJkZWI5MTA1OTFkYzE2NWI5MTdmYzljN2I3ZTMwMTgyYWFhMzNmZDA3NjE5ZTdiYzQ3ZTc0MTdjMGJhYTFhNmI3ZjhhNGRlNzk4Nzc5NzlmNjk3MDYifV19XQ== FVPROV1-END

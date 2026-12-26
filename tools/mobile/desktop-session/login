@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Stay in the authenticated seat. The display manager owns the PAM session.
+set -eu
+[ "$(id -u)" -ne 0 ] && [ -n "${XDG_RUNTIME_DIR:-}" ] || exit 10
+cd -P -- "$(dirname -- "$0")"
+[ -x /usr/bin/swaylock ] && { [ -x /usr/bin/swayidle ] || [ -x ./swayidle ]; } || {
+    echo "Plyra requires swaylock and swayidle." >&2
+    exit 11
+}
+unset PLYRA_UNLOCK_START PLYRA_UNLOCK_END
+export PATH="/usr/local/bin:/usr/bin:/bin:${PATH:-}"
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=PlyraMobile
+export XDG_SESSION_DESKTOP=plyra-mobile DESKTOP_SESSION=plyra-mobile
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET PLYRA_MOBILE_LOGIN WLR_BACKENDS
+# Never inherit another session's window-control socket from the user manager.
+unset NIRI_SOCKET NIRI_CONFIG SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE
+unset PLYRA_TEST_DISPLAY PLYRA_CONTROL PLYRA_STATE_DIR GODOT PLYRA_SINGLE_OUTPUT PLYRA_UI_MODE
+exec "$PWD/plyra-display" --session
+
+# FVPROV1 1056 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJkM2E3MWI0ODkxZjQwYWYwMmQ1MThjMThmOWZlZGYyZTQ4NGZmYmM4MmRlZDYwZGEwZjgyYjMyY2I0YzA5NDJjIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Rvb2xzL21vYmlsZS9kZXNrdG9wLXNlc3Npb24vbG9naW4ifSwic2lnbmF0dXJlcyI6W3sia2V5X2lkIjoiMGJmM2ZiOWYzMmRmNGMwMTJjZjllNzIzZmZlY2NmYjJmNDQ1ZmZmMTk4OGU0ODg4OWNjY2MyYjcxMmZlMzVmNCIsInB1YmxpY19rZXlfaGV4IjoiMGNmYmU0NTkxYmY3OGRkMDZiYzU4Mjg0NjMwNjk5MmUzOGMwMzBiYjRhODlhNmI2NWE5MGUyNWY5MmNmMTZkMSIsInNpZ25hdHVyZV9oZXgiOiJlYmEwZDMwZDYxMGI5N2JiMGE4NzQ0NmYyYWViZGY5YmY1MzczZDE4MzJmZmZiODhiNGU1ZmI5NWU1YWYxOTNmOTc1NTE0N2U5MjNlNDZiMTZmNTkxNWVkOGIzYWRiMWEzZWRlOWQ0ZjY0NWM0ODdhZTc5ODZkYWNkMmM0NWMwMCJ9XX1d FVPROV1-END

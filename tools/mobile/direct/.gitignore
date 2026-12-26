@@ -1,0 +1,6 @@
+*.d
+*.o
+/plyra-display
+/plyra-display-qa
+/fifo-protocol.h
+/fifo-protocol.c

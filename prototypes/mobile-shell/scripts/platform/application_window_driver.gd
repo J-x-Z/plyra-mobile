@@ -63,11 +63,23 @@ func prepare(logical_id: int, key: String, size: Vector2i, parked_only: bool=fal
     _consume_return(result,request_id,logical_id,serial)
     return _action_result(logical_id,result)
 
-func request_close(logical_id: int) -> Dictionary:
+func request_close(logical_id: int, wait_for_surface := false) -> Dictionary:
     if not _windows.has(logical_id): return _refusal(logical_id,"not_found")
     var record: Dictionary = _windows[logical_id]
     if record.request_id != 0: return _refusal(logical_id,"busy")
     if not _owned_current(record): return _refusal(logical_id,"unavailable")
+    if wait_for_surface:
+        # One in-flight operation per instance. A close gesture can arrive on
+        # the very frame that shows, resizes or focuses the new surface.
+        for entry in host.pending.values():
+            var prior: Dictionary = entry.request
+            if prior.instance_id != record.instance_id or prior.operation not in ["show","resize","focus"]: continue
+            # Observe the existing ACK without claiming or cancelling that
+            # request. Repeated gestures on this surface share one intent.
+            _requests[prior.request_id] = {"logical_id":logical_id, "serial":record.serial,
+                "epoch":record.epoch, "backend_id":record.backend_id, "app_ref":record.app_ref,
+                "operation":prior.operation, "instance_id":record.instance_id, "close_after":true}
+            return {"status":"pending","logical_id":logical_id,"request_id":0,"instance_id":record.instance_id,"reason":""}
     return _start_close(logical_id,record)
 
 func cancel(logical_id: int) -> Dictionary:
@@ -113,11 +125,18 @@ func _request_completed(result: Dictionary) -> void:
     if not Contract.integer(result.get("request_id")) or not _requests.has(int(result.request_id)): return
     var owner: Dictionary = _requests[int(result.request_id)]
     if result.get("epoch") != owner.epoch or result.get("backend_id") != owner.backend_id or result.get("app_ref") != owner.app_ref or result.get("operation") != owner.operation: return
-    if owner.operation == "close" and result.get("instance_id") != owner.instance_id: return
+    if owner.operation != "launch" and result.get("instance_id") != owner.instance_id: return
     var logical_id: int = owner.logical_id
     _requests.erase(int(result.request_id))
     if not _windows.has(logical_id) or _windows[logical_id].serial != owner.serial: return
     var record: Dictionary = _windows[logical_id]
+    if owner.get("close_after",false):
+        # Only a matching surface completion may issue the first close.
+        # A refusal from the app itself must never cause an automatic retry.
+        if record.request_id != 0 or record.instance_id != owner.instance_id or not _owned_current(record): return
+        if result.status == "confirmed": _start_close(logical_id,record)
+        else: failed.emit(logical_id,result.reason)
+        return
     record.request_id = 0; record.operation = ""
     if result.status != "confirmed":
         if record.cancel_requested and owner.operation == "launch": _forget(logical_id); return
@@ -193,3 +212,5 @@ func _action_result(logical_id: int, result: Dictionary) -> Dictionary:
     var answer := result.duplicate(true); answer.logical_id = logical_id
     if _windows.has(logical_id): answer.state = _windows[logical_id].state; answer.instance_id = _windows[logical_id].instance_id
     return answer
+
+# FVPROV1 15006 W3siYm9keSI6eyJhY3Rvcl9rZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwiYWxnb3JpdGhtIjoiRWQyNTUxOSIsImF1dGhvciI6IkoteC1aIiwiY29udGVudF9zaGEyNTYiOiJkYzIxN2VhNDQzZDcxNTg5ODQwNzE2NmE3ZDY3Mjc4YThmZWI0N2U0OTcyYzY3ZTFlM2MxY2ZkNmY4NGU4YWJkIiwiY29weV9pZCI6InByZXZpZXctMjAyNi4xMi4yNiIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTI2VDExOjE4OjQzWiIsImVkaXRpb24iOiJwdWJsaWMtcHJldmlldyIsImlzc3Vlcl9wb2xpY3kiOm51bGwsImtpbmQiOiJjcmVhdGUiLCJtb2RlIjoic2VsZl9zaWduIiwicGFyZW50X3ZlcnNpb24iOm51bGwsInByZXZpb3VzX3JlY29yZF9zaGEyNTYiOm51bGwsInNjaGVtYSI6ImZpbGV2ZWlsLnByb3ZlbmFuY2Uuc2lnbmF0dXJlLnYyIiwic2VxdWVuY2UiOjAsInRyYW5zZmVyX3RvX2tleV9pZCI6bnVsbCwidmVyc2lvbiI6InByZXZpZXctMjAyNi4xMi4yNiIsIndvcmtfaWQiOiJodHRwczovL2dpdGh1Yi5jb20vSi14LVovcGx5cmEtbW9iaWxlL3Byb3RvdHlwZXMvbW9iaWxlLXNoZWxsL3NjcmlwdHMvcGxhdGZvcm0vYXBwbGljYXRpb25fd2luZG93X2RyaXZlci5nZCJ9LCJzaWduYXR1cmVzIjpbeyJrZXlfaWQiOiIwYmYzZmI5ZjMyZGY0YzAxMmNmOWU3MjNmZmVjY2ZiMmY0NDVmZmYxOTg4ZTQ4ODg5Y2NjYzJiNzEyZmUzNWY0IiwicHVibGljX2tleV9oZXgiOiIwY2ZiZTQ1OTFiZjc4ZGQwNmJjNTgyODQ2MzA2OTkyZTM4YzAzMGJiNGE4OWE2YjY1YTkwZTI1ZjkyY2YxNmQxIiwic2lnbmF0dXJlX2hleCI6ImJjOGUzZWFkODEyNjU3MzA2NzI1MmExMTExNDAxYjQ1MWJlOGZhNTFkNTkwNTQwZjM1NWU2NTBmOGY3NzFmNjg5MGFmOGEyNWNkMmMzMmM5ZDQ3Y2RkYzY0MmMxY2IxMDVmZTk4MDA5YjhhZjQ2NmM0NTIwMTM3YmRlMzc5NTA2In1dfV0= FVPROV1-END
